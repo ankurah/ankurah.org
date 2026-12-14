@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Four entities in a stream · Ankurah</title>
+    <link rel="stylesheet" href="../../digest-tree/figures/style.css" />
+    <style>
+      main {
+        max-width: 780px;
+        padding: clamp(12px, 3vw, 24px);
+      }
+      header,
+      .toolbar,
+      .legend,
+      .steps,
+      .sequence,
+      .labels,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header,
+      .labels,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        flex-wrap: wrap;
+      }
+      .toolbar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        width: 100%;
+        background: var(--soft);
+        border-radius: 8px;
+        padding: 4px;
+        gap: 2px;
+      }
+      .toolbar button {
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--muted);
+        padding: 7px 4px;
+        min-height: 36px;
+      }
+      @media (max-width: 420px) {
+        .toolbar {
+          grid-template-columns: 1fr 1.35fr 1fr;
+        }
+        .toolbar button {
+          font-size: 12px;
+          padding-inline: 2px;
+        }
+      }
+      .toolbar button[aria-pressed="true"] {
+        background: var(--panel);
+        border-color: var(--line);
+        box-shadow: 0 1px 3px #18332f12;
+        color: var(--teal);
+      }
+      .toolbar button:hover {
+        color: var(--ink);
+        border-color: var(--line);
+      }
+      .plot {
+        background-color: var(--panel);
+        background-image: radial-gradient(
+          var(--line) 0.75px,
+          transparent 0.9px
+        );
+        background-size: 14px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        margin: 12px 0 16px;
+        padding: 12px 14px;
+      }
+      .labels,
+      .legend {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .labels {
+        font-weight: 600;
+      }
+      .legend {
+        justify-content: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 11px;
+      }
+      .legend span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .legend i {
+        height: 10px;
+        width: 10px;
+        border-radius: 50%;
+        border: 1px solid var(--muted);
+        background: var(--panel);
+      }
+      .legend .target {
+        border: 2px solid var(--accent);
+      }
+      .legend .live {
+        background: var(--teal);
+        border-color: var(--teal);
+      }
+      .legend .gone {
+        background: var(--soft);
+        border-style: dashed;
+      }
+      .canvas {
+        position: relative;
+      }
+      #target-status {
+        position: absolute;
+        transform: translateY(-50%);
+      }
+      svg {
+        margin: 0 auto;
+        display: block;
+        width: 100%;
+        height: 220px;
+        overflow: visible;
+      }
+      svg text {
+        font:
+          600 17px ui-monospace,
+          monospace;
+        fill: var(--ink);
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .edge {
+        stroke: var(--muted);
+        stroke-width: 1.5;
+        opacity: 0.66;
+        fill: none;
+        marker-end: url(#arrow);
+      }
+      .edge.path {
+        stroke: var(--accent);
+        stroke-width: 2.5;
+        opacity: 1;
+        marker-end: url(#active);
+      }
+      .node circle {
+        fill: var(--panel);
+        stroke: var(--muted);
+        stroke-width: 1.5;
+      }
+      .node.live circle {
+        fill: var(--teal);
+        stroke: var(--teal);
+      }
+      .node.live text {
+        fill: var(--panel);
+      }
+      .node.gone circle {
+        fill: var(--soft);
+        stroke-dasharray: 4 3;
+      }
+      .node.gone text {
+        fill: var(--muted);
+      }
+      .node .ring {
+        fill: none !important;
+        stroke: var(--accent) !important;
+        stroke-dasharray: none !important;
+        stroke-width: 2;
+      }
+      .detail {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-top: 1px solid var(--line);
+        padding-top: 10px;
+      }
+      #calls {
+        min-width: 0;
+        flex: 1;
+        display: block;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: var(--muted);
+        font:
+          400 13px/1.55 ui-monospace,
+          monospace;
+        min-height: 5lh;
+      }
+      #calls span {
+        display: block;
+      }
+      #calls span:last-child {
+        color: var(--teal);
+        font-weight: 700;
+      }
+      #calls small {
+        display: inline-block;
+        margin-inline-start: 0.65em;
+      }
+      .pending,
+      .error {
+        padding: 1px 7px;
+        border-radius: 5px;
+        background: var(--warm);
+        color: var(--accent);
+        font:
+          600 12px/1.5 system-ui,
+          sans-serif;
+      }
+      #calls .success {
+        color: var(--teal);
+        font:
+          700 16px/1 system-ui,
+          sans-serif;
+        vertical-align: middle;
+      }
+      .error {
+        background: var(--accent);
+        color: var(--panel);
+      }
+      .detail .legend {
+        display: grid;
+        gap: 4px;
+        justify-content: start;
+      }
+      @media (max-width: 535px) {
+        .detail {
+          display: block;
+        }
+        .detail .legend {
+          display: flex;
+          justify-content: center;
+          margin-top: 6px;
+        }
+        #calls {
+          font-size: clamp(10px, 3vw, 13px);
+          min-height: 6lh;
+        }
+      }
+      .sequence {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 7px;
+        margin: 8px 0 16px;
+      }
+      .sequence button {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        padding: 8px 0;
+      }
+      @media (max-width: 420px) {
+        .sequence {
+          gap: 4px;
+        }
+      }
+      .sequence button:hover {
+        border-color: var(--teal);
+        box-shadow: inset 0 -3px var(--teal);
+      }
+      .sequence .visited {
+        background: var(--soft);
+      }
+      .sequence [aria-current="step"] {
+        background: var(--ink);
+        color: var(--panel);
+        border-color: var(--ink);
+      }
+      .ordinal rect,
+      .legend .ordinal {
+        fill: var(--read);
+        background: var(--read);
+        stroke: var(--panel);
+        stroke-width: 1.5px;
+      }
+      .node .ordinal text,
+      .legend .ordinal {
+        fill: var(--blue);
+        color: var(--blue);
+        font:
+          700 12px ui-monospace,
+          monospace;
+      }
+      .legend .ordinal {
+        font-size: 10px;
+        padding: 1px 3px;
+        border-radius: 3px;
+      }
+      @media (max-width: 610px) {
+        footer {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .steps {
+          justify-content: center;
+        }
+      }
+      @media (max-width: 400px) {
+        .detail .legend span:first-child {
+          flex-basis: 100%;
+          justify-content: center;
+        }
+        .detail .legend {
+          gap: 5px;
+          font-size: 10px;
+        }
+      }
+      .options {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 10px;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+      }
+      #orders {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #order {
+        min-height: 36px;
+        padding: 6px;
+        max-width: 100%;
+      }
+      #choice {
+        color: var(--ink);
+        font-size: 13px;
+      }
+      #explanation {
+        min-height: 85px;
+      }
+      #what {
+        margin-bottom: 4px;
+        font-size: 16px;
+      }
+      #why {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+      }
+      footer span {
+        font-size: 12px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      footer button {
+        min-width: 76px;
+      }
+      #restart {
+        padding: 5px;
+        background: transparent;
+        border: none;
+        color: var(--teal);
+        min-width: 0;
+      }
+      #play {
+        background: var(--teal);
+        color: var(--panel);
+        border-color: var(--teal);
+      }
+      .sequence {
+        margin-bottom: 12px;
+      }
+      @media (max-width: 510px) {
+        .options {
+          display: grid;
+          gap: 0;
+        }
+        #choice {
+          min-height: 32px;
+        }
+        footer {
+          flex-direction: column;
+          align-items: stretch;
+          padding-top: 8px;
+        }
+        footer span {
+          text-align: center;
+        }
+        footer button {
+          flex: 1;
+        }
+        .steps {
+          justify-content: space-between;
+        }
+        .legend {
+          gap: 8px;
+        }
+        .steps {
+          gap: 5px;
+        }
+        footer button {
+          min-width: 60px;
+          padding: 8px;
+        }
+        #explanation {
+          min-height: 136px;
+        }
+        .plot {
+          padding: 12px 8px;
+        }
+        .labels {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="toolbar" role="group" aria-label="Stream shape">
+          <button data-shape="tree" aria-pressed="true">Tree stream</button
+          ><button data-shape="diamond" aria-pressed="false">
+            Diamond stream</button
+          ><button data-shape="list" aria-pressed="false">List stream</button>
+        </div>
+      </header>
+      <div class="options">
+        <label id="orders"
+          >Stream order
+          <select id="order">
+            <option value="ABCD">Root first</option>
+            <option value="DCBA" selected>Leaves first</option>
+          </select></label
+        >
+        <label id="choice" class="check"
+          ><input type="checkbox" id="take" />Take and drop each entity</label
+        >
+      </div>
+      <div class="plot">
+        <div class="labels">
+          <span id="entry"></span><span id="resident"></span>
+        </div>
+        <div class="canvas">
+          <svg id="graph" role="img" aria-labelledby="description">
+            <title id="description">Tree</title>
+            <defs>
+              <marker
+                id="arrow"
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto"
+                markerUnits="userSpaceOnUse"
+              >
+                <path d="M0 0L8 4L0 8Z" fill="var(--muted)" />
+              </marker>
+              <marker
+                id="active"
+                markerWidth="9"
+                markerHeight="9"
+                refX="8"
+                refY="4.5"
+                orient="auto"
+                markerUnits="userSpaceOnUse"
+              >
+                <path d="M0 0L9 4.5L0 9Z" fill="var(--accent)" />
+              </marker>
+            </defs>
+            <g id="edges"></g>
+            <g id="nodes"></g>
+          </svg>
+          <small id="target-status" aria-hidden="true" hidden></small>
+        </div>
+        <div class="detail">
+          <code id="calls"></code>
+          <div class="legend">
+            <span><b class="ordinal">1</b>Stream order</span>
+            <span><i class="target"></i>Target</span>
+            <span><i></i>Unread</span><span><i class="live"></i>In memory</span
+            ><span><i class="gone"></i>Released</span>
+          </div>
+        </div>
+      </div>
+      <div class="labels">
+        <p class="eyebrow">Steps</p>
+        <span id="position"></span>
+      </div>
+      <div
+        id="steps"
+        class="sequence"
+        role="group"
+        aria-label="Jump to a step"
+      ></div>
+      <div id="explanation" aria-live="polite" aria-atomic="true">
+        <h2 id="what"></h2>
+        <p id="why"></p>
+      </div>
+      <footer>
+        <span id="cursor"></span>
+        <div class="steps">
+          <button id="restart">Reset</button>
+          <button id="back">Back</button>
+          <button id="play" aria-pressed="false">Play</button>
+          <button id="next">Next →</button>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="traversal.mjs"></script>
+  </body>
+</html>
