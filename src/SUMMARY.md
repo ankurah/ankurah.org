@@ -15,6 +15,7 @@
 - [Querying Data](queries/index.md)
 - [Query Syntax (AnkQL)](queries/syntax.md)
 - [Reactivity & Signals](reactivity/index.md)
+- [Streaming entities](guides/streams.md)
 - [React Bindings](reactivity/react.md)
 - [Node Identity and Reset (0.10 preview)](guides/node-lifecycle.md)
 - [Authentication & Policy](guides/auth.md)
