@@ -5,10 +5,15 @@ request contexts and supplies access-control hooks for local operations and
 peer requests. Each context carries the agent's notion of an identity.
 
 The examples elsewhere in this book use `PermissiveAgent::new()` -- the
-development baseline that performs **no authentication and no
+development baseline that performs **no application authentication and no
 authorization**: every gate is a no-op allow. Ship something real and you
 will want the JWT extension below, or your own `PolicyAgent`
 implementation.
+
+During connection setup, each Node [proves possession of its key](node-lifecycle.md#possession-is-not-permission).
+The policy agent handles user identity and permissions separately.
+
+The policy hook table and JWT examples below use the 0.9 API.
 
 ## What a policy agent decides
 
@@ -49,10 +54,7 @@ let keys = SigningKeys::from_pem(include_str!("path/to/private_key.pem"))?;
 let agent = JwtAgent::new_durable(keys.clone(), "policy.json")?;
 
 let node = Node::new_durable(Arc::new(storage), agent);
-node.system.wait_loaded().await;
-if node.system.root().is_none() {
-    node.system.create().await?;
-}
+node.wait_ready().await?;
 ```
 
 **Authenticated context** -- verify the token before turning its claims into

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Step through a transaction · Ankurah</title>
+  <link rel="stylesheet" href="../../digest-tree/figures/style.css">
+  <link rel="stylesheet" href="example.css">
+  <script type="module" src="edit.mjs"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Transaction walkthrough</p>
+    <h1>Which reads see the edit?</h1>
+    <p class="intro">Select a line to see the values after it runs. Step 4 has two possible endings.</p>
+  </header>
+  <div class="steps" role="group" aria-label="Rust statements in execution order">
+    <button data-step="read"><code>let pending = edit.read()?;</code></button>
+    <button data-step="insert"><code>text.insert(6, "50 ")?;</code></button>
+    <button data-step="set" aria-pressed="true"><code>field.set(&amp;"done".into())?;</code></button>
+    <div class="endings">
+      <button data-step="commit"><code>trx.commit().await?;</code></button>
+      <span>or</span>
+      <button data-step="drop"><code>drop(trx);</code></button>
+    </div>
+  </div>
+  <div class="sheet">
+    <table aria-label="Results of reading the title and status">
+      <thead><tr><th>Read from</th><th>Title</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>before</code>Snapshot</th><td>Print posters</td><td>open</td></tr>
+        <tr id="original"><th scope="row"><code>entity</code>Original view</th><td></td><td></td></tr>
+        <tr id="pending"><th scope="row"><code>pending</code>Transaction view</th><td></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p id="effect" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

@@ -23,4 +23,16 @@ for f in "$DST"/*.md; do
     printf '%s\n\n' "$BANNER" | cat - "$f" > "$f.tmp" && mv "$f.tmp" "$f"
 done
 
+# The upstream lifecycle chapter includes a pre-release notice for 0.10.
+# Omit just that blockquote when building the release book.
+chapter="$DST/entity-lifecycle.md"
+if [[ -f "$chapter" ]]; then
+    awk '
+        /^> \*\*0\.10 preview\.\*\*/ { notice = 1 }
+        notice && /^>/ { next }
+        notice { notice = 0; if (!NF) next }
+        { print }
+    ' "$chapter" > "$chapter.tmp" && mv "$chapter.tmp" "$chapter"
+fi
+
 echo "Synced from $SRC (banners stamped). Review: git diff src/internals/"

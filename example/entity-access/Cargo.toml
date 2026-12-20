@@ -1,0 +1,15 @@
+[package]
+name = "ankurah-entity-access-example"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ankql = { git = "https://github.com/ankurah/ankurah", rev = "51bee544299b8e891d01663eff8edb10b17140be" }
+ankurah = { git = "https://github.com/ankurah/ankurah", rev = "51bee544299b8e891d01663eff8edb10b17140be", default-features = false, features = ["core", "derive"] }
+ankurah-storage-sled = { git = "https://github.com/ankurah/ankurah", rev = "51bee544299b8e891d01663eff8edb10b17140be" }
+anyhow = "1"
+tokio = { version = "1", features = ["macros", "rt"] }
+
+# The other examples follow different versions of Ankurah.
+[workspace]

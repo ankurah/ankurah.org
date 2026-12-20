@@ -4,6 +4,9 @@ Ankurah provides a SQL-like query language called **AnkQL** for filtering and
 retrieving entities. The same public query API targets Postgres, SQLite, Sled,
 and browser IndexedDB, although execution strategy and backend maturity differ.
 
+If your users choose the fields at runtime, use [`EntityView` to filter
+rows by property ID](../guides/dynamic-entities.md#filter-rows-by-a-saved-column).
+
 ## Two Ways to Query
 
 There are two fundamental patterns for getting data:

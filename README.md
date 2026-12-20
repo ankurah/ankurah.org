@@ -2,6 +2,28 @@
 
 This repository contains the source code for the [Ankurah](https://ankurah.org) documentation website.
 
+## Ankurah 0.10
+
+- [Dynamic entity access](src/guides/dynamic-entities.md) and
+  [Editing by property ID](src/guides/editing-entities.md) share a
+  [runnable report example](example/entity-access/README.md).
+- [Node Identity and Reset](src/guides/node-lifecycle.md) covers stored
+  keys, per-incarnation epochs and reset. The [startup example](example/startup/README.md)
+  supplies native and WASM snippets.
+- [Digest Trees](src/digest-tree/index.md) covers tree maintenance, query
+  synchronization and durable replication. See the [example README](example/digest-tree/README.md)
+  for trace regeneration and verification.
+
+The examples above pin their dependencies independently of the 0.9 Album
+application workspace. Run `./scripts/check-preview.sh` to check the Rust examples,
+interactive figures and recorded trace. CI also checks the application workspace.
+Only `main` publishes the site.
+
+The lifecycle chapter and its diagram source live in the ankurah repository's
+`docs/internals/` directory. Keep the website copies in sync when revising them.
+For a documentation-only local preview, run `mdbook serve --hostname 127.0.0.1`
+and open `/internals/entity-lifecycle.html`.
+
 ## Structure
 
 - `index.html` - Custom landing page
