@@ -4,9 +4,9 @@ This repository contains the source code for the [Ankurah](https://ankurah.org) 
 
 ## Ankurah 0.10
 
-- [Dynamic entity access](src/guides/dynamic-entities.md) and
-  [Editing by property ID](src/guides/editing-entities.md) share a
-  [runnable report example](example/entity-access/README.md).
+- [Querying Data](src/queries/index.md) compares a component view, a tuple
+  and a whole entity in a [runnable Rust example](example/entity-access/README.md).
+- [Ankurah Commons](src/commons.md) covers shared definitions and compatibility.
 - [Node Identity and Reset](src/guides/node-lifecycle.md) covers stored
   keys, per-incarnation epochs and reset. The [startup example](example/startup/README.md)
   supplies native and WASM snippets.

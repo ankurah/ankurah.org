@@ -1,130 +1,61 @@
-//! Read and edit a saved report whose columns are identified at runtime.
+//! Run the same selection with one component view, a tuple, and a whole entity.
 use std::sync::Arc;
 
 use ankurah::{
-    policy::DEFAULT_CONTEXT, selection, BuiltinActiveValue, Component, Context, EntityId,
-    EntityView, LWWValue, Mutable, Node, PermissiveAgent, PropertyId, Ref, Value, View,
+    policy::DEFAULT_CONTEXT, selection, Component, Context, EntityId, EntityView, Node,
+    PermissiveAgent, Value,
 };
 use ankurah_storage_sled::SledStorageEngine;
-use anyhow::{bail, Context as _, Result};
+use anyhow::Result;
 
+// liaison id=album
 #[derive(Component, Debug)]
-pub struct Person {
+pub struct Album {
     name: String,
-}
-
-#[derive(Component, Debug)]
-pub struct Task {
-    title: String,
-    #[active_type(LWW)]
-    status: String,
-}
-
-#[derive(Component, Debug)]
-pub struct Assignment {
-    assignee: Ref<Person>,
-    deadline: Option<String>,
-}
-
-async fn seed(ctx: &Context) -> Result<EntityId> {
-    let trx = ctx.begin();
-    let ada = trx.create(&Person { name: "Ada".into() }).await?.id();
-    let task = Task {
-        title: "Print posters".into(),
-        status: "open".into(),
-    };
-    let assignment = Assignment {
-        assignee: ada.into(),
-        deadline: None,
-    };
-    let (task, _) = trx.create(&(task, assignment)).await?;
-    let id = task.id();
-    trx.commit().await?;
-    Ok(id)
-}
-
-// Set up a saved column from a known label and name in the local example catalog.
-fn pick(entity: &EntityView, label: &str, name: &str) -> Result<PropertyId> {
-    for group in entity.properties_by_component()? {
-        if group.label()? == label {
-            for field in group.properties {
-                if field.name()? == name {
-                    return Ok(field.id);
-                }
-            }
-        }
-    }
-    bail!("missing {label}::{name}")
-}
-
-// liaison id=read-row
-async fn read_row(
-    ctx: &Context,
-    id: EntityId,
-    columns: &[PropertyId],
-) -> Result<Vec<Option<Value>>> {
-    let entity = ctx.get::<EntityView>(id).await?;
-    let mut row = Vec::with_capacity(columns.len());
-    for column in columns {
-        row.push(entity.property_value(column)?);
-    }
-    Ok(row)
+    artist: String,
+    year: i32,
 }
 // liaison end
 
-fn list_columns(entity: &EntityView) -> Result<()> {
-    // liaison id=recorded
-    for field in entity.properties()? {
-        let label = field.name().unwrap_or_else(|_| "(unknown)".into());
-        println!("{label} [{}] = {:?}", field.id, field.value);
-    }
-    // liaison end
-
-    // liaison id=declared
-    for group in entity.properties_by_component()? {
-        let component = group.label()?;
-        for field in group.properties {
-            println!("{component}::{} [{}]", field.name()?, field.id);
-        }
-    }
-    // liaison end
-
-    Ok(())
+// liaison id=review
+#[derive(Component, Debug)]
+pub struct Review {
+    #[active_type(LWW)]
+    status: String,
 }
+// liaison end
 
-async fn edit(
-    ctx: &Context,
-    entity: &EntityView,
-    title: PropertyId,
-    status: PropertyId,
-) -> Result<()> {
-    // liaison id=edit-entity
-    let before = entity.to_model()?;
+async fn seed(ctx: &Context) -> Result<EntityId> {
     let trx = ctx.begin();
-    let edit = entity.edit(&trx)?;
-    let pending = edit.read()?;
-
-    match edit.get(title)? {
-        BuiltinActiveValue::YrsString(text) => text.insert(6, "50 ")?,
-        _ => bail!("expected collaborative text"),
-    }
-    match edit.get(status)? {
-        BuiltinActiveValue::LWW(LWWValue::String(field)) => field.set(&"done".into())?,
-        _ => bail!("expected a required string"),
-    }
+    let album = Album {
+        name: "Purple Rain".into(),
+        artist: "Prince".into(),
+        year: 1984,
+    };
+    let review = Review {
+        status: "draft".into(),
+    };
+    // liaison id=create
+    let (album, review) = trx.create(&(album, review)).await?;
+    assert_eq!(album.id(), review.id());
     // liaison end
-    // liaison id=commit-entity
-    let done = Some(Value::String("done".into()));
-    assert_eq!(pending.property_value(&status)?, done);
-    assert_eq!(entity.to_model()?, before);
+    let id = album.id();
     trx.commit().await?;
-    assert_eq!(entity.property_value(&status)?, done);
-    assert_eq!(
-        before.properties[&status],
-        Some(Value::String("open".into()))
-    );
+
+    // liaison id=create-album
+    let trx = ctx.begin();
+    let album = trx
+        .create(&Album {
+            name: "Parade".into(),
+            artist: "Prince".into(),
+            year: 1986,
+        })
+        .await?;
+    let album_id = album.id();
+    trx.commit().await?;
     // liaison end
-    Ok(())
+    assert_ne!(id, album_id);
+    Ok(id)
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -136,58 +67,91 @@ async fn main() -> Result<()> {
     node.wait_ready().await?;
     let ctx = node.context_async(DEFAULT_CONTEXT).await?;
     let id = seed(&ctx).await?;
-    let entity = ctx.get::<EntityView>(id).await?;
-    let title = pick(&entity, "task", "title")?;
-    let status = pick(&entity, "task", "status")?;
-    let deadline = pick(&entity, "assignment", "deadline")?;
-    // liaison id=report
-    let columns = [title, status, deadline];
-    let row = read_row(&ctx, id, &columns).await?;
-    println!("{row:?}");
-    // liaison end
-    assert_eq!(
-        row,
-        [
-            Some(Value::String("Print posters".into())),
-            Some(Value::String("open".into())),
-            None
-        ]
-    );
-    list_columns(&entity)?;
 
-    let assignee = pick(&entity, "assignment", "assignee")?;
-    // liaison id=follow-assignee
-    if let Some(person) = entity.reference(&assignee)? {
-        let person_id = person.id()?;
-        let target = person.await?;
-        assert_eq!(target.id(), person_id);
+    // liaison id=single
+    let albums = ctx.fetch::<AlbumView>("artist = 'Prince'").await?;
+    for album in &albums {
+        println!("{} ({})", album.name()?, album.year()?);
     }
     // liaison end
+    assert_eq!(albums.len(), 2);
 
-    // liaison id=query-entity
-    let open = selection!("{} = 'open'", status);
-    let matches = ctx.fetch::<EntityView>(open.clone()).await?;
-    let live = ctx.query_wait::<EntityView>(open).await?;
+    // liaison id=pair
+    let pairs = ctx
+        .fetch::<(AlbumView, ReviewView)>("artist = 'Prince'")
+        .await?;
+    for (album, review) in &pairs {
+        assert_eq!(album.id(), review.id());
+        println!("{} · {}", album.name()?, review.status()?);
+    }
     // liaison end
-    assert_eq!(matches.first().context("no open task")?.id(), id);
-    assert_eq!(live.ids(), [id]);
+    assert_eq!(pairs.len(), 1);
+    assert_eq!(pairs[0].0.id(), id);
 
-    // liaison id=query-membership
-    let tasks = ctx
-        .fetch::<EntityView>("MEMBEROF('task') AND status = 'open' ORDER BY title")
+    // liaison id=by-id
+    let album = ctx.get::<AlbumView>(id).await?;
+    let year: i32 = album.year()?;
+    let review = album.cast::<ReviewView>()?;
+    // liaison end
+    assert_eq!(year, 1984);
+    assert_eq!(review.status()?, "draft");
+    let parade = albums.iter().find(|a| a.id() != id).unwrap();
+    assert!(parade.cast::<ReviewView>().is_err());
+
+    // liaison id=get-pair
+    let (album, review) = ctx.get::<(AlbumView, ReviewView)>(id).await?;
+    // liaison end
+    assert_eq!(review.id(), album.id());
+
+    // liaison id=live
+    let drafts = ctx.query::<(AlbumView, ReviewView)>("status = 'draft' ORDER BY year")?;
+    drafts.wait_initialized().await?;
+    // liaison end
+    assert_eq!(drafts.ids(), vec![id]);
+
+    let entity = album.cast::<EntityView>()?;
+    let year_id = entity
+        .properties()?
+        .into_iter()
+        .find(|field| field.name().as_deref() == Ok("year"))
+        .expect("the example has a local definition for year")
+        .id;
+    // liaison id=entity
+    let (album, entity) = ctx.get::<(AlbumView, EntityView)>(id).await?;
+    let value = entity.property_value(&year_id)?;
+    assert_eq!(value, Some(Value::I32(album.year()?)));
+    // liaison end
+
+    // liaison id=property
+    let rows = ctx
+        .fetch::<EntityView>(selection!("{} = 1984", year_id))
         .await?;
     // liaison end
-    assert_eq!(tasks, matches);
-
-    // liaison id=typed-and-dynamic
-    let (task, whole) = ctx.get::<(TaskView, EntityView)>(id).await?;
-    assert_eq!(task.id(), whole.id());
-    assert_eq!(task.title()?, "Print posters");
+    assert_eq!(rows, vec![entity.clone()]);
+    let named = ctx
+        .fetch::<EntityView>("MEMBEROF('album') AND year = 1984")
+        .await?;
+    assert_eq!(named, rows);
+    // liaison id=qualified
+    let typed = ctx.fetch::<AlbumView>("review::status = 'draft'").await?;
     // liaison end
+    assert_eq!(typed.len(), 1);
+    let unreviewed = ctx.fetch::<AlbumView>("review::status IS NULL").await?;
+    assert_eq!(unreviewed.len(), 1);
+    assert_eq!(unreviewed[0].id(), parade.id());
 
-    edit(&ctx, &entity, title, status).await?;
-    assert_eq!(task.title()?, "Print 50 posters");
-    assert_eq!(task.status()?, "done");
-    println!("Committed {} ({})", task.title()?, task.status()?);
+    let trx = ctx.begin();
+    review.edit(&trx)?.status()?.set(&"published".to_owned())?;
+    trx.commit().await?;
+    assert!(drafts.ids().is_empty());
+    // liaison id=update-album
+    let trx = ctx.begin();
+    let edit = album.edit(&trx)?;
+    edit.name()?.replace("Purple Rain (Deluxe)")?;
+    edit.year()?.set(&2017)?;
+    trx.commit().await?;
+    // liaison end
+    assert_eq!(album.name()?, "Purple Rain (Deluxe)");
+    assert_eq!(pairs[0].1.status()?, "published");
     Ok(())
 }

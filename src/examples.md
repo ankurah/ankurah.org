@@ -1,7 +1,7 @@
 # Examples
 
-For a complete Rust example, [read a saved report by property ID](guides/dynamic-entities.md)
-and [edit its cells in a transaction](guides/editing-entities.md).
+[Run the Rust query example](queries/index.md#run-the-example) to compare
+single component views, tuples and whole entities using the same two albums.
 See [Node Identity and Reset](guides/node-lifecycle.md) for startup and readiness.
 
 The Album examples below use the 0.9 application workspace.
@@ -20,7 +20,7 @@ This automatically generates:
 - `AlbumView` (read-only)
 - `AlbumMut` (transactional updates)
 
-See [Defining Models](models.md) for full documentation.
+See [Defining Components](models.md) for full documentation.
 
 ## Server Setup
 

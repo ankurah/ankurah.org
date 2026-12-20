@@ -107,7 +107,7 @@ simulator or device rather than another invocation of the documented script.
 
 - [A Synchronized Feature, End to End](first-app.md) -- follow one model from Rust
   definition through replication and a reactive UI
-- [Defining Models](../models.md) -- describe your data
+- [Defining Components](../models.md) -- describe your data
 - [Querying Data](../queries/index.md) -- fetch and live-query it
 - [Run the Repository Examples](manual.md) -- inspect the minimal examples in
   the Ankurah source tree

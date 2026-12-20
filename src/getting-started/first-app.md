@@ -30,7 +30,7 @@ pub struct Album {
 Deriving `Model` implements the model contract for `Album` and generates the
 read-only `AlbumView` plus the transaction-bound `AlbumMut` handle. The
 user-defined `Album` struct is also the create input. See
-[Defining Models](../models.md) for field types and
+[Defining Components](../models.md) for field types and
 [Choosing a Merge Strategy](../models/merge-strategy.md) for how each field
 resolves concurrent changes.
 
@@ -272,7 +272,7 @@ At that point you have exercised the complete path:
 
 ## Where to go next
 
-- [Defining Models](../models.md) -- add fields, references, and updates.
+- [Defining Components](../models.md) -- add fields, references, and updates.
 - [Querying Data](../queries/index.md) -- choose between snapshots and live results.
 - [Authentication & Policy](../guides/auth.md) -- replace the development policy agent.
 - [Deployment & Operations](../guides/deployment.md) -- choose durable storage and prepare a server.

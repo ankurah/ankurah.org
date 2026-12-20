@@ -13,7 +13,8 @@ specifics see [React Bindings](react.md).
 
 ## Three things you can observe
 
-**A live query's results.** `ctx.query(...)` returns a `LiveQuery<View>`.
+**A live query's results.** `ctx.query::<R>(...)` returns a `LiveQuery<R>`.
+Each result can be [one view or a tuple of views](../queries/index.md#choose-the-views-for-each-result).
 Subscribing yields a `ChangeSet` describing exactly what happened:
 
 <pre><code transclude="example/server/src/main.rs#livequery-subscribe">use ankurah::signals::Subscribe;

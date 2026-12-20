@@ -21,6 +21,39 @@ field <= value      # Less than or equal
 
 <pre><code transclude="example/server/src/main.rs#syntax-not-eq">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;artist != &#39;Unknown&#39;&quot;).await?;</code></pre>
 
+## Properties and membership
+
+In a query for `(AlbumView, ReviewView)`, you can use `year` from `Album`
+and `status` from `Review` together. When a name refers to two different
+property IDs, qualify it with the component name or label, as in
+`review::status`. A shared property with the same ID needs no qualifier.
+
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#qualified">let typed = ctx.fetch::&lt;AlbumView&gt;(&quot;review::status = &#39;draft&#39;&quot;).await?;</code></pre>
+
+This returns only an `AlbumView` for each match. The qualifier identifies
+the property. To require membership in `Review`, request
+[a tuple of views](index.md#fetch-several-components) or use
+`MEMBEROF('review')`.
+
+| Selection for `AlbumView` | Which albums match? |
+| --- | --- |
+| `MEMBEROF('review')` | Every album with the Review component |
+| `review::status IS NULL` | Albums without a status value, including albums without Review |
+| `MEMBEROF('review') AND status = 'draft'` | Albums with Review whose status is draft |
+
+`IS NULL` also matches a missing JSON path. Use `IS NOT NULL` to require a
+value. A comparison against a missing value doesn't match, even under
+`NOT`.
+
+A query for `EntityView` alone supplies no component for a bare name.
+`MEMBEROF('album') AND year = 1984` supplies that context. If you know the
+property ID, you can pass it to `selection!` directly. This works even when
+the local catalog has no name for it.
+
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#property">let rows = ctx
+    .fetch::&lt;EntityView&gt;(selection!(&quot;{} = 1984&quot;, year_id))
+    .await?;</code></pre>
+
 ## Logical Operators
 
 Combine conditions with `AND` and `OR`:
@@ -162,6 +195,13 @@ Pure string literals (no variables):
 <pre><code transclude="example/server/src/main.rs#fetch-quoted-literal">// Quoted form for pure string literals
 let albums: Vec&lt;AlbumView&gt; = fetch!(ctx, &quot;artist = &#39;Prince&#39; AND year &gt; 1985&quot;).await?;</code></pre>
 
+### Parameters in a live query
+
+Use `selection!` to build the same parameterized expression for `query`.
+
+<pre><code transclude="example/server/src/main.rs#query-quoted-literal">// Quoted form for string literals
+let live: LiveQuery&lt;AlbumView&gt; = ctx.query(selection!(&quot;artist = &#39;Prince&#39; AND year &gt; 1985&quot;))?;</code></pre>
+
 ## Common Patterns
 
 ### Check if entity exists
@@ -181,5 +221,5 @@ let exists = matching_albums.len() &gt; 0;</code></pre>
 
 ## Next Steps
 
-- [Querying Data](index.md) - Overview of fetch vs query
+- [Querying Data](index.md) - Choose the views each result should contain
 - [React Bindings](../reactivity/react.md) - Using queries in React components

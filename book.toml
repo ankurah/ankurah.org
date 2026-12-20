@@ -12,7 +12,7 @@ build-dir = "book"
 default-theme = "light"
 preferred-dark-theme = "navy"
 git-repository-url = "https://github.com/ankurah/ankurah"
-edit-url-template = "https://github.com/ankurah/ankurah.org/edit/docs/0.10/{path}"
+edit-url-template = "https://github.com/ankurah/ankurah.org/edit/main/{path}"
 site-url = "/"
 additional-js = ["mermaid.min.js", "mermaid-init.js", "src/digest-tree/embeds.js"]
 additional-css = ["src/digest-tree/book.css"]
@@ -42,6 +42,8 @@ level = 0
 command = "mdbook-mermaid"
 
 [output.html.redirect]
+"/guides/dynamic-entities.html" = "../queries/index.html#choose-the-views-for-each-result"
+"/guides/editing-entities.html" = "../models.html#updating-entities"
 "/getting-started.html" = "getting-started/template.html"
 "/queries/react.html" = "../reactivity/react.html"
 "/concurrency/property-backends.html" = "../models/merge-strategy.html"

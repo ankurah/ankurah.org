@@ -4,44 +4,49 @@ This glossary defines key terms and concepts used throughout Ankurah.
 
 ## Core Concepts
 
+### Component
+
+A set of properties and the entities that belong to it. Each component has
+a `ComponentId`. An entity can belong to several components at once.
+
 ### Model
 
-A struct that describes the fields and projected Rust types for entities in a collection. Deriving `Model` generates a read-only View and a transaction-bound mutable handle.
+A Rust representation of an entity's data. For example, this
+[component struct](models.md) supplies the initial fields for an album.
 
-<pre><code transclude="example/model/src/lib.rs#model">#[derive(Model, Debug, Serialize, Deserialize)]
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#album">#[derive(Component, Debug)]
 pub struct Album {
-    #[active_type(YrsString)]
-    pub name: String,
-    pub artist: String,
-    pub year: i32,
+    name: String,
+    artist: String,
+    year: i32,
 }</code></pre>
-
-This generates `AlbumView` and `AlbumMut` alongside the user-defined `Album`
-create input.
 
 ### Collection
 
-A named group of entities described by the same Model. It is similar to a table in a traditional database, although its physical representation depends on the storage engine. PostgreSQL and SQLite use per-collection state and event tables.
+Earlier versions used collections to group entities by a single model.
+In 0.10 a query can require several component memberships on one entity.
 
 ### Entity
 
-A discrete identity in a collection, similar to a row in a database. The entity stores dynamic property state; a Model provides a typed projection over that state. Its `EntityId` is an independently generated ULID, not a derivative of its creation event.
+A single identity (`EntityId`) with component memberships and property
+values. Adding another component to an album leaves its identity unchanged.
 
 ### View
 
-A struct that represents the read-only view of an entity which is typed by the Model. Views provide type-safe access to entity properties without allowing mutations.
-
-<pre><code transclude="example/server/src/main.rs#model-read">let view: AlbumView = ctx.get(album_id).await?;
-println!(&quot;Album: {} by {} ({})&quot;, view.name()?, view.artist()?, view.year()?);</code></pre>
+A read-only handle to an entity. A component view such as `AlbumView`
+provides typed getters. `EntityView` reads properties across the entity
+by ID. [Querying Data](queries/index.md) shows how to request either
+kind or a tuple of views.
 
 ### Mutable
 
-A generated handle such as `AlbumMut` that exposes an entity's active field types while a transaction is open. Obtain it by editing a View; mutations become durable only when the transaction commits.
+A transaction-bound handle for editing an entity. The generated
+`AlbumMut` exposes the operations of each album field's backend.
 
-<pre><code transclude="example/server/src/main.rs#model-update">let trx = ctx.begin();
-let album = view.edit(&amp;trx)?;
-album.name().replace(&quot;Parade - Music from the Motion Picture&quot;)?;
-album.year().set(&amp;1987)?;
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#update-album">let trx = ctx.begin();
+let edit = album.edit(&amp;trx)?;
+edit.name()?.replace(&quot;Purple Rain (Deluxe)&quot;)?;
+edit.year()?.set(&amp;2017)?;
 trx.commit().await?;</code></pre>
 
 ### Event

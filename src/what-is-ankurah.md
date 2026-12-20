@@ -19,11 +19,10 @@ applications can choose representations that fit their data.
 
 ## Core Concepts
 
-- **Model**: A struct describing fields and types for entities in a collection (data binding)
-- **Collection**: A group of entities of the same type (similar to a database table, and backed by per-collection tables in the PostgreSQL and SQLite engines)
-- **Entity**: A discrete identity in a collection - Dynamic schema (similar to a schema-less database row)
-- **View**: A read-only representation of an entity - Typed by the model
-- **Mut**: A transaction-bound mutable handle for an entity - Typed by the model
+- An **entity** has a stable ID, a set of component memberships and property values.
+- A **component** defines the properties for one aspect of an entity. An album can also carry a review.
+- A **view** reads the entity. You can [request one component, several, or the whole entity](queries/index.md).
+- A **mutable** lets you edit the entity in a transaction.
 - **Event**: An immutable change in an entity's causal history, used for replay and synchronization
 
 ## Design Philosophy
@@ -64,7 +63,8 @@ The local reactor updates matching queries after the commit. Connected peers
 receive matching changes through their subscriptions.
 
 See [Querying Data](queries/index.md) for the full query API, including the
-one-shot `fetch()` form and the `fetch!`/`selection!` macros.
+one-shot `fetch()` form. See [AnkQL](queries/syntax.md#variable-interpolation)
+for the `fetch!` and `selection!` macros.
 
 ## Community
 

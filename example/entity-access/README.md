@@ -1,20 +1,19 @@
-# Dynamic entity access
+# Querying one entity through several views
 
-Run this example from the documentation repository root with stable Rust.
+Run from the root of the documentation repository with stable Rust.
 
 ```sh
 cargo run --locked --manifest-path example/entity-access/Cargo.toml
 ```
 
-The example creates a temporary Sled node and a task with an assignment.
-`read_row` reads a saved list of property IDs in column order. The example
-also lists available fields, follows the assignee reference, filters rows
-by status and commits an edit. The permissive policy is for local use.
+The example creates two albums on a temporary Sled node. Only one has a
+review. It checks membership filtering, casts, property IDs and a live
+query as the review changes from draft to published. The permissive policy
+is for this local example.
 
-The manifest pins the example independently of the other workspaces. After
-changing the Rust source, refresh and check the excerpts in the book.
+After changing the Rust source, refresh and check the book excerpts.
 
 ```sh
-liaison src/guides/dynamic-entities.md src/guides/editing-entities.md
-liaison --check src/guides/dynamic-entities.md src/guides/editing-entities.md
+liaison src/queries/index.md src/queries/syntax.md src/models.md src/glossary.md
+liaison --check src/queries/index.md src/queries/syntax.md src/models.md src/glossary.md
 ```
