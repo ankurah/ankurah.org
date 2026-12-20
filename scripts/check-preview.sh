@@ -23,4 +23,4 @@ if ! diff -u src/digest-tree/figures/trace.json "$trace_file"; then
     exit 1
 fi
 
-printf '\nPreview compile checks, executable examples, figure tests and recorded trace passed.\n'
+printf '\nCompile checks, executable examples, figure tests and recorded trace passed.\n'

@@ -5,10 +5,8 @@ return for a query. Fetch and live-query initialization/reconnect compare
 digest trees to discover the missing work. Applications still call `fetch`
 and `query`; Node manages the comparison underneath them.
 
-This chapter describes the [unreleased preview](index.md). It covers query
-answers and standing live queries. [Durable replication](durable-replication.md)
-uses the same comparison machinery with explicit directional interests and
-event-backed admission.
+[Durable replication](durable-replication.md) uses the same comparison
+machinery to transfer event histories for explicitly selected data.
 
 ## A target to cover
 

@@ -1,10 +1,10 @@
 # Examples
 
-Node startup below follows the [0.10 preview](guides/node-lifecycle.md), with
-native and WASM compile checks. The remaining application examples still use
-the site's 0.9 workspace; their model and query APIs await migration.
+For a complete Rust example, [read a saved report by property ID](guides/dynamic-entities.md)
+and [edit its cells in a transaction](guides/editing-entities.md).
+See [Node Identity and Reset](guides/node-lifecycle.md) for startup and readiness.
 
-This page contains practical code examples demonstrating key Ankurah features.
+The Album examples below use the 0.9 application workspace.
 
 ## Defining a Model
 

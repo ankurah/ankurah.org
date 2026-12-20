@@ -1,8 +1,7 @@
 # Defining Models
 
-> For the pending 0.10 changes, see
-> [Views, Mutables, and Entities](internals/entity-lifecycle.md#views-mutables-and-entities),
-> including what a transaction View reads after commit or rollback.
+> See [Views, Mutables, and Entities](internals/entity-lifecycle.md#views-mutables-and-entities)
+> for what a transaction view reads after commit or rollback.
 
 Models define the structure of your entities. Define them once in Rust, and they work everywhere—native servers, browser clients, and mobile apps.
 

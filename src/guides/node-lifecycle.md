@@ -5,8 +5,7 @@ one local incarnation. Reopening the same storage preserves the key. Constructin
 a new Node always creates a new epoch. Reset clears the stored key and data, then
 leaves the old Node permanently halted.
 
-This chapter describes the [unreleased 0.10 preview](../digest-tree/index.md).
-It uses the default constructors, which keep the key in the Node's storage.
+The default constructors keep the key in the Node's storage.
 
 ## Start once, wait for what you need
 

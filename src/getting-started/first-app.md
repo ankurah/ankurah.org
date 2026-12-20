@@ -2,10 +2,9 @@
 
 This guided trace connects the pieces you receive from an Ankurah template:
 a shared Rust model, a durable server node, an ephemeral client node, a live
-query, and a reactive component. The Node startup snippets follow the
-[0.10 preview](../guides/node-lifecycle.md), with separate native and WASM compile
-checks. The remaining model, query and React snippets are transcluded from this
-site's 0.9 application workspace; their full 0.10 migration is still pending.
+query, and a reactive component. For the server and browser startup sequence,
+see [Node Identity and Reset](../guides/node-lifecycle.md). The Album model,
+query and React snippets come from the 0.9 application workspace.
 
 This is an end-to-end tour of the site's `Album` validation workspace, not a
 literal patch against the templates' `Message` model. For a runnable generated

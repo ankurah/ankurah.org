@@ -5,8 +5,6 @@ the generic digest-tree crate. Each Node owns one manager shared by fetch,
 live-query setup and durable replication. It opens trees, retains recent ones, and reconciles
 their membership with canonical entity state.
 
-This chapter describes the [pinned, unreleased Node preview](index.md).
-
 ## One Selection, one lookup
 
 `open(selection)` looks up the exact resolved Selection. Display-only property

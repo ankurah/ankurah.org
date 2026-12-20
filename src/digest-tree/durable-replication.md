@@ -4,10 +4,9 @@ A durable replica accepts the events behind an entity, not just its current
 state. It can recover that state and serve its history later. Digest comparison
 finds missing work; the normal event application path validates and persists it.
 
-This chapter describes the [unreleased preview](index.md). Applications choose
-which durable Node supplies which Selection to another durable Node. A durable
-commit completes locally; background replication does not make its caller wait
-for a disconnected or slow peer.
+Applications choose which durable Node supplies which Selection to another
+durable Node. A durable commit completes locally. Background replication
+can continue when a slow or disconnected peer catches up.
 
 ## Each direction is independent
 
@@ -76,7 +75,7 @@ The handle's `state()` signal exposes:
 An existing `CaughtUp` value can satisfy `wait_caught_up()` immediately. Call
 `retry()` first when you explicitly need a new sweep. It cancels an active
 sweep and starts again from current credentials and retained local progress.
-This preview normally starts its next sweep one second after the preceding
+The receiver normally starts its next sweep one second after the preceding
 one finishes. That polling interval is not a one-second delivery guarantee:
 comparison, transfer and storage work also take time.
 
@@ -148,7 +147,7 @@ members per repair, 4 MiB per answer or delivery, 65,536 work units and a
 inspection ceiling does not promise that the smaller work budget will permit
 that many events.
 
-This preview transfers a bounded atomic history for each entity. It does not
+Replication transfers a bounded atomic history for each entity. It does not
 stream arbitrarily large histories in resumable fragments. `LimitExceeded`
 reports exceeded limits; `MemberUnavailable` reports a required captured member
 whose authorized history cannot be supplied. Neither becomes a successful

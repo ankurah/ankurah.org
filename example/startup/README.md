@@ -1,7 +1,7 @@
 # 0.10 startup snippets
 
 These native and browser functions supply the book's startup snippets through
-Liaison. They pin the same unreleased source as `../digest-tree`. The server
+Liaison. They pin the same revision as `../digest-tree`. The server
 function runs until stopped; clients require a reachable durable server and
 return both the Context and connector handle for the application to retain.
 

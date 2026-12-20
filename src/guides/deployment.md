@@ -7,8 +7,8 @@ page covers storage choices, Node startup, ports and TLS, upgrades, and backups.
 
 ## The durable server
 
-The startup code below follows the [0.10 preview](node-lifecycle.md) and is
-compiled in the [startup example](https://github.com/ankurah/ankurah.org/tree/docs/0.10/example/startup):
+The [startup example](https://github.com/ankurah/ankurah.org/tree/docs/0.10/example/startup)
+waits for the [Node to be ready](node-lifecycle.md) before accepting connections.
 
 <pre><code class="language-rust" transclude="example/startup/src/lib.rs#server-startup">let storage = SledStorageEngine::with_path(storage_dir)?;
 let node = Node::new_durable(Arc::new(storage), PermissiveAgent::new());

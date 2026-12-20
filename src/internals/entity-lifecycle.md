@@ -5,9 +5,6 @@
 
 # Entity Lifecycle
 
-> **0.10 preview.** This chapter describes the pending StorageEngine and entity
-> changes. The type split below is not the released 0.9 implementation.
-
 ## Views, Mutables, and Entities
 
 An entity is one replicated object with an identity, properties, and a set of

@@ -1,9 +1,8 @@
 # Node-Owned Tree Maintenance
 
 Ordinary fetch and live-query setup open Node-owned digest trees. Applications
-continue to query through a Context; they do not construct a `TreeManager`
-or maintain leaves alongside every transaction. This chapter follows the
-[pinned, unreleased preview](index.md).
+query through a Context. The Node constructs the `TreeManager` and maintains
+tree membership as transactions commit.
 
 ## Commit, maintain, persist
 
@@ -112,5 +111,4 @@ later changes. See [Query Synchronization](query-sync.md) for the protocol,
 authorization boundary and executable reconnect example.
 
 [Durable replication](durable-replication.md) also retains maintained trees
-between its comparison sweeps. Cross-Selection tree reuse, a configured LIMIT
-cap and Reactor optimization remain outside this preview.
+between its comparison sweeps. Each distinct Selection has its own tree.

@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2021"
 publish = false
 
-# Use the same unreleased preview as the executable digest-tree examples.
+# Use the same revision as the executable digest-tree examples.
 [dependencies]
 ankurah = { git = "https://github.com/ankurah/ankurah", rev = "d2a2690786072dd208d197f975ad69de3bcab759" }
 anyhow = "1"

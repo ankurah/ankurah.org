@@ -2,7 +2,7 @@
 
 # Build and test script for ankurah.org example
 # This compiles the application workspace transclusions and executes their runtime checks.
-# The separate 0.10 preview is checked by ../scripts/check-preview.sh.
+# The separate 0.10 examples are checked by ../scripts/check-preview.sh.
 
 set -e
 

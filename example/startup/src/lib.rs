@@ -1,4 +1,4 @@
-//! Startup snippets, checked on native and wasm32 targets for the 0.10 preview.
+//! Startup snippets, checked on native and wasm32 targets for Ankurah 0.10.
 
 use ankurah::{policy::DEFAULT_CONTEXT, Context, Node, PermissiveAgent};
 use std::sync::Arc;

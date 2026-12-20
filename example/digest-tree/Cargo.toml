@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2021"
 publish = false
 
-# This preview pins the implemented, unmerged Node lifecycle and replication stack.
+# Keep the examples and recorded traces on the same revision.
 [dependencies]
 ankurah = { git = "https://github.com/ankurah/ankurah", rev = "d2a2690786072dd208d197f975ad69de3bcab759", features = ["derive"] }
 ankurah-core-types = { git = "https://github.com/ankurah/ankurah", rev = "d2a2690786072dd208d197f975ad69de3bcab759" }
@@ -18,5 +18,5 @@ serde_json = "1"
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 
-# Keep this preview independent of the website's application example.
+# Keep this crate independent of the website's application example.
 [workspace]

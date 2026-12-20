@@ -168,7 +168,7 @@ a short storage snapshot and uses the retained history to reconstruct its
 older durable base, then applies its own fixed overlay. It does not keep an
 engine transaction or lock open across a network wait.
 
-History is bounded: this preview retains at most 64 generations, 16,384
+The storage adapter retains at most 64 generations, 16,384
 before-images and 8 MiB of encoded history per tree. These are implementation
 limits, not a guarantee that any capture lasts a particular time. A large
 write, pruning, clear/rebuild/reset, or malformed history can make an older

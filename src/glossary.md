@@ -101,9 +101,8 @@ A collection of entities in a storage engine. The physical representation of a C
 
 ## Digest Trees (0.10)
 
-These terms describe the [digest-tree preview](digest-tree/index.md), including
-Node-owned maintenance and query synchronization on the pinned, unmerged
-implementation branch.
+See [Digest Trees](digest-tree/index.md) for how Nodes maintain trees and
+use them to synchronize query results.
 
 ### Member
 

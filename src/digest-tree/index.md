@@ -7,19 +7,10 @@
 </div>
 
 <div class="digest-status">
-<strong>Digest-based query synchronization and durable replication are implemented in this unreleased preview.</strong>
-These pages follow <a href="https://github.com/ankurah/ankurah/tree/d2a2690786072dd208d197f975ad69de3bcab759">checkpoint d2a26907</a>
-on <code>feat/remove-system-after-node-keys</code>, which is not merged into <code>main</code>
-or released on crates.io. Each Node owns a <code>TreeManager</code>, maintains
-query membership, and recovers deferred tree writes from canonical state.
-Fetch and live-query initialization/reconnect use digest comparison and
-bounded repair instead of a full inventory of known entity heads. Standing
-live updates remain the Reactor's responsibility. Durable Nodes can separately
-replicate directional Selections with complete event histories, within explicit
-comparison and history limits. Nodes persist their key-backed identities, and
-<code>reset()</code> permanently halts a Node before clearing its storage. See
-<a href="../guides/node-lifecycle.html">Node Identity and Reset</a> for startup,
-readiness and the distinction between reopening and resetting.
+<strong>When does Ankurah compare trees?</strong>
+Nodes compare digests when you fetch data, start a live query or reconnect.
+The Reactor delivers subsequent live updates. Durable Nodes also compare trees
+to find the event histories they need to replicate.
 </div>
 
 ## A small difference in a large set
@@ -120,10 +111,8 @@ impl Member&lt;Property&gt; for Album {
 
 </details>
 
-These are maintained code examples, transcluded with Liaison from the
-[executable example](https://github.com/ankurah/ankurah.org/tree/docs/0.10/example/digest-tree).
-They pin the preview checkpoint above. The generic examples teach the crate
-directly; [Node-Owned Tree Maintenance](node-lifecycle.md) exercises ordinary Node queries,
+Run the [Rust examples](https://github.com/ankurah/ankurah.org/tree/docs/0.10/example/digest-tree)
+to try the crate directly. [Node-Owned Tree Maintenance](node-lifecycle.md) exercises ordinary Node queries,
 limited-result refill and explicit flushing. [Query Synchronization](query-sync.md)
 connects two Nodes and exercises fetch, reconnect and standing updates.
 [Durable Replication](durable-replication.md) configures independent directions,

@@ -1,8 +1,7 @@
 # Digest-tree documentation examples
 
-This independent crate pins `d2a2690786072dd208d197f975ad69de3bcab759` on
-`feat/remove-system-after-node-keys`. This is an implemented but unmerged and unreleased
-0.10 preview, not the API currently available on `main` or crates.io.
+This independent crate pins the same Ankurah revision as the startup examples
+so the code excerpts and recorded traces stay reproducible.
 `src/lib.rs` contains the generic examples transcluded into the book with Liaison.
 The `test-support` feature provides the reference MemoryStore; it is used
 here to teach the generic API, not to recommend a production storage engine.
@@ -79,7 +78,7 @@ when the page becomes hidden. Prose and text descriptions retain the
 explanation without relying on animation or color.
 
 When updating the dependency revision, rerun the tests, regenerate the
-trace, and review both the prose and recorded results. The Node preview
+trace, and review both the prose and recorded results. The Node
 uses digest-based comparison for Fetch and live-query initialization/reconnect.
 Reactor still owns standing live updates. Durable replication uses explicit
 directional interests and bounded event histories; it does not promise

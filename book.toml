@@ -1,5 +1,5 @@
 [book]
-title = "Ankurah 0.10 preview"
+title = "Ankurah 0.10"
 description = "A distributed state-management framework that enables real-time data synchronization across multiple nodes with built-in observability."
 authors = ["Ankurah Contributors"]
 language = "en"

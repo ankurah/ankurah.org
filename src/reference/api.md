@@ -1,19 +1,18 @@
 # API Reference (docs.rs)
 
-The book explains concepts and tasks; the complete published API surface lives
-on docs.rs. Start with the main crate and enable its derive feature, then add
-the storage engine and connector your node uses:
+Start with the main crate, then add the storage engine and connector your
+node uses. A server using Sled and WebSockets needs these dependencies.
 
 ```toml
 [dependencies]
-ankurah = { version = "0.9", features = ["derive"] }
-ankurah-storage-sled = "0.9"
-ankurah-websocket-server = "0.9"
+ankurah = { version = "0.10", features = ["derive"] }
+ankurah-storage-sled = "0.10"
+ankurah-websocket-server = "0.10"
 ```
 
 - **[`ankurah`](https://docs.rs/ankurah)** -- the main API crate. Re-exports
   `Node`, contexts, transactions, queries, and core types. With
-  `features = ["derive"]`, it also re-exports `#[derive(Model)]` and the
+  `features = ["derive"]`, it also re-exports `#[derive(Component)]` and the
   derive/query macros used throughout this book.
 
 The workspace splits into focused crates underneath; you will mostly meet
@@ -25,7 +24,7 @@ them in error messages and Cargo trees rather than importing them directly:
 | [`ankql`](https://docs.rs/ankql) | The query language: parser and AST for predicates, `ORDER BY`, `LIMIT` |
 | [`ankurah-signals`](https://docs.rs/ankurah-signals) | The reactive signal primitives used for observability |
 | [`ankurah-proto`](https://docs.rs/ankurah-proto) | Wire and storage data types: events, clocks, ids, attestations |
-| [`ankurah-derive`](https://docs.rs/ankurah-derive) | The `#[derive(Model)]` macro |
+| [`ankurah-derive`](https://docs.rs/ankurah-derive) | The `#[derive(Component)]` macro |
 
 Storage engines and connectors are separate crates so applications only
 compile what they use:
