@@ -1,21 +1,18 @@
 # Dynamic entity access
 
-From the documentation repository root, run this isolated 0.10 example with stable Rust.
+Run this example from the documentation repository root with stable Rust.
 
 ```sh
 cargo run --locked --manifest-path example/entity-access/Cargo.toml
 ```
 
-The example creates a temporary Sled node, gives a task an assignment, and
-hands just the entity ID to an inspector. The inspector reads the five
-properties, follows the assignee reference and distinguishes two fields named
-`note`. It queries by status and compares a pending edit with a snapshot
-before committing. No running server or persistent database is required.
-The permissive policy is for this local example.
+The example creates a temporary Sled node and a task with an assignment.
+`read_row` reads a saved list of property IDs in column order. The example
+also lists available fields, follows the assignee reference, filters rows
+by status and commits an edit. The permissive policy is for local use.
 
-The dependency revision in `Cargo.toml` pins the example independently of
-the older application workspace. After editing the Rust source, refresh the
-book excerpts and verify their contents.
+The manifest pins the example independently of the other workspaces. After
+changing the Rust source, refresh and check the excerpts in the book.
 
 ```sh
 liaison src/guides/dynamic-entities.md src/guides/editing-entities.md

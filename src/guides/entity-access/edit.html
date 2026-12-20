@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Preview a transaction · Ankurah</title>
+  <title>Step through a transaction · Ankurah</title>
   <link rel="stylesheet" href="../../digest-tree/figures/style.css">
   <link rel="stylesheet" href="example.css">
   <script type="module" src="edit.mjs"></script>
@@ -11,37 +11,31 @@
 <body>
 <main>
   <header>
-    <p class="eyebrow">Transaction preview</p>
-    <h1>When does the title change?</h1>
-    <p class="intro">Try either edit first. Each operation changes one property.</p>
+    <p class="eyebrow">Transaction walkthrough</p>
+    <h1>Which reads see the edit?</h1>
+    <p class="intro">Select a line to see the values after it runs. Step 4 has two possible endings.</p>
   </header>
-  <div class="bar actions">
-    <button id="quantity"><span>Insert quantity</span><code>text.insert(6, "50 ")?</code></button>
-    <button id="finish"><span>Mark done</span><code>field.set(&amp;"done".into())?</code></button>
+  <div class="steps" role="group" aria-label="Rust statements in execution order">
+    <button data-step="read"><code>let pending = edit.read()?;</code></button>
+    <button data-step="insert"><code>text.insert(6, "50 ")?;</code></button>
+    <button data-step="set" aria-pressed="true"><code>field.set(&amp;"done".into())?;</code></button>
+    <div class="endings">
+      <button data-step="commit"><code>trx.commit().await?;</code></button>
+      <span>or</span>
+      <button data-step="drop"><code>drop(trx);</code></button>
+    </div>
   </div>
-  <section class="sheet" aria-label="Values at each stage">
-    <div class="versions headings" aria-hidden="true">
-      <span>Source</span><span>Title</span><span>Status</span>
-    </div>
-    <div class="versions" id="before">
-      <div>Snapshot<code>before</code></div><span>Print posters</span><span>open</span>
-    </div>
-    <div class="versions" id="original">
-      <div>Original view<code>entity</code></div><span>Print posters</span><span>open</span>
-    </div>
-    <div class="versions" id="pending">
-      <div>Pending view<code>pending</code></div><span>Print posters</span><span>open</span>
-    </div>
-  </section>
-  <div class="explain" aria-live="polite" aria-atomic="true">
-    <strong id="phase"></strong>
-    <span id="detail"></span>
+  <div class="sheet">
+    <table aria-label="Results of reading the title and status">
+      <thead><tr><th>Read from</th><th>Title</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>before</code>Snapshot</th><td>Print posters</td><td>open</td></tr>
+        <tr id="original"><th scope="row"><code>entity</code>Original view</th><td></td><td></td></tr>
+        <tr id="pending"><th scope="row"><code>pending</code>Transaction view</th><td></td><td></td></tr>
+      </tbody>
+    </table>
   </div>
-  <div class="bar controls-end">
-    <button id="commit" class="primary">Commit</button>
-    <button id="discard">Discard</button>
-    <button id="reset">Start over</button>
-  </div>
+  <p id="effect" role="status" aria-live="polite"></p>
 </main>
 </body>
 </html>

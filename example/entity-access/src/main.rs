@@ -1,4 +1,4 @@
-//! Inspect an entity and edit two of its fields using only their property IDs.
+//! Read and edit a saved report whose columns are identified at runtime.
 use std::sync::Arc;
 
 use ankurah::{
@@ -18,13 +18,12 @@ pub struct Task {
     title: String,
     #[active_type(LWW)]
     status: String,
-    note: String,
 }
 
 #[derive(Component, Debug)]
 pub struct Assignment {
     assignee: Ref<Person>,
-    note: String,
+    deadline: Option<String>,
 }
 
 async fn seed(ctx: &Context) -> Result<EntityId> {
@@ -33,11 +32,10 @@ async fn seed(ctx: &Context) -> Result<EntityId> {
     let task = Task {
         title: "Print posters".into(),
         status: "open".into(),
-        note: "Use recycled paper".into(),
     };
     let assignment = Assignment {
         assignee: ada.into(),
-        note: "Before noon".into(),
+        deadline: None,
     };
     let (task, _) = trx.create(&(task, assignment)).await?;
     let id = task.id();
@@ -45,7 +43,7 @@ async fn seed(ctx: &Context) -> Result<EntityId> {
     Ok(id)
 }
 
-// Simulate picking a row by its component and field in the fully loaded example catalog.
+// Set up a saved column from a known label and name in the local example catalog.
 fn pick(entity: &EntityView, label: &str, name: &str) -> Result<PropertyId> {
     for group in entity.properties_by_component()? {
         if group.label()? == label {
@@ -59,39 +57,39 @@ fn pick(entity: &EntityView, label: &str, name: &str) -> Result<PropertyId> {
     bail!("missing {label}::{name}")
 }
 
-async fn inspect(ctx: &Context, id: EntityId) -> Result<EntityView> {
-    // liaison id=inspect-entity
+// liaison id=read-row
+async fn read_row(
+    ctx: &Context,
+    id: EntityId,
+    columns: &[PropertyId],
+) -> Result<Vec<Option<Value>>> {
     let entity = ctx.get::<EntityView>(id).await?;
+    let mut row = Vec::with_capacity(columns.len());
+    for column in columns {
+        row.push(entity.property_value(column)?);
+    }
+    Ok(row)
+}
+// liaison end
+
+fn list_columns(entity: &EntityView) -> Result<()> {
+    // liaison id=recorded
     for field in entity.properties()? {
         let label = field.name().unwrap_or_else(|_| "(unknown)".into());
         println!("{label} [{}] = {:?}", field.id, field.value);
     }
     // liaison end
-    assert_eq!(entity.memberships().len(), 2);
-    assert_eq!(entity.values()?.len(), 5);
-    assert_ne!(
-        pick(&entity, "task", "note")?,
-        pick(&entity, "assignment", "note")?
-    );
 
-    // liaison id=inspect-groups
+    // liaison id=declared
     for group in entity.properties_by_component()? {
-        println!("Component {}", group.id);
+        let component = group.label()?;
         for field in group.properties {
-            println!("  {} = {:?}", field.id, field.value);
+            println!("{component}::{} [{}]", field.name()?, field.id);
         }
     }
     // liaison end
 
-    let assignee = pick(&entity, "assignment", "assignee")?;
-    // liaison id=follow-assignee
-    if let Some(person) = entity.reference(&assignee)? {
-        let person_id = person.id()?;
-        let target = person.await?;
-        assert_eq!(target.id(), person_id);
-    }
-    // liaison end
-    Ok(entity)
+    Ok(())
 }
 
 async fn edit(
@@ -138,9 +136,33 @@ async fn main() -> Result<()> {
     node.wait_ready().await?;
     let ctx = node.context_async(DEFAULT_CONTEXT).await?;
     let id = seed(&ctx).await?;
-    let entity = inspect(&ctx, id).await?;
+    let entity = ctx.get::<EntityView>(id).await?;
     let title = pick(&entity, "task", "title")?;
     let status = pick(&entity, "task", "status")?;
+    let deadline = pick(&entity, "assignment", "deadline")?;
+    // liaison id=report
+    let columns = [title, status, deadline];
+    let row = read_row(&ctx, id, &columns).await?;
+    println!("{row:?}");
+    // liaison end
+    assert_eq!(
+        row,
+        [
+            Some(Value::String("Print posters".into())),
+            Some(Value::String("open".into())),
+            None
+        ]
+    );
+    list_columns(&entity)?;
+
+    let assignee = pick(&entity, "assignment", "assignee")?;
+    // liaison id=follow-assignee
+    if let Some(person) = entity.reference(&assignee)? {
+        let person_id = person.id()?;
+        let target = person.await?;
+        assert_eq!(target.id(), person_id);
+    }
+    // liaison end
 
     // liaison id=query-entity
     let open = selection!("{} = 'open'", status);

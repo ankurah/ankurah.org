@@ -1,33 +1,11 @@
 # Editing by property ID
 
-The print shop calls. Your **50 posters** are ready. Update the title
-to record the quantity and mark the task done.
+To edit a cell in the [saved report](dynamic-entities.md), check out the
+row's `EntityView` with `entity.edit(&trx)?`. Calling `edit.get(property_id)?`
+returns an **active value**, a handle with the operations that field supports.
 
-The [inspector](dynamic-entities.md) already has the task's `EntityView`
-and the two property IDs. Both fields contain strings. You can insert
-text at a position in the title, while the status takes a replacement value.
-
-## Try an edit
-
-Insert the quantity and mark the job done. Watch which values change
-before you commit. Try discarding the edits, then repeat and commit them.
-
-<iframe class="digest-figure" src="entity-access/edit.html" title="Compare a saved snapshot, a committed entity and a pending transaction while editing title and status" style="width:100%;height:605px;border:0"></iframe>
-
-[Open the transaction example](entity-access/edit.html) ·
-[Run the Rust example](dynamic-entities.md#run-the-example)
-
-## Get the active value
-
-In the **0.10 preview**, `entity.edit(&trx)?` checks out the entity for
-the transaction. Its `get(property_id)` returns an **active value**, a
-handle for editing that field. Match on the handle to find out what
-operations the backend offers.
-
-The code below uses `title` and `status` from the selected rows. The
-[example](dynamic-entities.md#run-the-example) imports `View` for
-`to_model()`, `Mutable` for `read()`, and the two enums
-`BuiltinActiveValue` and `LWWValue` from `ankurah`.
+Here `title` and `status` are the two saved property IDs. Insert the
+quantity into “Print posters” and mark the job done in one transaction.
 
 <pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#edit-entity">let before = entity.to_model()?;
 let trx = ctx.begin();
@@ -43,21 +21,32 @@ match edit.get(status)? {
     _ =&gt; bail!(&quot;expected a required string&quot;),
 }</code></pre>
 
-- **Title.** The Yrs text accessor inserts `"50 "` after `"Print "`.
-  Other edits to the text can merge with that insertion.
-- **Status.** The last-write-wins (LWW) accessor sets one string.
-  The inner enum identifies the stored type and whether the field is optional.
+Both cells contain strings. **The backend determines how to edit them.**
+Yrs supports inserting `"50 "` after `"Print "`. Last-write-wins (LWW)
+sets the whole status string. The inner `LWWValue` variant tells you
+the value type and whether the field is optional.
 
-A general editor can choose a control for each variant it understands and
-leave other fields read-only. The example checks the two variants it
-expects so that a schema change is visible.
+The [Rust example](dynamic-entities.md#run-the-example) imports `View`,
+`Mutable`, `BuiltinActiveValue` and `LWWValue` from `ankurah`. It returns
+an error if either field changes type. A report editor could instead
+make unfamiliar fields read-only.
 
-## Preview, then commit
+## Read pending changes
 
 `edit.read()?` returns an entity view of the transaction's pending state.
 You can take that view **before** editing. It follows the edits as you
 make them. A component mutable checked out for the same entity in the
 same transaction sees the same pending values.
+
+Select a statement to see the values just after it runs. Compare
+`trx.commit().await?` with `drop(trx)` to see what happens to the original view.
+
+<iframe class="digest-figure" src="entity-access/edit.html" title="Step through Rust edits and compare the snapshot, original view and pending view" style="width:100%;height:550px;border:0"></iframe>
+
+[Open the walkthrough](entity-access/edit.html) ·
+[Run the Rust example](dynamic-entities.md#run-the-example)
+
+The following assertions check the status on either side of the commit.
 
 <pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#commit-entity">let done = Some(Value::String(&quot;done&quot;.into()));
 assert_eq!(pending.property_value(&amp;status)?, done);
