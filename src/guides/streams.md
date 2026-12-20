@@ -210,3 +210,6 @@ Saving an album does not save its artist. If the album refers to an anonymous
 slot, Core can store that reference but cannot follow it. To make the
 relationship traversable in Core, save the artist first and use its Core ID
 when constructing the album.
+
+Once the entity is in Core, you can [inspect it by ID](dynamic-entities.md)
+even if your application has no Rust struct for the album.

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>One entity, two notes · Ankurah</title>
+  <link rel="stylesheet" href="../../digest-tree/figures/style.css">
+  <link rel="stylesheet" href="example.css">
+  <script type="module" src="inspect.mjs"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Entity inspector</p>
+    <h1>One entity, two notes</h1>
+    <p class="intro">Select a row to follow its property ID across views.</p>
+  </header>
+  <div class="bar">
+    <div class="mode" role="group" aria-label="Group rows">
+      <button id="grouped" aria-pressed="true">By component</button>
+      <button id="flat" aria-pressed="false">All values</button>
+    </div>
+    <label class="source">Local catalog
+      <select id="catalog">
+        <option value="full">Complete</option>
+        <option value="partial">Declarations only</option>
+        <option value="empty">Unavailable</option>
+      </select>
+    </label>
+  </div>
+  <section class="sheet" aria-label="Fields">
+    <div class="columns headings" aria-hidden="true">
+      <span>Field</span><span>Property ID</span><span>Recorded value</span>
+    </div>
+    <div id="rows"></div>
+  </section>
+  <div class="explain" aria-live="polite" aria-atomic="true">
+    <strong id="selection"></strong>
+    <span id="detail"></span>
+  </div>
+  <footer><code id="call"></code><span>IDs shortened for display</span></footer>
+</main>
+</body>
+</html>

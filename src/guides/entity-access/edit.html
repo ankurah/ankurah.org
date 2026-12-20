@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Preview a transaction · Ankurah</title>
+  <link rel="stylesheet" href="../../digest-tree/figures/style.css">
+  <link rel="stylesheet" href="example.css">
+  <script type="module" src="edit.mjs"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Transaction preview</p>
+    <h1>When does the title change?</h1>
+    <p class="intro">Try either edit first. Each operation changes one property.</p>
+  </header>
+  <div class="bar actions">
+    <button id="quantity"><span>Insert quantity</span><code>text.insert(6, "50 ")?</code></button>
+    <button id="finish"><span>Mark done</span><code>field.set(&amp;"done".into())?</code></button>
+  </div>
+  <section class="sheet" aria-label="Values at each stage">
+    <div class="versions headings" aria-hidden="true">
+      <span>Source</span><span>Title</span><span>Status</span>
+    </div>
+    <div class="versions" id="before">
+      <div>Snapshot<code>before</code></div><span>Print posters</span><span>open</span>
+    </div>
+    <div class="versions" id="original">
+      <div>Original view<code>entity</code></div><span>Print posters</span><span>open</span>
+    </div>
+    <div class="versions" id="pending">
+      <div>Pending view<code>pending</code></div><span>Print posters</span><span>open</span>
+    </div>
+  </section>
+  <div class="explain" aria-live="polite" aria-atomic="true">
+    <strong id="phase"></strong>
+    <span id="detail"></span>
+  </div>
+  <div class="bar controls-end">
+    <button id="commit" class="primary">Commit</button>
+    <button id="discard">Discard</button>
+    <button id="reset">Start over</button>
+  </div>
+</main>
+</body>
+</html>

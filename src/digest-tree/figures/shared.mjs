@@ -19,6 +19,8 @@ export function setup() {
     };
     if (parent !== window) {
       theme();
+      // A fast figure can report its height before the book installs its listener.
+      parent.addEventListener("load", () => resize(), { once: true });
       new MutationObserver(theme).observe(root, {
         attributes: true,
         attributeFilter: ["class"],

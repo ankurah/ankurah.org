@@ -6,7 +6,9 @@ This repository contains the source code for the [Ankurah](https://ankurah.org) 
 
 `docs/0.10` prepares documentation for the unreleased 0.10 version. The Entity
 Lifecycle chapter covers the current StorageEngine branch. Node startup,
-identity and reset use the 0.10 preview APIs. Model, query and React application
+identity and reset use the 0.10 preview APIs. [Dynamic entity access](src/guides/dynamic-entities.md)
+and [Editing by property ID](src/guides/editing-entities.md) share a
+[standalone Rust example](example/entity-access/README.md). The older model, query and React application
 examples remain on 0.9 until their separate migration. This branch does not
 change the published website.
 

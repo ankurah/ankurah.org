@@ -7,6 +7,7 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$docs_root/example/target/preview}"
 
 cargo check --locked --manifest-path example/startup/Cargo.toml
 cargo check --locked --manifest-path example/startup/Cargo.toml --target wasm32-unknown-unknown
+cargo run --locked --manifest-path example/entity-access/Cargo.toml
 cargo test --locked --manifest-path example/digest-tree/Cargo.toml
 for preview_example in node_identity node_lifecycle query_sync durable_replication; do
     cargo run --locked --manifest-path example/digest-tree/Cargo.toml --example "$preview_example"

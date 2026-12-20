@@ -14,6 +14,8 @@
 - [Choosing a Merge Strategy (LWW vs Yrs)](models/merge-strategy.md)
 - [Querying Data](queries/index.md)
 - [Query Syntax (AnkQL)](queries/syntax.md)
+- [Dynamic entity access](guides/dynamic-entities.md)
+  - [Editing by property ID](guides/editing-entities.md)
 - [Reactivity & Signals](reactivity/index.md)
 - [Streaming entities](guides/streams.md)
 - [React Bindings](reactivity/react.md)
