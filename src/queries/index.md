@@ -43,12 +43,12 @@ entity with both components.
 `get`, `fetch` and `query` all take a result type that implements `Views`.
 In Rust you can combine up to twelve views in a tuple and nest tuples.
 
-| Requested type | Required components | What you can read |
-| --- | --- | --- |
-| `AlbumView` | Album | Typed album fields |
-| `(AlbumView, ReviewView)` | Album and Review | Typed fields from both |
-| `EntityView` | None | Memberships and properties across the entity |
-| `(AlbumView, EntityView)` | Album | Typed album fields and any other recorded properties |
+| Requested views | Which entities match? |
+| --- | --- |
+| `AlbumView` | Albums, with or without a review |
+| `(AlbumView, ReviewView)` | Only albums that also have a review |
+| `EntityView` | Any entity that passes the filter |
+| `(AlbumView, EntityView)` | All matching albums, with access to every recorded field |
 
 Use `EntityView` when you discover fields at runtime. `entity.properties()?`
 lists recorded IDs and values, and `entity.properties_by_component()?` groups
