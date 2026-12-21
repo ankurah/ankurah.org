@@ -7,10 +7,12 @@
 </div>
 
 <div class="digest-status">
-<strong>When does Ankurah compare trees?</strong>
-Nodes compare digests when you fetch data, start a live query or reconnect.
-The Reactor delivers subsequent live updates. Durable Nodes also compare trees
-to find the event histories they need to replicate.
+<strong>What can I use in 0.10?</strong>
+The <code>ankurah-digest-tree</code> crate compares ordered sets. The
+later chapters show how a node can use those comparisons for query setup,
+reconnection and durable replication. Those examples use a
+<a href="https://github.com/ankurah/ankurah/tree/d2a2690786072dd208d197f975ad69de3bcab759">separate implementation</a>.
+The 0.10.0 node does not run these comparisons automatically.
 </div>
 
 ## A small difference in a large set

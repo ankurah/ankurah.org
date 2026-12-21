@@ -4,9 +4,11 @@
     if (!root) return;
     const model = window.PerformanceModel;
     const get = id => document.getElementById(id);
-    const controls = { family: get('perf-family'), environment: get('perf-environment'), workload: get('perf-workload'), unit: get('perf-unit'), series: get('perf-series') };
-    let history;
-    let seriesDescriptions = new Map();
+    const controls = Object.fromEntries(['family', 'workload', 'unit', 'revisions', 'processor', 'month']
+        .map(key => [key, get('perf-' + key)]));
+    const pageSize = 8;
+    let history, versions, runs, current, unit, matched, interacted;
+    let zoomed = false, preferredRevisions = 'release';
     const number = value => new Intl.NumberFormat('en', { maximumSignificantDigits: 5 }).format(value);
     const element = (tag, text, parent) => {
         const node = document.createElement(tag);
@@ -30,56 +32,116 @@
         const allowed = values.map(item => item[0]);
         select.value = allowed.includes(old) ? old : allowed.includes(preferred) ? preferred : (allowed[0] || '');
     }
-    function sourceLabel(run, short = false) {
-        if (run.source.patch_sha256) return short ? 'patch ' + run.source.patch_sha256.slice(0, 7) : (run.source.label || 'Source patch');
-        return short ? run.source.sha.slice(0, 8) : (run.source.label || run.source.sha.slice(0, 8));
-    }
-    function visibleMarkers(markers) {
-        const rank = marker => /^ankurah@\d/.test(marker.label) ? 0 : /^ankurah-v?\d/.test(marker.label) ? 1 : marker.kind === 'pr' ? 2 : marker.kind === 'main' ? 3 : 4;
-        return markers.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 3);
-    }
-    function selection() { return Object.fromEntries(Object.entries(controls).map(([name, control]) => [name, control.value])); }
-    function describeSeries(points) {
-        const first = [...model.groupSeries(points).values()].map(group => group[0]);
-        const settings = first.map(({ run, measurement }) => ({ ...run.parameters, ...measurement.parameters }));
-        const differences = [...new Set(settings.flatMap(Object.keys))]
-            .filter(key => new Set(settings.filter(values => values[key] !== undefined).map(values => JSON.stringify(values[key]))).size > 1);
-        return new Map(first.map(({ run, series }, i) => [series, [
-            `${i + 1}. ${model.environmentLabel(run)}`, run.harness.description || run.harness.id,
-            `${run.compiler.version} · ${run.profile}`,
-            ...differences.map(key => `${key.replaceAll('_', ' ')}: ${JSON.stringify(settings[i][key]) ?? 'not recorded'}`)
-        ].join(' · ')]));
-    }
-    function update(changed = 'history') {
+    function chooseWorkload(changed) {
         const rows = workloadRows(), families = model.suggestedFamilies(rows);
-        if (changed === 'history') optionList(controls.family, [...families.map(family => [family.id, family.label]), ['all', 'All benchmarks']], families[0]?.id || 'all');
+        if (changed === 'history') {
+            optionList(controls.family, [...families.map(family => [family.id, family.label]), ['all', 'All benchmarks']], 'compare/diamond_chain');
+        }
         const family = families.find(family => family.id === controls.family.value);
         if (changed === 'history' || changed === 'family') {
-            optionList(controls.workload, (family?.variants || rows).map(row => [row.id, row.targetOnly ? row.target.id + ' · awaiting workloads' : family ? workloadLabel(row) : row.id]), family?.preferred);
+            const variants = family?.variants || rows;
+            optionList(controls.workload, variants.map(row => [row.id, family ? workloadLabel(row) : row.id]), family?.preferred);
             get('perf-workload-label').textContent = family ? 'Size / workload' : 'Workload';
+            controls.workload.parentElement.hidden = variants.length < 2;
         }
         const row = rows.find(row => row.id === controls.workload.value);
-        if (['history', 'family', 'workload'].includes(changed)) optionList(controls.unit, (row?.units || []).map(value => [value, value === 'ns' ? 'Time' : 'Event reads']), 'ns');
-        const candidates = model.points(history, { workload: controls.workload.value, unit: controls.unit.value });
-        seriesDescriptions = describeSeries(candidates);
-        const environments = new Map(candidates.map(({ run }) => [model.environmentKey(run), model.environmentLabel(run)]));
-        optionList(controls.environment, [['', 'All environments'], ...environments], '');
-        const series = new Map();
-        for (const point of candidates) {
-            if (controls.environment.value && model.environmentKey(point.run) !== controls.environment.value) continue;
-            if (!series.has(point.series)) series.set(point.series, [point.series, seriesDescriptions.get(point.series)]);
+        if (['history', 'family', 'workload'].includes(changed)) {
+            optionList(controls.unit, (row?.units || []).map(value => [value, value === 'ns' ? 'Time' : 'Event reads']), 'ns');
+            controls.unit.parentElement.hidden = controls.unit.options.length < 2;
         }
-        optionList(controls.series, [['', 'All configurations'], ...series.values()], '');
-        const selected = model.orderPoints(model.points(history, selection()));
-        get('perf-context').textContent = controls.environment.value || controls.series.value
-            ? 'Showing the selected environment/configuration. Clear either filter to include more measurements.'
-            : 'Showing all environments and configurations. Each line connects measurements taken under compatible conditions.';
-        get('perf-results').hidden = !selected.length;
-        get('perf-empty').hidden = !!selected.length;
+        for (const button of get('perf-workload-nav').querySelectorAll('button')) {
+            button.setAttribute('aria-current', button.dataset.family === controls.family.value ? 'true' : 'false');
+        }
+        return row;
+    }
+
+    function filterChoices(select, points, key, label) {
+        const counts = new Map();
+        for (const point of points) counts.set(point[key], (counts.get(point[key]) || 0) + 1);
+        const choices = [...counts.keys()].sort();
+        if (key === 'month') choices.reverse();
+        optionList(select, [['', label], ...choices.map(value => [value, value + ' (' + counts.get(value) + ')'])]);
+        select.parentElement.hidden = counts.size < 2;
+        if (select.parentElement.hidden) select.value = '';
+        return points.filter(point => !select.value || point[key] === select.value);
+    }
+
+    function filterRuns(changed) {
+        const candidates = model.points(history, { workload: controls.workload.value, unit: controls.unit.value });
+        for (const point of candidates) {
+            point.revision = model.revision(point.run, versions);
+            point.processor = model.processor(point.run);
+            point.month = model.sourceDate(point.run)?.slice(0, 7) || 'Undated';
+        }
+        const choices = [['release', 'Releases'], ['prerelease', 'Pre-releases'], ['other', 'Other commits & patches']]
+            .filter(([key]) => candidates.some(point => point.revision.type === key));
+        const hasReleases = choices[0]?.[0] === 'release';
+        if (choices.length > 1) choices.push(['all', 'All revisions']);
+        if (changed === 'revisions') preferredRevisions = controls.revisions.value;
+        controls.revisions.value = '';
+        optionList(controls.revisions, choices, choices.some(([type]) => type === preferredRevisions) ? preferredRevisions : hasReleases ? 'release' : 'all');
+        controls.revisions.parentElement.hidden = choices.length < 2;
+        const context = get('perf-context');
+        context.hidden = !candidates.length || hasReleases;
+        context.textContent = 'No release measurements for this workload. Showing the available revisions.';
+        if (!['processor', 'month', 'match', 'history'].includes(changed)) controls.processor.value = '';
+        if (!['month', 'match', 'history'].includes(changed)) controls.month.value = '';
+        const revisions = candidates.filter(point => controls.revisions.value === 'all' || point.revision.type === controls.revisions.value);
+        const processors = filterChoices(controls.processor, revisions, 'processor', 'All processors');
+        const filtered = filterChoices(controls.month, processors, 'month', 'All months');
+        if (!['match', 'history'].includes(changed) || !filtered.some(point => point.series === matched)) matched = null;
+        return model.orderPoints(filtered.filter(point => !matched || matched === point.series));
+    }
+
+    function update(changed = 'history') {
+        const row = chooseWorkload(changed);
+        const points = filterRuns(changed);
+        get('perf-results').hidden = !points.length;
+        get('perf-empty').hidden = !!points.length;
         get('perf-empty').textContent = row?.targetOnly
-            ? `${row.target.id} is a registered Cargo benchmark target (${row.target.status}). ${row.target.reason || 'Workload names will appear after the instrument compiles and enumerates them.'} No values have been inferred.`
-            : `No measurements are available for this workload and selection.${row?.target ? ' It is registered in the benchmark catalog; its history begins with its first actual measurement.' : ' Unmeasured history is unknown.'}`;
-        for (const control of Object.values(controls)) control.disabled = !control.options.length;
+            ? row.target.id + ' is a registered Cargo benchmark target (' + row.target.status + '). ' + (row.target.reason || 'Waiting for workload discovery.')
+            : 'No measurements are available for this workload yet.';
+        if (!points.length) return;
+        const previous = current;
+        runs = points.slice().reverse();
+        const maximum = Math.max(...points.map(p => p.measurement.upper ?? p.measurement.median));
+        unit = model.displayUnit(controls.unit.value, maximum);
+        const exact = controls.unit.value === 'reads';
+        get('perf-chart-title').textContent = workloadLabel(row);
+        get('perf-series-notes').textContent = (exact ? 'Exact event reads' : 'Median time (' + unit.label + ') with confidence intervals') + ' · Lower is better';
+        get('perf-chart-note').textContent = 'Runs in source order. Diamonds mark releases. Lines connect compatible setups only. Select a point or use ← and → to inspect runs.';
+        get('perf-value').textContent = exact ? 'Reads' : 'Median (' + unit.label + ')';
+        zoomed = false;
+        drawChart(0);
+        const keep = (changed === 'match' || (changed === 'history' && interacted)) && previous
+            && runs.find(point => point.run.id === previous.run.id && point.series === previous.series);
+        selectRun(keep || runs[0], false);
+    }
+
+    function drawChart(page) {
+        const start = page * pageSize;
+        const visible = zoomed ? runs.slice(start, start + pageSize) : runs.slice();
+        const revisions = new Set(visible.map(p => model.sourceKey(p.run)));
+        get('perf-count').textContent = zoomed
+            ? 'Runs ' + (start + 1) + '–' + (start + visible.length) + ' of ' + runs.length
+            : visible.length + (visible.length === 1 ? ' run' : ' runs') + ' · ' + revisions.size + (revisions.size === 1 ? ' revision' : ' revisions');
+        const methods = new Set(visible.map(point => point.run.harness.workload_semantics?.[point.measurement.workload]));
+        const warning = get('perf-method-change');
+        warning.hidden = !methods.has('dag-cloned-compare-assert-v1') || !methods.has('dag-borrowed-compare-assert-v1');
+        warning.textContent = 'Timing changed. Older runs include fixture cloning. Newer runs borrow the fixture, so their times are not directly comparable.';
+        const zoom = get('perf-zoom');
+        zoom.hidden = runs.length <= pageSize;
+        zoom.textContent = zoomed ? 'Show full chart' : 'Zoom to selected page';
+        window.PerformancePlot.render(visible.reverse(), unit, selectRun);
+    }
+
+    get('perf-zoom').onclick = () => {
+        zoomed = !zoomed;
+        drawChart(Math.floor(runs.indexOf(current) / pageSize));
+        window.PerformancePlot.highlight(current);
+    };
+
+    function renderAttempts() {
         const attempts = history.attempts;
         get('perf-attempts').hidden = !attempts.length;
         const list = get('perf-attempts').querySelector('ul');
@@ -89,9 +151,6 @@
             if (attempt.run_url) link(item, 'Run log', attempt.run_url);
             if (attempt.raw_url) { item.append(' '); link(item, 'Diagnostic evidence', attempt.raw_url); }
         }
-        for (const button of get('perf-workload-nav').querySelectorAll('button')) button.setAttribute('aria-current', button.dataset.family === controls.family.value ? 'true' : 'false');
-        renderCoverage();
-        if (selected.length) draw(selected);
     }
     function workloadRows() { return model.benchmarkRows(history); }
     function workloadLabel(row) {
@@ -141,122 +200,42 @@
             entry.markers.forEach((marker, i) => { if (i) item.append(' · '); link(item, marker.label, marker.url); });
         }
     }
-    function svgElement(tag, attrs, parent, text) {
-        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-        if (text !== undefined) node.textContent = text;
-        parent.append(node);
-        return node;
-    }
-    function draw(points) {
-        const groups = model.groupSeries(points);
-        const colors = ['#2563eb', '#b45309', '#7c3aed', '#047857', '#be185d', '#087e8b'];
-        const seriesStyles = new Map([...seriesDescriptions.keys()].map((key, i) => [key, {
-            color: colors[i % colors.length], dash: ['', '8 4', '2 3', '10 3 2 3'][i % 4]
-        }]));
-        const legend = get('perf-series-legend');
-        legend.replaceChildren();
-        for (const [key, description] of seriesDescriptions) {
-            if (!groups.has(key)) continue;
-            const item = element('li', undefined, legend);
-            const style = seriesStyles.get(key);
-            const swatch = svgElement('svg', { viewBox: '0 0 40 12', 'aria-hidden': 'true' }, item);
-            svgElement('line', { x1: 0, x2: 40, y1: 6, y2: 6, stroke: style.color, 'stroke-width': 3, 'stroke-dasharray': style.dash }, swatch);
-            element('span', description, item);
-        }
-        const maximum = Math.max(...points.map(p => p.measurement.upper ?? p.measurement.median));
-        const unit = model.displayUnit(controls.unit.value, maximum);
-        const roughStep = maximum > 0 ? maximum * 1.1 / 4 : 0.25;
-        const magnitude = 10 ** Math.floor(Math.log10(roughStep));
-        const step = [1, 2, 5, 10].find(value => value * magnitude >= roughStep) * magnitude;
-        const ticks = Math.ceil((maximum || 1) / step);
-        const maxY = ticks * step;
-        const revisions = [...new Set(points.map(p => model.sourceKey(p.run)))];
-        // Leave room for each revision and its repeats, even when commits share a timestamp.
-        const chartWidth = Math.max(780, 170 + (revisions.length - 1) * 56);
-        const positions = new Map(revisions.map((key, i) => [key, revisions.length === 1 ? (chartWidth + 10) / 2 : 90 + i * (chartWidth - 170) / (revisions.length - 1)]));
-        const repeats = new Map();
-        for (const point of points) {
-            const key = model.sourceKey(point.run);
-            if (!repeats.has(key)) repeats.set(key, []);
-            repeats.get(key).push(point);
-        }
-        const x = point => {
-            const group = repeats.get(model.sourceKey(point.run));
-            return positions.get(model.sourceKey(point.run)) + (group.indexOf(point) - (group.length - 1) / 2) * Math.min(10, 40 / group.length);
-        };
-        const y = value => 285 - value / maxY * 235;
-        get('perf-chart-title').textContent = controls.workload.value;
-        get('perf-count').textContent = `${points.length} measurements · ${revisions.length} revisions · ${groups.size} configurations`;
-        get('perf-series-notes').textContent = `${unit.label} · lower is less work · colors and line patterns distinguish configurations`;
-        const exact = controls.unit.value === 'reads';
-        get('perf-chart-note').textContent = (exact ? 'Exact getter calls in one untimed fixture execution. No confidence interval.' : 'Bars show each run’s confidence interval for the median. Repeats are offset slightly; the line follows the first recorded run at each revision.') + ' Revisions are evenly spaced in source-date order; horizontal distance does not represent elapsed time.';
-        const svg = get('perf-chart');
-        svg.setAttribute('viewBox', `0 0 ${chartWidth} 350`);
-        svg.style.setProperty('--chart-width', `${chartWidth}px`);
-        svg.replaceChildren();
-        svgElement('title', { id: 'perf-svg-title' }, svg, controls.workload.value);
-        svgElement('desc', { id: 'perf-svg-description' }, svg, `${points.length} measurements in ${unit.label}. Exact values and evidence are in the table below. ${get('perf-chart-note').textContent}`);
-        svgElement('text', { x: 18, y: 24 }, svg, unit.label);
-        for (let i = 0; i <= ticks; i++) {
-            const value = step * i;
-            svgElement('line', { x1: 76, x2: chartWidth - 52, y1: y(value), y2: y(value), class: 'perf-grid' }, svg);
-            svgElement('text', { x: 66, y: y(value) + 4, 'text-anchor': 'end' }, svg, number(value / unit.divisor));
-        }
-        for (const [key, group] of groups) {
-            const firstRuns = new Map();
-            for (const point of group) if (!firstRuns.has(model.sourceKey(point.run))) firstRuns.set(model.sourceKey(point.run), point);
-            const style = seriesStyles.get(key);
-            if (firstRuns.size > 1) svgElement('polyline', {
-                points: [...firstRuns.values()].map(p => `${x(p)},${y(p.measurement.median)}`).join(' '),
-                class: 'perf-line', style: `--series-color: ${style.color}`, 'stroke-dasharray': style.dash
-            }, svg);
-        }
-        let lastLabelX = -Infinity;
-        const finalLabelX = positions.get(revisions[revisions.length - 1]);
-        for (let i = 0; i < revisions.length; i++) {
-            const labelX = positions.get(revisions[i]);
-            // Several merges may share a day. Keep every point, but leave room
-            // between date labels and reserve the last revision's label.
-            if (i !== revisions.length - 1 && (labelX - lastLabelX < 160 || (i > 0 && finalLabelX - labelX < 160))) continue;
-            lastLabelX = labelX;
-            const point = repeats.get(revisions[i])[0];
-            svgElement('text', { x: positions.get(revisions[i]), y: 312, 'text-anchor': 'middle' }, svg, model.sourceDate(point.run)?.slice(0, 10) || 'Date not recorded');
-            const markers = [...new Map(repeats.get(revisions[i]).flatMap(p => p.run.markers).map(marker => [marker.kind + ':' + marker.label, marker])).values()];
-            const label = markers.length ? visibleMarkers(markers)[0].label + (markers.length > 1 ? ` +${markers.length - 1}` : '') : sourceLabel(point.run, true);
-            const anchor = i === revisions.length - 1 && revisions.length > 1 ? 'end' : 'middle';
-            svgElement('text', { x: positions.get(revisions[i]), y: 332, 'text-anchor': anchor }, svg, label.length > 28 ? label.slice(0, 27) + '…' : label);
-        }
-        for (const point of points) {
-            const m = point.measurement, cx = x(point), cy = y(m.median);
-            const style = `--series-color: ${seriesStyles.get(point.series).color}`;
-            if (!exact) {
-                svgElement('line', { x1: cx, x2: cx, y1: y(m.lower), y2: y(m.upper), class: 'perf-interval', style }, svg);
-                for (const value of [m.lower, m.upper]) svgElement('line', { x1: cx - 5, x2: cx + 5, y1: y(value), y2: y(value), class: 'perf-interval', style }, svg);
-            }
-            const kind = point.run.markers.some(m => m.kind === 'release') ? 'release' : point.run.markers.some(m => m.kind === 'pr') ? 'pr' : point.run.markers.some(m => m.kind === 'main') ? 'main' : 'patch';
-            const attrs = { class: `perf-point perf-point-${kind}`, style, tabindex: '0', role: 'button', 'aria-label': `${sourceLabel(point.run)}, ${number(m.median / unit.divisor)} ${unit.label}. ${seriesDescriptions.get(point.series)}. Show measurement details.` };
-            let node;
-            if (kind === 'release') node = svgElement('polygon', { ...attrs, points: `${cx},${cy - 7} ${cx + 7},${cy} ${cx},${cy + 7} ${cx - 7},${cy}` }, svg);
-            else if (kind === 'pr') node = svgElement('rect', { ...attrs, x: cx - 5, y: cy - 5, width: 10, height: 10 }, svg);
-            else node = svgElement('circle', { ...attrs, cx, cy, r: 5 }, svg);
-            svgElement('title', {}, node, attrs['aria-label']);
-            for (const event of ['click', 'focus', 'mouseenter']) node.addEventListener(event, () => showDetail(point, unit));
-            node.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showDetail(point, unit); } });
-        }
-        drawTable(points, unit);
-        showDetail(points[points.length - 1], unit);
-    }
-    function showDetail(point, unit) {
+    function selectRun(point, userSelected = true) {
+        if (userSelected) interacted = true;
+        const page = Math.floor(runs.indexOf(point) / pageSize);
+        if (zoomed && Math.floor(runs.indexOf(current) / pageSize) !== page) drawChart(page);
+        current = point;
+        window.PerformancePlot.highlight(point);
         const { run, measurement: m } = point;
-        const detail = get('perf-detail');
+        const value = number(m.median / unit.divisor) + ' ' + unit.label;
+        const interval = m.unit === 'reads' ? 'Exact count' :
+            number(m.confidence_level * 100) + '% interval ' + number(m.lower / unit.divisor) + '–' + number(m.upper / unit.divisor) + ' ' + unit.label;
+        get('perf-selected').textContent = point.revision.label + ' · ' + value + ' · ' + point.processor;
+        get('perf-summary').textContent = interval + ' · ' + (model.sourceDate(run)?.slice(0, 10) || 'Undated') + ' · ' + run.source.sha.slice(0, 8)
+            + (point.revision.type === 'other' ? ' · No release identified' : '');
+        const match = get('perf-match');
+        const matches = runs.filter(p => p.series === point.series).length;
+        match.hidden = !matched && matches === runs.length;
+        match.textContent = matched ? 'Show all setups' : (matches === 1 ? 'Isolate this run' : 'Match this setup (' + matches + ')');
+        match.onclick = () => {
+            matched = matched ? null : point.series;
+            interacted = true;
+            update('match');
+        };
+        showProvenance(point);
+        showPage(page);
+    }
+
+    function showProvenance(point) {
+        const { run, measurement: m } = point;
+        const detail = get('perf-provenance');
         detail.replaceChildren();
-        element('h3', `${sourceLabel(run)} · ${number(m.median / unit.divisor)} ${unit.label}`, detail);
-        element('p', m.unit === 'reads' ? 'Exact event reads; one untimed execution.' : `${number(m.confidence_level * 100)}% confidence interval: ${number(m.lower / unit.divisor)}–${number(m.upper / unit.divisor)} ${unit.label}${m.samples ? ` · ${m.samples} samples` : ''}`, detail);
         const metadata = element('dl', undefined, detail);
         const rows = [
             ['Environment', model.environmentLabel(run)],
-            ['Configuration', seriesDescriptions.get(point.series)],
+            ['Workload', m.workload],
+            ['Run', run.id],
+            ['Samples', m.samples || 'Not recorded'],
             ['Source date', (model.sourceDate(run) || 'Not recorded') + (run.source.patch_sha256 ? ' · study date (uncommitted patch)' : '')],
             ['Source', run.source.sha + (run.source.patch_sha256 ? ` + patch ${run.source.patch_sha256}` : '')],
             ['Harness', `${run.harness.id} · SHA-256 ${run.harness.sha256}`],
@@ -282,64 +261,84 @@
             run.markers.forEach((marker, i) => { if (i) markers.append(' · '); link(markers, marker.label, marker.url); });
         }
     }
-    function drawTable(points, unit) {
-        get('perf-caption').textContent = `${controls.workload.value} · values in ${unit.label}`;
+    function showPage(index) {
+        const start = index * pageSize;
+        const end = Math.min(start + pageSize, runs.length);
         const body = get('perf-table').querySelector('tbody');
+        get('perf-range').textContent = (start + 1) + '–' + end + ' of ' + runs.length;
+        get('perf-newer').disabled = start === 0;
+        get('perf-older').disabled = end === runs.length;
+        for (const id of ['perf-newer', 'perf-older']) get(id).hidden = runs.length <= pageSize;
+        get('perf-newer').onclick = () => selectRun(runs[start - pageSize]);
+        get('perf-older').onclick = () => selectRun(runs[end]);
+        const focusIndex = body.contains(document.activeElement) ? document.activeElement.closest('tr').sectionRowIndex : -1;
         body.replaceChildren();
-        for (const point of points) {
+        for (const point of runs.slice(start, end)) {
             const { run, measurement: m } = point;
-            const row = element('tr', undefined, body), source = element('td', undefined, row);
-            element('span', sourceLabel(run), source).className = 'perf-source';
-            element('small', sourceLabel(run, true), source).className = 'perf-source';
-            visibleMarkers(run.markers).forEach(marker => { source.append(' '); link(source, marker.label, marker.url); });
-            if (run.markers.length > 3) element('small', ` + ${run.markers.length - 3} markers in details`, source);
-            const environment = element('td', model.environmentLabel(run), row);
-            element('small', `Configuration ${[...seriesDescriptions.keys()].indexOf(point.series) + 1}`, environment).className = 'perf-source';
+            const row = element('tr', undefined, body);
+            row.setAttribute('aria-current', String(point === current));
+            const source = element('td', undefined, row);
+            const button = element('button', point.revision.label, source);
+            button.setAttribute('aria-label', 'Inspect ' + point.revision.label + ' on ' + point.processor + ' measured ' + run.recorded_at);
+            button.setAttribute('aria-pressed', String(point === current));
+            row.onclick = () => selectRun(point);
+            element('td', model.sourceDate(run)?.slice(0, 10) || 'Undated', row);
+            element('td', point.processor, row);
             element('td', number(m.median / unit.divisor), row);
-            element('td', m.unit === 'reads' ? 'Exact count' : `${number(m.lower / unit.divisor)}–${number(m.upper / unit.divisor)} (${number(m.confidence_level * 100)}%)`, row);
             element('td', run.recorded_at.slice(0, 10), row);
-            const evidence = element('td', undefined, row);
-            const button = element('button', 'Details', evidence);
-            button.type = 'button';
-            button.setAttribute('aria-label', 'Details for ' + sourceLabel(run) + ' measured ' + run.recorded_at);
-            button.addEventListener('click', () => showDetail(point, unit));
-            if (run.raw_url) { evidence.append(' · '); link(evidence, 'Raw', run.raw_url); }
         }
+        if (focusIndex >= 0) body.rows[focusIndex]?.querySelector('button').focus({ preventScroll: true });
     }
+
     async function load(url) {
-        const response = await fetch(url, { signal: AbortSignal.timeout(8000), cache: 'no-cache' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const response = await fetch(url, { signal: AbortSignal.timeout(30000), cache: 'no-cache' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
         return model.validateHistory(await response.json());
     }
+
+    function show(histories) {
+        history = model.mergeHistories(histories);
+        versions = model.releaseVersions(history);
+        renderNavigation();
+        renderCoverage();
+        renderAttempts();
+        root.querySelector('.perf-controls').hidden = false;
+        update();
+    }
+
     async function start() {
+        const status = get('performance-status');
+        const retry = get('perf-retry');
         const remote = load(root.dataset.remote).then(value => ({ value }), error => ({ error }));
-        const backfill = load(root.dataset.backfill).then(value => ({ value }), error => ({ error }));
-        for (const [key, control] of Object.entries(controls)) control.addEventListener('change', () => {
-            update(key);
-        });
-        function show(histories) {
-            history = model.mergeHistories(histories);
-            renderNavigation();
-            root.querySelector('.perf-controls').hidden = false;
-            update();
-        }
-        let local;
-        try {
-            local = await load(root.dataset.local);
-            show([local]);
-            get('performance-status').textContent = 'Local study loaded. Checking the versioned CI history…';
-        } catch (_) { /* CI data can still provide the page if local evidence is unavailable. */ }
-        const localBackfill = await backfill;
-        const localHistories = [...(local ? [local] : []), ...(localBackfill.value ? [localBackfill.value] : [])];
-        if (localHistories.length) show(localHistories);
-        const backfillNote = localBackfill.value?.runs.length ? ` ${localBackfill.value.runs.length} local backfill runs loaded.` : '';
+        retry.hidden = true;
+        status.textContent = 'Checking live benchmark history…';
+        const bundled = await Promise.allSettled([root.dataset.local, root.dataset.backfill, root.dataset.releases].map(load));
+        const snapshots = bundled.filter(r => r.status === 'fulfilled').map(r => r.value);
+        if (snapshots.length && !history) show(snapshots);
         const result = await remote;
         if (result.value) {
-            show([...localHistories, result.value]);
-            get('performance-status').textContent = 'CI history loaded from the versioned benchmark-data branch.' + (local ? ' Checked-in local evidence is also available.' : ' Local study evidence could not be loaded.') + backfillNote;
-        } else if (localHistories.length) {
-            get('performance-status').textContent = 'CI history is unavailable. Showing checked-in local evidence.' + backfillNote + (localBackfill.value?.coverage.length ? ' See the local coverage catalog for remaining gaps.' : ' Coverage of main and releases is unknown.');
-        } else throw new Error('No history could be loaded. Use the evidence files linked below.');
+            show([...snapshots, result.value]);
+            const latest = result.value.runs.map(run => new Date(run.recorded_at).toISOString().slice(0, 10)).sort().at(-1);
+            status.textContent = latest ? 'Live history · Last measured ' + latest : 'Live history has no recorded runs.';
+        } else {
+            const error = result.error;
+            const reason = error.name === 'TimeoutError' ? 'request timed out' : error.message;
+            status.textContent = 'Live history unavailable (' + reason + '). ' + (snapshots.length ? 'Showing saved measurements only.' : 'No saved measurements available.');
+        }
+        if (snapshots.length < bundled.length) status.textContent += ' Some saved files could not be loaded.';
+        retry.hidden = !result.error && snapshots.length === bundled.length;
     }
-    start().catch(error => { get('performance-status').textContent = error.message; });
+
+    for (const [key, control] of Object.entries(controls)) control.addEventListener('change', () => {
+        interacted = true;
+        update(key);
+    });
+    function refresh() {
+        start().catch(error => {
+            get('performance-status').textContent = 'Unable to combine benchmark history. ' + error.message;
+            get('perf-retry').hidden = false;
+        });
+    }
+    get('perf-retry').onclick = refresh;
+    refresh();
 })();

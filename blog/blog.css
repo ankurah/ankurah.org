@@ -1,0 +1,38 @@
+:root {
+  font: 100%/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #101e38;
+}
+body, h1, h2, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 3px solid #3484cb; outline-offset: 5px; }
+a:hover, [aria-current] { color: #235f9c; }
+.skip { position: absolute; top: -6rem; left: 1rem; background: white; padding: .75rem; }
+.skip:focus { top: 1rem; }
+nav, main { width: min(100% - 2.5rem, 67rem); margin: auto; }
+nav, footer, .brand { display: flex; align-items: center; flex-wrap: wrap; gap: 1.6rem; font-weight: 550; }
+nav { padding: 1.05rem 0; }
+.brand { gap: .6rem; margin-right: auto; font-size: 1.45rem; font-weight: 650; }
+h1 { margin: clamp(2rem, 5vw, 4rem) 0 1.2rem; font-size: clamp(2.15rem, 4vw, 3.4rem); letter-spacing: -.045em; }
+.post {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: center;
+  gap: 2rem;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at 90% 120%, #4b70a6, transparent 65%), linear-gradient(125deg, #0a1128, #152e54);
+}
+.post, .post:hover { color: white; }
+.post img { width: min(100%, 22rem); height: auto; justify-self: center; grid-area: 1 / 2; }
+.date { color: #a3dbf7; font-size: .85rem; font-weight: 600; letter-spacing: .04em; }
+h2 { font-size: clamp(2rem, 4.3vw, 3.45rem); line-height: 1.08; letter-spacing: -.035em; margin: 1rem 0; }
+h2 + p { color: #e4efff; font-size: 1.15rem; max-width: 38ch; }
+.post div > span { display: inline-block; margin-top: 2rem; color: #aeeadd; font-weight: 600; }
+.post:hover div > span { text-decoration: underline; text-underline-offset: .25rem; }
+footer { margin: 2rem 0; color: #235f9c; }
+@media (max-width: 650px) {
+  .brand { flex-basis: 100%; }
+  nav, footer { font-size: .9rem; gap: .6rem 1rem; }
+  .post { grid-template-columns: 1fr; gap: 1.25rem; }
+  .post img { grid-area: 1 / 1; width: 10rem; }
+}

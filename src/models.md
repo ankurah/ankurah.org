@@ -4,7 +4,9 @@ A **component** defines one set of properties an entity can have. For
 example, an album has a name, an artist and a release year. Some albums
 also have a review. You can model those two parts independently.
 
-## Basic Model Definition
+<a id="basic-model-definition"></a>
+
+## Basic Component Definition
 
 Import `ankurah::Component` and derive it on each struct.
 
@@ -23,7 +25,7 @@ pub struct Review {
 
 | Rust type | Use it to |
 | --- | --- |
-| `Album` | Supply the initial fields when creating an entity |
+| `Album` | Provide initial fields on creation and name the component on reads |
 | `AlbumView` | Read the album's current fields |
 | `AlbumMut` | Edit those fields in a transaction |
 
@@ -106,8 +108,8 @@ assert_eq!(album.id(), review.id());</code></pre>
 
 ## Reading Entities
 
-Use the generated view to read the current fields. For example,
-`ctx.get::<AlbumView>(album_id).await?` retrieves *Parade* and
+Pass the component type to `get`. For example,
+`ctx.get::<Album>(album_id).await?` returns an `AlbumView` for *Parade* and
 `album.year()?` reads its year as an `i32`. See [Querying Data](queries/index.md)
 for the same operation with several views.
 
@@ -126,7 +128,8 @@ trx.commit().await?;</code></pre>
 `replace`. `year()?` returns an `LWW<i32>` with a `set` method. These
 handles stop accepting writes when the transaction closes. See
 [Views, Mutables, and Entities](internals/entity-lifecycle.md#views-mutables-and-entities)
-for what a transaction view reads after commit or rollback.
+for what a transaction view reads after commit or rollback. Try a
+[pending edit](transactions.md#check-a-pending-edit) before committing.
 
 If you have an `EntityView` and a property ID, `entity.edit(&trx)?.get(id)?`
 returns a `BuiltinActiveValue`. Match on it to choose the operation.
@@ -135,9 +138,8 @@ and a declaration from a component on the entity.
 
 ## Generated TypeScript
 
-When you build your WASM bindings, TypeScript types are generated automatically:
-
-Creation and mutation use the generated model and View APIs:
+Building the WASM bindings generates TypeScript classes. The [React guide](reactivity/react.md)
+shows how to observe a view. Here are the calls for creating and renaming an album.
 
 <pre><code transclude="example/react-app/src/App.tsx#react-create">export async function createAlbum(
   name: string,

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ecosystem map · Ankurah</title>
+  <meta name="description" content="Explore Ankurah crates, storage engines, connectors and projects. Follow dependencies between libraries and the apps that use them.">
+  <link rel="icon" href="/images/logo-128.png">
+  <link rel="stylesheet" href="map.css">
+  <script type="module" src="map.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img src="/images/logo-128.png" alt="" width="30" height="30">Ankurah</a>
+    <h1>Ecosystem map</h1>
+    <nav aria-label="Primary">
+      <a href="/blog/">Blog</a>
+      <a href="/what-is-ankurah.html">Documentation</a>
+      <a href="/getting-started/quick-start.html">Quick start</a>
+    </nav>
+    <button id="help" aria-label="About this map and controls" aria-haspopup="dialog">?</button>
+  </header>
+  <noscript>Enable JavaScript to explore the map. Most Rust applications start with the
+    <a href="https://crates.io/crates/ankurah">ankurah crate</a>.</noscript>
+  <div class="toolbar">
+    <div role="group" aria-label="Project owner">
+      <button data-filter="all" aria-pressed="true">All</button>
+      <button data-filter="ankurah" aria-pressed="false">By Ankurah</button>
+      <button data-filter="others" aria-pressed="false">Built with Ankurah</button>
+    </div>
+    <div class="search">
+      <label>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" aria-label="Search crates and projects" placeholder="Search the map" autocomplete="off">
+      </label>
+      <div id="matches" hidden></div>
+    </div>
+    <div class="zoom">
+      <button id="out" aria-label="Zoom out">−</button>
+      <button id="in" aria-label="Zoom in">+</button>
+      <button id="whole">Whole</button>
+    </div>
+  </div>
+  <div class="context">
+    <nav aria-label="Map location" id="crumbs"></nav>
+    <span class="instructions">Drag to pan · Scroll to zoom · Double-click to focus</span>
+  </div>
+  <main>
+    <div id="map" role="region" aria-label="Ecosystem canvas. Use arrow keys to pan, plus and minus to zoom, Escape for the whole map." tabindex="0">
+      <div id="cards"></div>
+      <svg id="wires" aria-hidden="true">
+        <defs><marker id="arrow" viewBox="0 0 7 6" orient="auto" markerUnits="userSpaceOnUse" refX="6" refY="3" markerWidth="7" markerHeight="6">
+          <path d="M0 0 L7 3 L0 6 Z"/>
+        </marker>
+        <marker id="source" viewBox="0 0 4 4" refX="2" refY="2" markerUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="2"/>
+        </marker></defs>
+        <g></g>
+      </svg>
+    </div>
+    <aside hidden aria-labelledby="title">
+      <div class="bar">
+        <button id="back">← Back</button>
+        <button id="focus">Focus</button>
+        <button id="close" aria-label="Close details">×</button>
+      </div>
+      <article></article>
+    </aside>
+  </main>
+  <footer>
+    <span class="key">Uses</span>
+    <span id="status" role="status"></span>
+    <button id="start">Start with <b>ankurah</b> →</button>
+  </footer>
+  <dialog aria-labelledby="about">
+    <form method="dialog"><button aria-label="Close help">×</button></form>
+    <h2 id="about">Exploring the ecosystem</h2>
+    <p>Open a group to see its contents. Select a crate for its source, releases and connections. Blue arrows point to dependencies visible at this zoom. The details list includes connections beyond the current view.</p>
+    <p>Drag to pan. Scroll or pinch to zoom. Double-click a card or choose Focus to look closer. Use the path above the map to move up a level.</p>
+    <p>With the keyboard, Tab to a card and press Enter to open it or F to focus. Use the arrow keys to pan, + and − to zoom, and Escape to dismiss a panel or return to the whole map.</p>
+    <h3>About the data</h3>
+    <p>Snapshot of public GitHub repositories and crates.io on <time datetime="2026-12-20">December 20, 2026</time>. “By Ankurah” includes the organization’s own apps. “Built with Ankurah” shows other organizations’ projects. Dependencies include optional and platform-specific ones. Check each manifest for compatible versions.</p>
+    <nav aria-label="More about Ankurah">
+      <a href="/getting-started/quick-start.html">Quick start</a>
+      <a href="/what-is-ankurah.html">Documentation</a>
+      <a href="/performance/">Performance</a>
+      <a href="/blog/">Blog</a>
+      <a href="https://github.com/ankurah">GitHub</a>
+    </nav>
+  </dialog>
+</body>
+</html>

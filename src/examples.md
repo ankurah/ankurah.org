@@ -1,124 +1,80 @@
-# Examples
+# Runnable Examples
 
-[Run the Rust query example](queries/index.md#run-the-example) to compare
-single component views, tuples and whole entities using the same two albums.
-See [Node Identity and Reset](guides/node-lifecycle.md) for startup and readiness.
+Start with the [Quick Start](getting-started/quick-start.md) to build a
+single-node app from scratch. To run the book's examples, clone the
+[documentation repository](https://github.com/ankurah/ankurah.org)
+and run the commands below from its root.
 
-The Album examples below use the 0.9 application workspace.
+```sh
+git clone https://github.com/ankurah/ankurah.org
+cd ankurah.org
+```
 
-## Defining a Model
-
-<pre><code transclude="example/model/src/lib.rs#model">#[derive(Model, Debug, Serialize, Deserialize)]
-pub struct Album {
-    #[active_type(YrsString)]
-    pub name: String,
-    pub artist: String,
-    pub year: i32,
-}</code></pre>
-
-This automatically generates:
-- `AlbumView` (read-only)
-- `AlbumMut` (transactional updates)
-
-See [Defining Components](models.md) for full documentation.
-
-## Server Setup
-
-<pre><code class="language-rust" transclude="example/startup/src/lib.rs#server-startup">let storage = SledStorageEngine::with_path(storage_dir)?;
-let node = Node::new_durable(Arc::new(storage), PermissiveAgent::new());
-node.wait_ready().await?;
-
-let mut server = WebsocketServer::new(node);
-server.run(&quot;127.0.0.1:9797&quot;).await?;</code></pre>
-
-## Rust Client
-
-<pre><code class="language-rust" transclude="example/startup/src/lib.rs#native-client-startup">let storage = SledStorageEngine::with_path(storage_dir)?;
-let node = Node::new(Arc::new(storage), PermissiveAgent::new());
-let client = WebsocketClient::new(node.clone(), server_url).await?;
-node.wait_ready().await?;
-let context = node.context(DEFAULT_CONTEXT)?;</code></pre>
-
-## React Component
-
-<pre><code transclude="example/react-app/src/App.tsx#react-component">interface Props {
-  albums: AlbumLiveQuery;
-}
-/* Bind a React observer to the component. */
-const AlbumList = signalObserver(({ albums }: Props) =&gt; {
-  return (
-    &lt;ul&gt;
-      {/* Reading items registers this render as a live-query observer. */}
-      {albums.items.map((album) =&gt; (
-        &lt;li key={album.id.to_base64()}&gt;{album.name}&lt;/li&gt;
-      ))}
-    &lt;/ul&gt;
-  );
-});</code></pre>
-
-See [React Bindings](reactivity/react.md) for full documentation.
-
-## Live Query
-
-<pre><code transclude="example/server/src/main.rs#livequery-rust">// Using selection! macro with ctx.query()
-let q: LiveQuery&lt;AlbumView&gt; = ctx.query(selection!(&quot;year &gt; 1985&quot;))?;</code></pre>
-
-See [Querying Data](queries/index.md) for full documentation.
+| What you want to try | Where to start |
+| --- | --- |
+| Watch a live query gain its first match | `cargo run --locked --manifest-path example/entity-access/Cargo.toml --example quick-start` |
+| Compare [component, tuple and entity views](queries/index.md) | `cargo run --locked --manifest-path example/entity-access/Cargo.toml` |
+| Follow a reference and filter JSON | `cargo run --locked --manifest-path example/entity-access/Cargo.toml --example related` |
+| Run a Rust server and a browser | [Server and Browser](getting-started/manual.md) |
+| Explore a generated chat application | [App Templates](getting-started/template.md) |
+| Stream a graph without a database | [Send the album first](guides/streams.md#send-the-album-first) |
+| Reopen or reset a node | [Node Identity and Reset](guides/node-lifecycle.md#run-the-example) |
 
 ## Entity References
 
-Create relationships between entities with `Ref<T>`:
+A song and its artist have separate identities. Define their relationship
+with `Ref<Artist>`. This example imports `ankurah::Ref` and
+`ankurah::property::Json`.
 
-<pre><code transclude="example/server/src/main.rs#ref-create">// Create an artist
-let trx = ctx.begin();
-let artist = trx.create(&amp;Artist { name: &quot;Radiohead&quot;.into() }).await?;
-let artist_id = artist.id();
-trx.commit().await?;
+<pre><code class="language-rust ignore" transclude="example/entity-access/examples/related.rs#types">#[derive(Component, Debug)]
+pub struct Artist {
+    name: String,
+}
 
-// Create a song that references the artist
-let trx = ctx.begin();
-trx.create(&amp;Song {
-    title: &quot;Paranoid Android&quot;.into(),
-    artist: Ref::new(artist_id),
-}).await?;
+#[derive(Component, Debug)]
+pub struct Song {
+    title: String,
+    artist: Ref&lt;Artist&gt;,
+    metadata: Json,
+}</code></pre>
+
+Create both entities in the same transaction. The new artist has an ID
+immediately, so the song can reference it before commit.
+
+<pre><code class="language-rust ignore" transclude="example/entity-access/examples/related.rs#related">let trx = ctx.begin();
+let artist = trx
+    .create(&amp;Artist {
+        name: &quot;Radiohead&quot;.into(),
+    })
+    .await?;
+let song = trx
+    .create(&amp;Song {
+        title: &quot;Paranoid Android&quot;.into(),
+        artist: Ref::new(artist.id()),
+        metadata: Json::new(serde_json::json!({
+            &quot;genre&quot;: &quot;rock&quot;,
+            &quot;bpm&quot;: 120,
+            &quot;tags&quot;: [&quot;guitar&quot;, &quot;drums&quot;]
+        })),
+    })
+    .await?;
+let id = song.id();
 trx.commit().await?;</code></pre>
 
-Traverse references to fetch related entities:
+The reference carries the view's context. Await it to load the related
+artist and print `Artist: Radiohead`.
 
-<pre><code transclude="example/server/src/main.rs#ref-traverse">// Fetch the song and traverse to get the artist
-let songs: Vec&lt;SongView&gt; = ctx.fetch(&quot;title = &#39;Paranoid Android&#39;&quot;).await?;
-let song = songs.first().unwrap();
-
-// Get the referenced artist entity
-let artist: ArtistView = song.artist()?.get(&amp;ctx).await?;
+<pre><code class="language-rust ignore" transclude="example/entity-access/examples/related.rs#traverse">let songs = ctx.fetch::&lt;Song&gt;(&quot;title = &#39;Paranoid Android&#39;&quot;).await?;
+let artist = songs[0].artist()?.await?;
 println!(&quot;Artist: {}&quot;, artist.name()?);</code></pre>
 
 ## JSON Queries
 
-Create entities with dynamic JSON fields:
+Use the same song to try a nested string match and a numeric comparison.
+Both queries return *Paranoid Android*.
 
-<pre><code transclude="example/server/src/main.rs#json-create">let trx = ctx.begin();
-
-trx.create(&amp;Track {
-    name: &quot;Test Track&quot;.into(),
-    metadata: Json::new(serde_json::json!({
-        &quot;genre&quot;: &quot;rock&quot;,
-        &quot;bpm&quot;: 120,
-        &quot;tags&quot;: [&quot;guitar&quot;, &quot;drums&quot;]
-    })),
-}).await?;
-
-trx.commit().await?;</code></pre>
-
-Query by nested JSON paths:
-
-<pre><code transclude="example/server/src/main.rs#json-query">// Query by nested JSON path
-let tracks: Vec&lt;TrackView&gt; = ctx.fetch(&quot;metadata.genre = &#39;rock&#39;&quot;).await?;</code></pre>
-
-Numeric comparisons work too:
-
-<pre><code transclude="example/server/src/main.rs#json-query-numeric">// Numeric comparison on JSON field
-let fast_tracks: Vec&lt;TrackView&gt; = ctx.fetch(&quot;metadata.bpm &gt; 100&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/examples/related.rs#json">let rock = ctx.fetch::&lt;Song&gt;(&quot;metadata.genre = &#39;rock&#39;&quot;).await?;
+let fast = ctx.fetch::&lt;Song&gt;(&quot;metadata.bpm &gt; 100&quot;).await?;</code></pre>
 
 ## Storage Backends
 
@@ -138,9 +94,5 @@ let fast_tracks: Vec&lt;TrackView&gt; = ctx.fetch(&quot;metadata.bpm &gt; 100&qu
 
 <pre><code transclude="example/wasm-bindings/src/lib.rs#storage-indexeddb">let storage = IndexedDBStorageEngine::open(&quot;myapp&quot;).await?;</code></pre>
 
-## Next Steps
-
-- Check out the [Quick Start](getting-started/template.md) guide for step-by-step setup
-- Review the [Glossary](glossary.md) to understand key terms
-- Study the [Architecture](architecture.md) to see how it all fits together
-- Join the [Discord](https://discord.gg/XMUUxsbT5S) to discuss your use case!
+For complete startup code, see [Connecting Nodes](guides/connecting.md).
+[Deployment & Operations](guides/deployment.md) compares the storage engines.

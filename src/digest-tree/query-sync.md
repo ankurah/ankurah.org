@@ -1,5 +1,8 @@
 # Query Synchronization
 
+> This example uses the [node integration revision](index.md) pinned by
+> the book. The integration is separate from the 0.10.0 node API.
+
 An ephemeral client may already hold nearly everything a durable peer would
 return for a query. Fetch and live-query initialization/reconnect compare
 digest trees to discover the missing work. Applications still call `fetch`

@@ -178,7 +178,7 @@ trap cleanup SIGINT SIGTERM SIGHUP EXIT
 # Prerequisite checks
 # ============================================================================
 
-# bun — required (used for the fallback static server)
+# bun — required (builds the ecosystem map and runs the fallback static server)
 if ! command -v bun &> /dev/null; then
     echo -e "${RED}Error: bun is not installed${NC}"
     echo "Install it with: curl -fsSL https://bun.sh/install | bash"
@@ -286,9 +286,7 @@ export PORT
 # ============================================================================
 
 copy_landing_assets() {
-    cp index.html book/ 2>/dev/null || true
-    cp styles.css book/ 2>/dev/null || true
-    cp -r images book/ 2>/dev/null || true
+    bash scripts/build-assets.sh
 }
 
 # Keep every displayed example synchronized, not only the landing page. Using
@@ -424,7 +422,7 @@ sleep 2
 # --- Watcher: mdBook sources (src/) ---------------------------------------
 echo -e "${YELLOW}Starting mdBook watcher...${NC}"
 if command -v fswatch &> /dev/null; then
-    fswatch -o src/ 2>/dev/null | while read -r _; do
+    fswatch -o src/ book.toml sections.css sections.js 2>/dev/null | while read -r _; do
         echo -e "${BLUE}[WATCHER]${NC} Markdown files changed, rebuilding mdBook..."
         update_status mdbook "building: mdbook"
         mdbook build > /dev/null 2>&1 && update_status mdbook "ready" || update_status mdbook "failed: build error"
@@ -433,7 +431,7 @@ if command -v fswatch &> /dev/null; then
     done &
     PIDS+=("$!")
 elif command -v inotifywait &> /dev/null; then
-    while inotifywait -q -r -e modify,create,delete src/ 2>/dev/null; do
+    while inotifywait -q -r -e modify,create,delete src/ book.toml sections.css sections.js 2>/dev/null; do
         echo -e "${BLUE}[WATCHER]${NC} Markdown files changed, rebuilding mdBook..."
         update_status mdbook "building: mdbook"
         mdbook build > /dev/null 2>&1 && update_status mdbook "ready" || update_status mdbook "failed: build error"
@@ -443,20 +441,20 @@ elif command -v inotifywait &> /dev/null; then
     PIDS+=("$!")
 else
     echo -e "${YELLOW}⚠ File watcher not available (install fswatch for auto-rebuild)${NC}"
-    echo -e "${YELLOW}  Markdown changes require manual rebuild: mdbook build && cp index.html styles.css book/ && cp -r images book/${NC}"
+    echo -e "${YELLOW}  Markdown changes require manual rebuild: mdbook build && bash scripts/build-assets.sh${NC}"
 fi
 
-# --- Watcher: landing page assets (index.html, styles.css, images/) -------
+# --- Watcher: landing page assets (index.html, styles.css, images/, blog/, performance/, ecosystem/) -------
 echo -e "${YELLOW}Starting landing page watcher...${NC}"
 if command -v fswatch &> /dev/null; then
-    fswatch -o index.html styles.css images/ 2>/dev/null | while read -r _; do
+    fswatch -o index.html styles.css images/ blog/ performance/ ecosystem/ 2>/dev/null | while read -r _; do
         echo -e "${BLUE}[WATCHER]${NC} Landing page files changed, copying..."
         copy_landing_assets
         echo -e "${GREEN}[WATCHER]${NC} Landing page updated"
     done &
     PIDS+=("$!")
 elif command -v inotifywait &> /dev/null; then
-    while inotifywait -q -r -e modify,create,delete index.html styles.css images/ 2>/dev/null; do
+    while inotifywait -q -r -e modify,create,delete index.html styles.css images/ blog/ performance/ ecosystem/ 2>/dev/null; do
         echo -e "${BLUE}[WATCHER]${NC} Landing page files changed, copying..."
         copy_landing_assets
         echo -e "${GREEN}[WATCHER]${NC} Landing page updated"
@@ -464,7 +462,7 @@ elif command -v inotifywait &> /dev/null; then
     PIDS+=("$!")
 else
     echo -e "${YELLOW}⚠ File watcher not available (install fswatch for auto-rebuild)${NC}"
-    echo -e "${YELLOW}  Landing page changes require manual: cp index.html styles.css book/ && cp -r images book/${NC}"
+    echo -e "${YELLOW}  Landing page changes require manual: bash scripts/build-assets.sh${NC}"
 fi
 
 # --- Watcher: example code (example/) -> re-run liaison -------------------
@@ -505,7 +503,7 @@ echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━�
 echo -e "${YELLOW}Press Ctrl+C to stop all services${NC}"
 echo -e "${YELLOW}Watching:${NC}"
 echo -e "  - ${BLUE}src/*.md${NC} (mdBook auto-rebuild)"
-echo -e "  - ${BLUE}index.html, styles.css, images/${NC} (landing page auto-copy)"
+echo -e "  - ${BLUE}index.html, styles.css, images/, blog/, performance/, ecosystem/${NC} (landing page auto-copy)"
 echo -e "  - ${BLUE}example/...${NC} (liaison transclude + copy)"
 echo ""
 

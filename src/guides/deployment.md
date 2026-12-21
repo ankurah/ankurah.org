@@ -85,15 +85,10 @@ let context = node.context(DEFAULT_CONTEXT)?;</code></pre>
 Hold on to the returned `WebsocketClient` handle for the life of the
 connection, as the example does.
 
-## Upgrade note: 0.8 to 0.9
+## Upgrading
 
-- **Pre-0.9 LWW buffers load lazily.** 0.9 reads pre-0.9 LWW state
-  buffers through a legacy fallback and rewrites each entity in the
-  current format on its next save -- no migration step. Details in
-  [Property Backends](../internals/property-backends.md).
-- **Upgrade all nodes together.** There is no protocol version negotiation
-  yet, and 0.8.x binaries cannot read 0.9 state buffers, so mixed-version
-  fleets are not supported across the 0.8 -> 0.9 boundary.
+See [Upgrading to 0.10](upgrading.md) for application changes, data
+migration and a two-client check before switching versions.
 
 ## Backups
 

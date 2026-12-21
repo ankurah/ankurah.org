@@ -28,8 +28,9 @@ dependencies = [
 
 [[package]]
 name = "ankql"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d2af73b66036102051af3e0411707c4044444c0090c981a63991435d5c7275f"
 dependencies = [
  "ankurah-core-types",
  "pest",
@@ -41,8 +42,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc65a2ff704e22965452f13ff21a125cc1275c09825396dd8c29fb2cbe5a99c2"
 dependencies = [
  "ankql",
  "ankurah-core",
@@ -58,8 +60,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-core"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "723bf657707091f6ab8fc4cfcd0aaf1a573d9d1d388ec4ec5234c4bd3ed01880"
 dependencies = [
  "ankql",
  "ankurah-core-types",
@@ -67,6 +70,7 @@ dependencies = [
  "ankurah-digest-tree",
  "ankurah-proto",
  "ankurah-signals",
+ "ankurah-stream",
  "anyhow",
  "append-only-vec",
  "async-trait",
@@ -94,8 +98,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-core-types"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8e16c145438c277c62ae2eb7e86ae51b24841a680bda94bfffeeb938507e383"
 dependencies = [
  "anyhow",
  "append-only-vec",
@@ -110,8 +115,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-derive"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07795fada7b6027dca72ee2eacfbee576405051dca54958c32c6aabf9f519453"
 dependencies = [
  "ankql",
  "ankurah-core-types",
@@ -130,8 +136,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-digest-tree"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17a30df9e9738b0e51fb2c395072f64e9f9cd19177d22fd3b4fce6005a49c1a7"
 dependencies = [
  "ankurah-core-types",
  "blake3",
@@ -151,13 +158,15 @@ dependencies = [
  "ankurah",
  "ankurah-storage-sled",
  "anyhow",
+ "serde_json",
  "tokio",
 ]
 
 [[package]]
 name = "ankurah-evpack"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1589b6b50d45114112a9296b4e883f32353155fdc4eca8870873703cc6a8f280"
 dependencies = [
  "ankurah-core-types",
  "base64",
@@ -165,8 +174,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-proto"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "040d29b49579880247d871409267b0d7b74e021ecb086b96dab76a2bd9e50d14"
 dependencies = [
  "ankql",
  "ankurah-core-types",
@@ -188,8 +198,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-signals"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "476261bff937edb23d1954acf8c3fdf986e035911bb520f7b37a132f52ac412b"
 dependencies = [
  "reactive_graph",
  "tokio",
@@ -198,8 +209,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-storage-common"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fba4d65a51bd3009aaf79cdea1e9077562eab6c355786ca45ad573c51c086d7e"
 dependencies = [
  "ankql",
  "ankurah-core",
@@ -214,8 +226,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-storage-sled"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aeaeeb78d0eb6a4ce4ca92dc3b3bbc7019ee56694a8cc4e29d15520798805f8f"
 dependencies = [
  "ankql",
  "ankurah-core",
@@ -237,8 +250,9 @@ dependencies = [
 
 [[package]]
 name = "ankurah-stream"
-version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=51bee544299b8e891d01663eff8edb10b17140be#51bee544299b8e891d01663eff8edb10b17140be"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b45200f01e43582ad89f17abb9ee2c059c54a9e7a01d0ff26a26b709f63c7701"
 dependencies = [
  "ankurah-core-types",
  "ankurah-signals",

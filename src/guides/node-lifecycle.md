@@ -11,7 +11,7 @@ The default constructors keep the key in the Node's storage.
 
 `Node::new` and `Node::new_durable` return synchronously. In the background,
 the Node loads its persisted keypair or creates one, loads its catalog of
-model and property declarations, and initializes its policy agent.
+component and property declarations, and initializes its policy agent.
 
 <pre><code class="language-rust" transclude="example/digest-tree/examples/node_identity.rs#node-identity-start">let storage = Arc::new(SqliteStorageEngine::open(&amp;database).await?);
 let node = Node::new_durable(storage.clone(), PermissiveAgent::new());
@@ -34,7 +34,7 @@ waiting alone cannot supply missing catalog data.
 
 There is no System root to create, adopt or match during startup. Independently
 created Nodes can connect. Sharing data still requires compatible catalog
-declarations: two models independently named `Album` do not acquire the same
+declarations: two components independently named `Album` do not acquire the same
 identity merely because their labels match.
 
 ## Identity persists; the epoch does not
@@ -141,8 +141,6 @@ above is transcluded from that executable with Liaison.
 
 ## Reading older stored data
 
-Removing the runtime System root does not rewrite historical events. Legacy
-System enum slots remain decodable, and the optional `system` field in a
-Genesis event keeps its existing format. New Genesis events leave it empty;
-older events retain their bytes and content-derived IDs. This storage
-compatibility is not a promise of mixed-version protocol compatibility.
+A node can reopen its own 0.10 store. For data created by earlier releases,
+follow [Upgrading to 0.10](upgrading.md) before changing the version that
+opens the store.

@@ -1,53 +1,46 @@
 # Design Goals
 
-Ankurah is designed with specific goals in mind to create a powerful, flexible, and developer-friendly state management framework.
+Ankurah lets applications share data definitions, read and edit locally,
+and respond to changes from peers. These goals guide the design of the
+application API and the storage engine.
 
 ## Schema / UX
 
-### Model-Based Schema Definition
+### Component definitions
 
-- Define schema using "Model" structs, which define the data types for a collection of entities
-- An ActiveRecord style interface with type-specific methods for each value
-- The same Model definitions generate native Rust types and TypeScript classes for WASM browser clients
-- Transaction, fetch/query, and selection helpers keep the typed API consistent across those targets
+Define each component once in Rust. The derive supplies typed views and
+editing handles. A browser app can use generated TypeScript bindings for
+the same component.
 
-**Example:**
-
-<pre><code transclude="example/model/src/lib.rs#model">#[derive(Model, Debug, Serialize, Deserialize)]
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#album">#[derive(Component, Debug)]
 pub struct Album {
-    #[active_type(YrsString)]
-    pub name: String,
-    pub artist: String,
-    pub year: i32,
+    name: String,
+    artist: String,
+    year: i32,
 }</code></pre>
 
-Use it inside a transaction:
+Here the writer creates one album. Other parts of the application can
+[add a review or query both components](models.md) using the same ID.
 
-<pre><code transclude="example/server/src/main.rs#model-create">let trx = ctx.begin();
-
-let album = trx.create(&amp;Album {
-    name: &quot;Parade&quot;.into(),
-    artist: &quot;Prince&quot;.into(),
-    year: 1986,
-}).await?;
-
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#create-album">let trx = ctx.begin();
+let album = trx
+    .create(&amp;Album {
+        name: &quot;Parade&quot;.into(),
+        artist: &quot;Prince&quot;.into(),
+        year: 1986,
+    })
+    .await?;
 let album_id = album.id();
 trx.commit().await?;</code></pre>
 
 ## Observability
 
-### Signal-Style Reactive Pattern
+### Track reads
 
-- Utilize a "signal" style pattern to allow for observability of changes to entities, collections, and values
-- Derived signals can filter and transform those changes
-- React is the primary, maintained frontend path through `@ankurah/react-hooks`
-- A `reactive_graph` bridge and template exist for Leptos, but that integration is still young and experimental
-
-**Benefits:**
-
-- Automatic UI updates when data changes
-- Declarative data dependencies
-- Efficient change propagation
+When a screen reads a query or a property, the UI can track those reads
+and refresh the part that changed. [Ankurah Signals](signals.md) provides
+the tools to track dependencies and derive values. The book shows how to
+connect them to [React](reactivity/react.md) and [Leptos](reactivity/leptos.md).
 
 ## Storage and State Management
 
@@ -66,7 +59,7 @@ Ankurah is beta software. These are real implementations, not a promise that eve
 
 Changes are committed as immutable events. An event carries per-backend operation diffs and a clock containing its parent event IDs:
 
-- **Content identity**: An `EventId` is the SHA-256 hash of the entity ID, operation set, and parent clock
+- **Content identity**: An `EventId` is a 256-bit content hash of the event
 - **Immutable History**: Events are immutable (with future considerations for compaction and data-retention requirements)
 - **Current State**: The present state of an entity is maintained per node, including the head of its event DAG
 - **Version Tracking**: Nodes causally compare known entity versions and track
@@ -74,9 +67,9 @@ Changes are committed as immutable events. An event carries per-backend operatio
 
 ### Entity and Event IDs
 
-- `EntityId` is an independently generated **ULID**, allowing any node to create an identity without coordination
-- `EventId` is a 256-bit content hash, so it commits to the change and its causal parents
-- Entity identity is therefore stable across later events and is not derived from a genesis event
+- The ID of the genesis event gives the entity a stable identity.
+- A fresh nonce distinguishes independent creations even when their values match.
+- Update events include the entity ID and their parent clock. Each has its own content-derived ID.
 
 **Future Considerations:**
 

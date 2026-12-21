@@ -1,8 +1,16 @@
-# Streaming entities
+# Streaming Graphs over the Wire
 
-A stream carries entities and the relationships between them. You choose
-how much of a graph to send. The reader can keep that subgraph in memory
-or process each entity as it arrives and release it.
+Ankurah Streams lets you send a graph of related entities without running
+an Ankurah node or opening a database. Think of a stream as a message
+envelope you can start reading before the sender finishes writing.
+
+A stream can close after a single RPC response, or stay open as the sender
+adds entities and updates earlier ones. In either case, you can mix
+**anonymous entities**, whose identities are local to the stream, with
+**identified entities** that keep their existing IDs.
+
+You choose how much of the graph to send. The reader can collect the
+whole graph, or process each entity as it arrives and release it.
 
 An **entry point** is an optional starting entity. A tree might start at
 its root. A list of independent entities needs no entry point.
@@ -81,7 +89,14 @@ carries several concurrent messages, give each message its own reader.
 Send the album *Absolution* before its artist, Muse. The reader can read
 the title immediately and follow the artist reference when it needs the name.
 
-Enable the `derive` and `stream` features of `ankurah`. The example uses
+To use Streams on its own, add the following to `Cargo.toml`.
+
+```toml
+[dependencies]
+ankurah = { version = "0.10", default-features = false, features = ["derive", "stream"] }
+```
+
+The example uses
 two component definitions. A mint file gives the sender and receiver the
 same IDs for a component and its properties. Save
 [artist.evpack](stream/artist.evpack) and [album.evpack](stream/album.evpack)

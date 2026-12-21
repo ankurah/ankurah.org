@@ -1,0 +1,42 @@
+/* Keep part controls aligned with mdBook's chapter navigation and theme. */
+.chapter > li.chapter-item:empty { display: none; }
+.chapter > li.part-title { margin: 0; }
+.part-title > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  padding: .35rem .7rem;
+  font-weight: 650;
+  border-radius: .45rem;
+  user-select: none;
+}
+.part-title summary::-webkit-details-marker { display: none; }
+.part-title summary::after {
+  content: "";
+  width: .45em;
+  height: .45em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  margin-inline: .8em .25em;
+  transform: rotate(-45deg);
+}
+.part-title details[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px); }
+.part-title summary:hover, .part-title summary:focus-visible, .part-title .current-part > summary {
+  background: color-mix(in srgb, var(--sidebar-active) 8%, transparent);
+  color: var(--sidebar-active);
+}
+.part-chapters {
+  padding: 0 0 .8rem 1.6rem;
+  margin: 0;
+  font-weight: normal;
+  list-style: none;
+}
+.chapter .part-chapters li.chapter-item { margin-top: .45em; }
+.part-chapters a strong { font-weight: normal; opacity: .72; }
+.part-chapters a.active { font-weight: 600; }
+.chapter .part-chapters .section { padding-inline-start: 1.5rem; }
+@media (pointer: coarse) {
+  .part-title > details > summary { min-height: 40px; }
+}

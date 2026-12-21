@@ -1,18 +1,18 @@
 # 0.10 startup snippets
 
 These native and browser functions supply the book's startup snippets through
-Liaison. They pin the same revision as `../digest-tree`. The server
+Liaison. They use the published 0.10 crates. The server
 function runs until stopped; clients require a reachable durable server and
 return both the Context and connector handle for the application to retain.
 
 `./scripts/check-preview.sh` runs these checks alongside the executable Node
-examples and figure checks. CI runs the same script on the 0.10 branch.
+examples and figure checks. CI runs the same script.
 
 ```sh
 cargo check --locked --manifest-path example/startup/Cargo.toml
 cargo check --locked --manifest-path example/startup/Cargo.toml --target wasm32-unknown-unknown
-liaison src/getting-started/first-app.md src/examples.md src/guides/deployment.md
-liaison --check src/getting-started/first-app.md src/examples.md src/guides/deployment.md
+liaison "$PWD/index.html" "$PWD/src/guides/connecting.md" "$PWD/src/guides/deployment.md"
+liaison --check "$PWD/index.html" "$PWD/src/guides/connecting.md" "$PWD/src/guides/deployment.md"
 ```
 
 These are compile checks, not browser or WebSocket end-to-end tests. Executable

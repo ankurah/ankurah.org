@@ -40,10 +40,9 @@ deterministic so that reunification looks identical everywhere.
    field declared. A concurrent write to `title` never clobbers an
    unrelated concurrent write to `artist` on the same entity.
 
-3. **Deterministic winners.** For last-writer-wins fields, a causally newer
-   write always beats the write it saw; truly concurrent writes resolve by
-   comparing the events' content-hash ids -- an arbitrary but stable order
-   every node computes independently. For collaborative-text (Yrs) fields,
+3. **Deterministic winners.** Last-write-wins fields prefer the higher
+   event generation, with event ID as the tiebreaker. A later edit based
+   on an earlier write wins over that write. For collaborative-text (Yrs) fields,
    concurrent CRDT updates apply deterministically instead of selecting one
    whole-field winner; the resulting interleaving is not a guarantee that
    either author's higher-level intent is preserved.
@@ -64,7 +63,7 @@ deterministic so that reunification looks identical everywhere.
 
 7. **Delivered offline branches use the same merge rules.** A change produced
    while disconnected forms a normal branch and merges normally once both
-   histories are delivered. The 0.9 WebSocket connectors do not yet queue and
+   histories are delivered. The WebSocket connectors do not yet queue and
    replay disconnected writes automatically on reconnect. That work is coming
    soon; follow [#195](https://github.com/ankurah/ankurah/issues/195) and the
    broader anti-entropy design in
@@ -75,17 +74,15 @@ deterministic so that reunification looks identical everywhere.
 - **No global ordering of unrelated writes.** Two writes to different
   entities have no defined order across nodes; ordering guarantees are
   per-entity, through each entity's event DAG.
-- **Last-writer-wins is causal, not chronological.** "Newer" means
-  causally newer -- the writer had seen the other value. Between truly
-  concurrent writes, the winner is the stable tiebreak, not whichever had
-  the later wall-clock time. Do not encode business rules in "who wrote
-  last."
+- **Clock time does not decide the winner.** Two independent writers can
+  both edit the same value. The register uses the events' ranks, so avoid
+  business rules based on who wrote last.
 - **Winning values are not approvals.** Resolution decides consistency,
   not intent. If a field needs human conflict handling, model it so both
   values survive (separate fields, a Yrs field, or an explicit review
   workflow).
 - **No automatic offline synchronization yet.** Local writes can be created
-  while disconnected, but applications cannot assume the 0.9 connectors will
+  while disconnected, but applications cannot assume the connectors will
   discover and upload them after reconnect without an explicit delivery path.
 - **No automatic event-gap replay yet.** A strictly descending `EventOnly`
   update can advance the head after applying only that event's operations; it
@@ -103,5 +100,5 @@ not yet include an end-to-end test that replays opposite event orders through
 two independent `Node` instances. The mechanics live in the contributor
 section: [Causal Comparison](causal-comparison.md) computes the classification
 table above, [The Compare-Apply Cycle](../internals/compare-apply-cycle.md)
-traces one merge end to end, and [LWW Merge Resolution](../internals/lww-merge.md)
-derives the determinism argument formally.
+traces one merge end to end, and [Choosing a Merge Strategy](../models/merge-strategy.md)
+explains how Ankurah ranks writes to each field.

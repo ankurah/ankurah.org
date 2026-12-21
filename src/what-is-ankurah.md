@@ -1,78 +1,54 @@
 # What is Ankurah?
 
-Ankurah is a state-management framework for synchronizing data between
-connected nodes with built-in observability.
+Ankurah is a Rust framework for building apps that share data across devices.
+Your app reads and writes through a local **node**. You can ask for the data
+you need once, or keep a query open and let Ankurah update its results as
+the data changes.
 
-It supports multiple storage engines and per-field merge backends so
-applications can choose representations that fit their data.
+Imagine two editors looking at a list of draft album reviews. One publishes
+a review. It leaves their draft list. When the change reaches the other
+editor's node, it leaves that list too. Both screens follow the same rule.
 
-> **Note:** This project is beta status. It works, but be careful with production use.
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#live">let drafts = ctx.query::&lt;(Album, Review)&gt;(&quot;status = &#39;draft&#39; ORDER BY year&quot;)?;
+drafts.wait_initialized().await?;</code></pre>
 
-## Key Features
+The query says which data belongs on screen. The UI can read the results
+and [react when they change](reactivity/index.md). The same code handles a
+local edit and an update received from a peer.
 
-- **Schema-First Design**: Define data models using Rust structs with an ActiveRecord-style View/Mut interface
-- **Content-filtered pub/sub**: Subscribe to changes on a collection using a SQL-like query
-- **Real-Time Observability**: Signal-based pattern for tracking entity changes
-- **Distributed Architecture**: Multi-node synchronization with event sourcing
-- **Flexible Storage**: Implementations for Sled, SQLite, Postgres, and IndexedDB in the browser (with beta-level maturity)
-- **Shared model code**: The same Rust models and query semantics compile for native servers and browser clients; React has maintained hooks and templates, while the Leptos bridge remains experimental
+## How data fits together
 
-## Core Concepts
+An album has a name, an artist and a release year. Some albums also have a
+review. In Ankurah the album is one **entity** with a stable identity.
+Each **component** describes one aspect of it. Code that plays music can
+ask for just the album. The editors' query asks for both the album and its
+review.
 
-- An **entity** has a stable ID, a set of component memberships and property values.
-- A **component** defines the properties for one aspect of an entity. An album can also carry a review.
-- A **view** reads the entity. You can [request one component, several, or the whole entity](queries/index.md).
-- A **mutable** lets you edit the entity in a transaction.
-- **Event**: An immutable change in an entity's causal history, used for replay and synchronization
+You can share those Rust definitions between a server, a native client
+and a browser app compiled to WebAssembly. Each node chooses its own
+[storage engine](guides/deployment.md).
 
-## Design Philosophy
+## What happens when people edit together?
 
-Ankurah follows an event-sourced architecture where:
+A committed edit becomes part of the entity's history. Connected nodes
+exchange changes. If two people edit the same field independently, the
+[field's merge strategy](models/merge-strategy.md) determines what they
+see once both changes arrive. Two insertions in a review can coexist.
+A publication status needs a single value.
 
-- Every change is an immutable **event** whose id hashes the entity id,
-  operation set, and parent clock
-- Events form a per-entity DAG (like a git history); an entity's current
-  state points at the DAG's **head**
-- Entity ids are ULIDs, generated on any node without coordination
-- Merge is deterministic per field: LWW fields use causal dominance plus a
-  stable tiebreak for concurrent writes, while Yrs text fields combine CRDT
-  updates -- see
-  [Conflict Resolution & Guarantees](concurrency/guarantees.md)
+Start with one node. The [Quick Start](getting-started/quick-start.md)
+runs a live query in a single Rust program. [Basic Usage](getting-started/first-app.md)
+explains what changes as you read and edit the same album.
+[Connecting Nodes](guides/connecting.md) takes that model across a network.
 
-## Quick Example
+## Standalone libraries
 
-Create a live query on an initialized node:
+- [Ankurah Signals](signals.md) lets you track dependencies between values
+  in memory, including UI state that never belongs in a database.
+- [Ankurah Streams](guides/streams.md) lets you exchange graphs of related
+  entities, from a single RPC response to a long-running feed.
 
-<pre><code transclude="example/server/src/main.rs#livequery-rust">// Using selection! macro with ctx.query()
-let q: LiveQuery&lt;AlbumView&gt; = ctx.query(selection!(&quot;year &gt; 1985&quot;))?;</code></pre>
-
-Then commit a model inside a transaction:
-
-<pre><code transclude="example/server/src/main.rs#model-create">let trx = ctx.begin();
-
-let album = trx.create(&amp;Album {
-    name: &quot;Parade&quot;.into(),
-    artist: &quot;Prince&quot;.into(),
-    year: 1986,
-}).await?;
-
-let album_id = album.id();
-trx.commit().await?;</code></pre>
-
-The local reactor updates matching queries after the commit. Connected peers
-receive matching changes through their subscriptions.
-
-See [Querying Data](queries/index.md) for the full query API, including the
-one-shot `fetch()` form. See [AnkQL](queries/syntax.md#variable-interpolation)
-for the `fetch!` and `selection!` macros.
-
-## Community
-
-Join the conversation and contribute:
-
-- [GitHub Repository](https://github.com/ankurah/ankurah)
-- [Discord Server](https://discord.gg/XMUUxsbT5S)
-
-## License
-
-Ankurah is dual-licensed under MIT or Apache-2.0.
+Ankurah is beta software, dual-licensed under MIT or Apache-2.0.
+[Read the release announcement](/blog/ankurah-0-10/), explore the
+[ecosystem map](/ecosystem/), browse the [GitHub repository](https://github.com/ankurah/ankurah) or join the
+[community on Discord](https://discord.gg/XMUUxsbT5S).

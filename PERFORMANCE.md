@@ -1,19 +1,17 @@
 # Benchmark page maintenance
 
-`performance/index.html` is a standalone page with its own benchmark sidebar,
-header navigation, and dependency-free SVG line charts. `performance/model.js` owns validation, environment/configuration grouping, chronological
-source ordering, deduplication, and units; `performance/dashboard.js` renders controls,
-confidence intervals, keyboard-operable points, metadata, and a complete table.
-The CSS follows the existing site colors and contains horizontal chart/table
-scrolling on narrow screens, with a workload selector replacing the desktop sidebar. No chart library, application server, or cross-repo credential
-is needed.
+`performance/model.js` validates measurements and groups compatible runs.
+`performance/dashboard.js` handles filters and selection. `performance/plot.js`
+draws the responsive SVG chart and handles point navigation.
 
-The page loads its checked-in local study immediately and then requests
-`https://raw.githubusercontent.com/ankurah/ankurah/benchmark-data/history.json`.
-New catalog entries and measurements on that versioned Git branch are visible without a site rebuild
-(after normal GitHub raw-file cache delay). If the remote history is missing or
-unavailable, the page says coverage is unknown and retains the local evidence.
-An incompatible schema fails visibly rather than treating bad data as a point.
+The dashboard loads the local study, historical backfill and
+`performance/releases.json` while it requests the
+[live history](https://raw.githubusercontent.com/ankurah/ankurah/benchmark-data/history.json).
+A network error leaves the saved runs available and shows a retry button.
+The release snapshot contains 13 real runs across five revisions as of
+December 20, 2026. Its `source_url` pins the source commit. Refresh the
+snapshot when newer releases need offline coverage. Live results appear
+without rebuilding the site.
 
 ## Data contract
 
@@ -25,10 +23,11 @@ lockfile provenance, settings, immutable raw URLs, and workload measurements.
 Only `ns` medians with confidence intervals and exact `reads` counts are rendered.
 A source patch has a separate SHA-256 and never inherits a later commit/PR label.
 
-The chart shows every environment and configuration by default for the selected
-workload and unit. Optional environment and configuration filters narrow this view;
-local/CI provenance stays in point details. Each configuration has its own line,
-color and pattern, with a legend and environment column in the table.
+The default view shows releases for workloads that have release measurements.
+Use Revisions to include pre-releases or individual commits. Processor and
+source month narrow the results. Selecting a point highlights the matching
+table row and opens the run details. The setup filter in that panel isolates
+compatible runs.
 
 Lines group by the producer's explicit compatibility series and additionally
 separate recorded machine identity, hardware/OS, target architecture, compiler,
@@ -42,12 +41,10 @@ changes remain provenance: changing a source dependency is part of the source
 revision being measured. Published repeats retain their run IDs. Republication of
 the same ID is idempotent; conflicting measured values under one ID fail closed.
 
-The x-axis spaces revisions evenly in source-date order (study date for uncommitted
-patches), rather than scaling distance by elapsed time. Longer histories scroll
-horizontally to keep neighboring revisions distinct. Measurement time stays
-separate in the table. At a repeated revision, the line follows its
-first recorded run and all repeats remain individual points. Lines are guides,
-not interpolated observations. Runs without source dates remain visible at the
+The overview fits all runs to the available width in source order. Hover
+or use the arrow keys for labels. Zoom to a page of runs for dense histories.
+Diamonds identify releases. Measurement time stays separate in the table.
+Runs without source dates remain visible at the
 end with an explicit missing-date label. Discovered release/PR coverage records include
 pending, requested, failed and unsupported states, including unmappable Cargo
 publications. An absent historical date cannot quietly be replaced with the
@@ -97,7 +94,7 @@ The importer preserves raw/adapter files byte-for-byte and rejects changes under
 an existing immutable record ID. Bulk compiler logs remain in the canonical local
 output. Historical timing population is resumable; the snapshot's coverage status
 is the evidence of progress, not a promise that every revision already has data.
-The future automated data branch remains the canonical CI store.
+The benchmark-data branch remains the canonical CI store.
 
 ## Validation and preview
 
@@ -105,8 +102,7 @@ The future automated data branch remains the canonical CI store.
 node --test tests/performance.test.cjs
 python3 scripts/check-links.py
 mdbook build
-cp -R performance images book/
-cp index.html styles.css book/
+bash scripts/build-assets.sh
 python3 -m http.server 8765 --bind 127.0.0.1 --directory book
 ```
 
@@ -115,15 +111,11 @@ inside the test process; the page never fetches test fixture data. The existing
 site deployment workflow runs the chart tests and copies the standalone assets after the documentation build. The dashboard is
 not embedded in mdBook; the landing page links to `/performance/`.
 
-## Activation
+## Producer
 
-Review and land the site change through the existing Pages deployment. Separately
-review and activate the producer workflow in ankurah; see its
-`tools/benchmarks/README.md` for the exact GitHub permissions, durable data branch,
-runner isolation, environment variables, and bounded historical dispatcher.
-No site publishing token or webhook is required for incoming data. Until the
-producer publishes, the CI history link can legitimately return 404 and the page
-reports it. Hosted output must not be renamed to stable output to fill that gap.
+The [benchmark tooling](https://github.com/ankurah/ankurah/tree/main/tools/benchmarks)
+publishes history to the `benchmark-data` branch. See its README for permissions,
+runner isolation and the backfill process. The site only reads public data.
 
 Existing broader benchmark work (additional lineage/bridge workloads, unresolved
 meets, saturation, and expanded end-to-end attribution) remains separate.

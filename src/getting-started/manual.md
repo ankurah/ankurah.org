@@ -1,15 +1,13 @@
-# Run the Repository Examples
+# Server and Browser
 
-Most projects should start from the [template](template.md), then follow
-[A Synchronized Feature, End to End](first-app.md). This page is for contributors
-and readers who want to run the smaller example applications maintained inside
-the [Ankurah repository](https://github.com/ankurah/ankurah). It is not a
-from-scratch project setup guide.
+Run the Rust server and React app from the [Ankurah repository](https://github.com/ankurah/ankurah)
+in separate terminals. For a single-process example, start with
+[Quick Start](quick-start.md).
 
 ## Get the source
 
 ```bash
-git clone https://github.com/ankurah/ankurah
+git clone --branch ankurah-v0.10.0 https://github.com/ankurah/ankurah
 cd ankurah
 ```
 
@@ -81,8 +79,8 @@ cargo watch -x 'run -p ankurah-example-server'
 
 ## Leptos Example App
 
-The maintained Leptos example is the standalone template; the older in-tree
-example is excluded from the Ankurah workspace. Clone
+For 0.10 see [Leptos Bindings](../reactivity/leptos.md). The older in-tree
+example is excluded from the Ankurah workspace. For the 0.9 chat app, clone
 [ankurah/leptos-template](https://github.com/ankurah/leptos-template)
 and follow its README to run it. It uses [Trunk](https://trunkrs.dev/) to build
 and serve, and does not require building the Wasm bindings crate separately.
@@ -99,6 +97,8 @@ In the example setup:
 - The demo server currently uses the **Sled** backend; **Postgres**, **SQLite**, and (in the browser) **IndexedDB** are also supported.
 - The WebSocket connector carries subscriptions, state, and events between the
   browser and server.
+
+Stop the server, frontend and any watcher with Ctrl-C in their respective terminals.
 
 ## Next Steps
 

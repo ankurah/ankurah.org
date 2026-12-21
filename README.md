@@ -29,7 +29,11 @@ and open `/internals/entity-lifecycle.html`.
 - `index.html` - Custom landing page
 - `styles.css` - Landing page styling
 - `images/` - Logo and other assets
-- `src/` - mdBook source files (markdown)
+- `src/` - mdBook chapters and figures
+- `sections.js` and `sections.css` - collapsible sidebar groups from the part titles in `src/SUMMARY.md`
+- `blog/` - announcements and downloadable examples
+- `ecosystem/` - crate catalog and interactive map
+- `performance/` - [benchmark dashboard](PERFORMANCE.md)
 - `book/` - Generated output (not committed)
 - `.github/workflows/` - GitHub Actions for deployment
 
@@ -39,7 +43,7 @@ and open `/internals/entity-lifecycle.html`.
 
 The complete local preview uses:
 
-- [Bun](https://bun.sh/) for the fallback static server
+- [Bun](https://bun.sh/) for the ecosystem map and fallback static server
 - [mdBook](https://rust-lang.github.io/mdBook/) and `mdbook-mermaid`
 - [liaison](https://github.com/dnorman/liaison) for keeping embedded examples in sync
 
@@ -70,8 +74,7 @@ For a one-off complete build without starting the development server, run:
 ```bash
 find "$PWD/src" -type f -name '*.md' -print0 | xargs -0 liaison "$PWD/index.html"
 mdbook build
-cp index.html styles.css book/
-cp -R images book/
+bash scripts/build-assets.sh
 python3 scripts/check-links.py
 ```
 
@@ -86,7 +89,7 @@ The site is automatically deployed to GitHub Pages when changes are pushed to th
 The deployment workflow:
 
 1. Builds the mdBook documentation
-2. Copies the landing page and assets
+2. Bundles the ecosystem map and copies the site assets
 3. Deploys to GitHub Pages
 
 ## Content Organization
@@ -101,7 +104,7 @@ The deployment workflow:
 
 - `src/SUMMARY.md` - Navigation structure
 - `src/what-is-ankurah.md` - Overview and introduction
-- `src/getting-started/` - Template quick start and manual setup
+- `src/getting-started/` - Quick Start, Basic Usage, templates and manual setup
 - `src/architecture.md` - System architecture
 - `src/glossary.md` - Terminology reference
 - `src/design-goals.md` - Design philosophy

@@ -6,9 +6,9 @@ need to agree on the meaning of a record. For example, an editor and a
 review tool can both use `Principal` for the person who wrote a review.
 
 ```rust,ignore
-use ankurah_commons::identity::PrincipalView;
+use ankurah_commons::identity::Principal;
 
-let author = ctx.get::<PrincipalView>(id).await?;
+let author = ctx.get::<Principal>(id).await?;
 println!("{}", author.display_name()?);
 ```
 
@@ -18,7 +18,7 @@ instead of their ID, you can fetch all matching principals. Handles need
 not be unique.
 
 ```rust,ignore
-let people = ctx.fetch::<PrincipalView>("handle = 'ada'").await?;
+let people = ctx.fetch::<Principal>("handle = 'ada'").await?;
 ```
 
 ## What the applications share

@@ -1,5 +1,8 @@
 # Node-Owned Tree Maintenance
 
+> This example uses the [node integration revision](index.md) pinned by
+> the book. The integration is separate from the 0.10.0 node API.
+
 Ordinary fetch and live-query setup open Node-owned digest trees. Applications
 query through a Context. The Node constructs the `TreeManager` and maintains
 tree membership as transactions commit.

@@ -246,3 +246,64 @@ test('duplicate IDs cannot silently replace provenance, while object key orderin
     const invalidDate = copy(original); invalidDate.runs[0].source.committed_at = 'unknown';
     assert.throws(() => model.validateHistory(invalidDate), /source date/);
 });
+
+test('root versions follow exact clean commits across runs and coverage, never dates or component tags', () => {
+    const first = fixture().runs[0];
+    const repeat = copy(first), patched = copy(first), nearby = copy(first);
+    repeat.id = 'repeat';
+    patched.id = 'patched';
+    patched.source.patch_sha256 = 'a'.repeat(64);
+    nearby.id = 'nearby';
+    nearby.source.sha = 'b'.repeat(40);
+    first.markers = [{ kind: 'pr', label: '#550' }, { kind: 'release', label: 'ankurah-core-v9.9.9' }];
+    nearby.markers = [...first.markers];
+    patched.markers = [{ kind: 'release', label: 'ankurah-v1.2.3' }];
+    repeat.markers = [{ kind: 'release', label: 'ankurah-v0.10.0' }];
+    const history = model.validateHistory({
+        schema_version: 1, runs: [first, repeat, patched, nearby],
+        coverage: [{ source: first.source, status: 'measured', markers: [{ kind: 'release', label: 'ankurah@0.10.0' }] }]
+    });
+    const versions = model.releaseVersions(history);
+    assert.deepEqual(model.revision(first, versions), { type: 'release', label: 'v0.10.0' });
+    assert.equal(model.revision(patched, versions).type, 'other');
+    assert.deepEqual(model.revision(nearby, versions), { type: 'other', label: 'PR #550' });
+    repeat.markers = [];
+    assert.equal(model.revision(first, model.releaseVersions(history)).label, 'v0.10.0');
+});
+
+test('pre-release suffixes remain visible and never become final release records', () => {
+    const history = fixture();
+    const run = history.runs[0];
+    run.markers = [{ kind: 'release', label: 'ankurah@0.10.0-rc.2' }];
+    assert.deepEqual(model.revision(run, model.releaseVersions(history)), { type: 'prerelease', label: 'v0.10.0-rc.2' });
+    run.markers = [{ kind: 'release', label: 'ankurah-websocket-server-v0.10.0' }];
+    assert.equal(model.revision(run, model.releaseVersions(history)).type, 'other');
+});
+
+test('processor choices shorten labels without merging incompatible operating systems', () => {
+    const a = fixture().runs[0];
+    a.runner.hardware = 'AMD EPYC 9V74 80-Core Processor; 4 logical CPUs';
+    const b = copy(a);
+    b.runner.os = 'Other kernel';
+    assert.equal(model.processor(a), 'AMD EPYC 9V74');
+    assert.equal(model.processor(a), model.processor(b));
+    assert.notEqual(model.seriesKey(a, a.measurements[0]), model.seriesKey(b, b.measurements[0]));
+});
+
+test('saved release measurements deduplicate against live records and retain exact 0.10.0 evidence', () => {
+    const snapshot = JSON.parse(fs.readFileSync(path.join(__dirname, '../performance/releases.json')));
+    const live = copy(snapshot);
+    live.runs.forEach(run => { run.markers = run.markers.filter(marker => marker.kind !== 'release'); });
+    const merged = model.mergeHistories([snapshot, live]);
+    assert.equal(merged.runs.length, snapshot.runs.length);
+    const versions = model.releaseVersions(merged);
+    const releases = merged.runs.map(run => model.revision(run, versions).label);
+    assert.deepEqual([...new Set(releases)].sort(), ['v0.10.0', 'v0.9.0', 'v0.9.1', 'v0.9.2', 'v0.9.3']);
+    const latest = merged.runs.filter(run => model.revision(run, versions).label === 'v0.10.0');
+    assert.equal(latest.length, 5);
+    for (const run of latest) {
+        assert.equal(run.source.sha, '70431349ee82ce93cd0a4040a6419381a33424ce');
+        assert.equal(run.raw_url, 'https://raw.githubusercontent.com/ankurah/ankurah/benchmark-data/runs/' + run.id + '/raw.json');
+        assert.ok(run.measurements.some(m => m.workload === 'single_writer_commit/durable_lww_overwrite'));
+    }
+});

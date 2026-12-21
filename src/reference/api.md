@@ -1,4 +1,4 @@
-# API Reference (docs.rs)
+# API and Crates
 
 Start with the main crate, then add the storage engine and connector your
 node uses. A server using Sled and WebSockets needs these dependencies.
@@ -22,7 +22,11 @@ them in error messages and Cargo trees rather than importing them directly:
 |-------|------------|
 | [`ankurah-core`](https://docs.rs/ankurah-core) | The engine: entities, transactions, the event DAG, policy, reactor |
 | [`ankql`](https://docs.rs/ankql) | The query language: parser and AST for predicates, `ORDER BY`, `LIMIT` |
-| [`ankurah-signals`](https://docs.rs/ankurah-signals) | The reactive signal primitives used for observability |
+| [`ankurah-core-types`](https://docs.rs/ankurah-core-types) | Shared component, property and reference types |
+| [`ankurah-stream`](https://docs.rs/ankurah-stream) | [Streaming entity graphs](../guides/streams.md) without a node |
+| [`ankurah-evpack`](https://docs.rs/ankurah-evpack) | Portable packs of events, including component definitions |
+| [`ankurah-digest-tree`](https://docs.rs/ankurah-digest-tree) | [Digest trees](../digest-tree/index.md) for comparing ordered data |
+| [`ankurah-signals`](https://docs.rs/ankurah-signals) | [Standalone signals and observers](../signals.md) |
 | [`ankurah-proto`](https://docs.rs/ankurah-proto) | Wire and storage data types: events, clocks, ids, attestations |
 | [`ankurah-derive`](https://docs.rs/ankurah-derive) | The `#[derive(Component)]` macro |
 
@@ -41,10 +45,8 @@ compile what they use:
 | [`ankurah-jwt-auth`](https://docs.rs/ankurah-jwt-auth) | JWT-based policy agent extension |
 
 Ankurah is beta software and its extension crates may publish on a different
-cadence. Check compatible versions in the selected crate's dependency list or
-use one of the maintained templates as a known-good set.
+cadence. Check compatible versions in the selected crate's dependency list before combining releases.
 
-For how these layers fit together, see the
-[overview](../architecture.md); for the storage traits behind the engine
-crates, see the [Storage Engine Layer](../internals/storage-engines.md)
-chapter.
+Explore [the ecosystem map](/ecosystem/) to see what each crate provides
+and which projects use it. For the design of the engine, see
+[Architecture](../architecture.md) and [Storage Engines](../internals/storage-engines.md).

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ankurah - Real-time State Management Framework</title>
-    <meta name="description" content="A distributed state-management framework that enables real-time data synchronization across multiple nodes with built-in observability.">
+    <meta name="description" content="Build apps that share data across devices. Read and write locally in Rust, and let live queries keep your screens up to date.">
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" type="image/png" href="images/logo-128.png">
 </head>
@@ -18,9 +18,11 @@
                     <span class="nav-title">Ankurah</span>
                 </div>
                 <div class="nav-links">
+                    <a href="/blog/">Blog</a>
+                    <a href="/ecosystem/">Ecosystem</a>
                     <a href="/performance/">Performance</a>
                     <a href="what-is-ankurah.html">Documentation</a>
-                    <a href="getting-started.html">Getting Started</a>
+                    <a class="nav-start" href="getting-started/quick-start.html">Quick Start</a>
                     <a href="https://github.com/ankurah/ankurah" target="_blank" rel="noopener noreferrer">GitHub</a>
                     <a href="https://discord.gg/XMUUxsbT5S" target="_blank" rel="noopener noreferrer" class="discord-link">Discord</a>
                 </div>
@@ -37,14 +39,14 @@
                     <h1>Ankurah</h1>
                 </div>
                 <p class="tagline">(The root of all cosmic projections of state)</p>
-                <p class="subtitle">A distributed state-management framework that enables real-time data synchronization across multiple nodes with built-in observability.</p>
+                <p class="subtitle">Build apps that share data across devices. Read and write locally in Rust, and let live queries keep your screens up to date.</p>
                 <div class="cta-buttons">
-                    <a href="getting-started.html" class="btn btn-primary">Get Started</a>
+                    <a href="getting-started/quick-start.html" class="btn btn-primary">Get Started</a>
                     <a href="what-is-ankurah.html" class="btn btn-secondary">Learn More</a>
                 </div>
                 <div class="status-notice">
                     <span class="badge">Beta</span>
-                    <span>It works! But exercise caution in production</span>
+                    <a href="/blog/ankurah-0-10/">What’s new in Ankurah 0.10 →</a>
                 </div>
             </div>
             <a class="scroll-indicator" href="#features" aria-label="Explore key features">
@@ -59,21 +61,19 @@
             <h2>Key Features</h2>
             <div class="feature-grid">
                 <div class="feature-card">
-                    <h3><span class="feature-icon-inline" aria-hidden="true">1️⃣</span>Schema-First Design</h3>
-                    <pre class="feature-code"><code transclude="example/model/src/lib.rs#model">#[derive(Model, Debug, Serialize, Deserialize)]
+                    <h3><span class="feature-icon-inline" aria-hidden="true">1️⃣</span>Components</h3>
+                    <pre class="feature-code"><code transclude="example/entity-access/src/main.rs#album">#[derive(Component, Debug)]
 pub struct Album {
-    #[active_type(YrsString)]
-    pub name: String,
-    pub artist: String,
-    pub year: i32,
+    name: String,
+    artist: String,
+    year: i32,
 }</code></pre>
-                    <p class="feature-note">(YrsString is default backend for String, LWW otherwise)</p>
+                    <p class="feature-note">Choose how concurrent edits merge on each field.</p>
                 </div>
                 <div class="feature-card">
                     <h3><span class="feature-icon-inline" aria-hidden="true">🔍</span>Live Queries</h3>
                     <div class="code-label">Rust</div>
-                    <pre class="feature-code"><code transclude="example/server/src/main.rs#livequery-rust">// Using selection! macro with ctx.query()
-let q: LiveQuery&lt;AlbumView&gt; = ctx.query(selection!(&quot;year &gt; 1985&quot;))?;</code></pre>
+                    <pre class="feature-code"><code transclude="example/entity-access/src/ankql.rs#livequery-rust">let albums = ctx.query::&lt;Album&gt;(&quot;year &gt; 1985&quot;)?;</code></pre>
                     <div class="code-label">TypeScript</div>
                     <pre class="feature-code"><code class="language-typescript" transclude="example/react-app/src/App.tsx#react-livequery">let albumsQuery: AlbumLiveQuery | undefined;
 
@@ -81,7 +81,7 @@ function queryAlbums(): AlbumLiveQuery {
   albumsQuery ??= Album.query(ctx(), &quot;year &gt; 1985&quot;);
   return albumsQuery;
 }</code></pre>
-                    <p class="feature-note">The Model macro generates Rust views and browser-facing query types.</p>
+                    <p class="feature-note">A live query keeps the matching entities up to date as their fields change.</p>
                   </div>
                 <div class="feature-card">
                     <h3><span class="feature-icon-inline" aria-hidden="true">⚛️</span>React Support</h3>
@@ -161,39 +161,26 @@ const AlbumList = signalObserver(({ albums }: Props) =&gt; {
             <h2>Quick Example</h2>
             
             <div class="code-label">Server</div>
-            <pre><code transclude="example/server/src/main.rs#server-example">let storage = SledStorageEngine::with_path(storage_dir)?;
+            <pre><code transclude="example/startup/src/lib.rs#server-startup">let storage = SledStorageEngine::with_path(storage_dir)?;
 let node = Node::new_durable(Arc::new(storage), PermissiveAgent::new());
-node.system.wait_loaded().await;
-if node.system.root().is_none() {
-    node.system.create().await?;
-}
+node.wait_ready().await?;
 
 let mut server = WebsocketServer::new(node);
-println!(&quot;Running server...&quot;);
 server.run(&quot;127.0.0.1:9797&quot;).await?;</code></pre>
 
             <div class="code-label">Rust Client</div>
-            <pre><code transclude="example/server/src/main.rs#rust-client-example">let storage = SledStorageEngine::new_test()?;
+            <pre><code transclude="example/startup/src/lib.rs#native-client-startup">let storage = SledStorageEngine::with_path(storage_dir)?;
 let node = Node::new(Arc::new(storage), PermissiveAgent::new());
-let _client = WebsocketClient::new(node.clone(), &quot;ws://localhost:9797&quot;).await?;
-node.system.wait_system_ready().await;
-
-// Create album
-let ctx = node.context(ankurah::policy::DEFAULT_CONTEXT)?;
-let trx = ctx.begin();
-trx.create(&amp;Album { name: &quot;Parade&quot;.into(), artist: &quot;Prince&quot;.into(), year: 1986 }).await?;
-trx.commit().await?;</code></pre>
+let client = WebsocketClient::new(node.clone(), server_url).await?;
+node.wait_ready().await?;
+let context = node.context(DEFAULT_CONTEXT)?;</code></pre>
 
             <div class="code-label">Wasm Client</div>
-            <pre><code transclude="example/wasm-bindings/src/lib.rs#client-example">let storage = IndexedDBStorageEngine::open(&quot;myapp&quot;).await?;
+            <pre><code transclude="example/startup/src/lib.rs#browser-startup">let storage = IndexedDBStorageEngine::open(&quot;myapp&quot;).await?;
 let node = Node::new(Arc::new(storage), PermissiveAgent::new());
 let client = WebsocketClient::new(node.clone(), server_url)?;
-node.system.wait_system_ready().await;
-
-let context = node.context(DEFAULT_CONTEXT)?;
-
-CONTEXT.with(|slot| slot.replace(Some(context)));
-CLIENT.with(|slot| slot.replace(Some(client)));</code></pre>
+node.wait_ready().await?;
+let context = node.context(DEFAULT_CONTEXT)?;</code></pre>
 
             <div class="code-label">React Component</div>
             <pre><code class="language-typescript" transclude="example/react-app/src/App.tsx#react-component">interface Props {
@@ -218,11 +205,11 @@ const AlbumList = signalObserver(({ albums }: Props) =&gt; {
     <section class="getting-started-preview">
         <div class="container">
             <h2>Ready to Start?</h2>
-            <p>Get up and running quickly with our React + Sled template</p>
+            <p>Start with a live query in a local Rust program.</p>
             <div class="code-snippet">
-                <code>cargo generate https://github.com/ankurah/react-template</code>
+                <code>cargo new records</code>
             </div>
-            <a href="getting-started.html" class="btn btn-primary">View Full Guide →</a>
+            <a href="getting-started/quick-start.html" class="btn btn-primary">View Full Guide →</a>
         </div>
     </section>
     </main>
@@ -237,7 +224,9 @@ const AlbumList = signalObserver(({ albums }: Props) =&gt; {
                 <div class="footer-section">
                     <h4>Documentation</h4>
                     <a href="what-is-ankurah.html">What is Ankurah?</a>
-                    <a href="getting-started.html">Getting Started</a>
+                    <a href="getting-started/quick-start.html">Quick Start</a>
+                    <a href="/blog/">Blog</a>
+                    <a href="/ecosystem/">Ecosystem</a>
                     <a href="architecture.html">Architecture</a>
                     <a href="glossary.html">Glossary</a>
                 </div>

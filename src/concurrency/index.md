@@ -3,7 +3,7 @@
 Ankurah's event-DAG engine can merge changes that different nodes produce
 without a central lock. Once both causally complete histories are delivered,
 every node that successfully integrates them computes the same result. The
-0.9 connectors do not yet provide an offline-write outbox or automatic replay
+connectors do not yet provide an offline-write outbox or automatic replay
 on reconnect, so delivery of changes committed while disconnected remains a
 separate application or connector concern. Reliable replay is coming soon;
 track [ankurah/ankurah#195](https://github.com/ankurah/ankurah/issues/195) and
@@ -92,8 +92,8 @@ children.
 Each entity property belongs to a **property backend**, and each backend
 decides what concurrency means for its data:
 
-- The **LWW** backend picks a single winner per property, preferring causally
-  newer writes and breaking true ties deterministically.
+- The **LWW** backend chooses one winner per property. It compares event
+  generations first and breaks ties by event ID.
 - The **Yrs** backend wraps a text CRDT, so concurrent updates apply
   deterministically; concurrent inserts survive, although their visible
   interleaving may not match either author's intent.

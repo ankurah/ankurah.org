@@ -1,6 +1,7 @@
 # AnkQL Syntax
 
-AnkQL is Ankurah's query language for filtering entities. It uses familiar SQL-like syntax that works consistently across all storage backends.
+AnkQL filters entities using SQL-like expressions. The examples use the
+`Album` and `Review` components from [Querying Data](index.md).
 
 ## Basic Comparisons
 
@@ -15,27 +16,27 @@ field <= value      # Less than or equal
 
 ### Examples
 
-<pre><code transclude="example/server/src/main.rs#syntax-string-eq">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;name = &#39;Dark Side of the Moon&#39;&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-string-eq">let albums = ctx.fetch::&lt;Album&gt;(&quot;name = &#39;Parade&#39;&quot;).await?;</code></pre>
 
-<pre><code transclude="example/server/src/main.rs#syntax-numeric">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;year &gt; 1985&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-numeric">let albums = ctx.fetch::&lt;Album&gt;(&quot;year &gt; 1985&quot;).await?;</code></pre>
 
-<pre><code transclude="example/server/src/main.rs#syntax-not-eq">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;artist != &#39;Unknown&#39;&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-not-eq">let albums = ctx.fetch::&lt;Album&gt;(&quot;artist != &#39;Unknown&#39;&quot;).await?;</code></pre>
 
 ## Properties and membership
 
-In a query for `(AlbumView, ReviewView)`, you can use `year` from `Album`
+In a query for `(Album, Review)`, you can use `year` from `Album`
 and `status` from `Review` together. When a name refers to two different
 property IDs, qualify it with the component name or label, as in
 `review::status`. A shared property with the same ID needs no qualifier.
 
-<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#qualified">let typed = ctx.fetch::&lt;AlbumView&gt;(&quot;review::status = &#39;draft&#39;&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#qualified">let typed = ctx.fetch::&lt;Album&gt;(&quot;review::status = &#39;draft&#39;&quot;).await?;</code></pre>
 
 This returns only an `AlbumView` for each match. The qualifier identifies
 the property. To require membership in `Review`, request
-[a tuple of views](index.md#fetch-several-components) or use
+[a tuple of components](index.md#fetch-several-components) or use
 `MEMBEROF('review')`.
 
-| Selection for `AlbumView` | Which albums match? |
+| Selection for `Album` | Which albums match? |
 | --- | --- |
 | `MEMBEROF('review')` | Every album with the Review component |
 | `review::status IS NULL` | Albums without a status value, including albums without Review |
@@ -45,13 +46,13 @@ the property. To require membership in `Review`, request
 value. A comparison against a missing value doesn't match, even under
 `NOT`.
 
-A query for `EntityView` alone supplies no component for a bare name.
+A query for `Entity` alone supplies no component for a bare name.
 `MEMBEROF('album') AND year = 1984` supplies that context. If you know the
 property ID, you can pass it to `selection!` directly. This works even when
 the local catalog has no name for it.
 
 <pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#property">let rows = ctx
-    .fetch::&lt;EntityView&gt;(selection!(&quot;{} = 1984&quot;, year_id))
+    .fetch::&lt;Entity&gt;(selection!(&quot;{} = 1984&quot;, year_id))
     .await?;</code></pre>
 
 ## Logical Operators
@@ -71,11 +72,13 @@ Use parentheses for complex logic:
 
 ### Examples
 
-<pre><code transclude="example/server/src/main.rs#syntax-and">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;year &gt; 1980 AND year &lt; 1990&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-and">let albums = ctx.fetch::&lt;Album&gt;(&quot;year &gt; 1980 AND year &lt; 1990&quot;).await?;</code></pre>
 
-<pre><code transclude="example/server/src/main.rs#syntax-or">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;artist = &#39;Prince&#39; OR artist = &#39;Madonna&#39;&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-or">let albums = ctx.fetch::&lt;Album&gt;(&quot;artist = &#39;Prince&#39; OR artist = &#39;Madonna&#39;&quot;).await?;</code></pre>
 
-<pre><code transclude="example/server/src/main.rs#syntax-combined">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;(artist = &#39;Prince&#39; OR artist = &#39;Madonna&#39;) AND year &gt; 1985&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-combined">let albums = ctx
+    .fetch::&lt;Album&gt;(&quot;(artist = &#39;Prince&#39; OR artist = &#39;Madonna&#39;) AND year &gt; 1985&quot;)
+    .await?;</code></pre>
 
 ## The IN Operator
 
@@ -87,7 +90,7 @@ field IN (value1, value2, value3)
 
 ### Example
 
-<pre><code transclude="example/server/src/main.rs#syntax-in">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;year IN (1984, 1985, 1986)&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-in">let albums = ctx.fetch::&lt;Album&gt;(&quot;year IN (1984, 1985, 1986)&quot;).await?;</code></pre>
 
 ## Ordering Results
 
@@ -100,21 +103,21 @@ Use `ORDER BY` to sort results:
 
 ### Examples
 
-<pre><code transclude="example/server/src/main.rs#syntax-order-desc">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;year &gt; 1980 ORDER BY year DESC&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-order-desc">let albums = ctx.fetch::&lt;Album&gt;(&quot;year &gt; 1980 ORDER BY year DESC&quot;).await?;</code></pre>
 
-<pre><code transclude="example/server/src/main.rs#syntax-order-asc">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;true ORDER BY name ASC&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-order-asc">let albums = ctx.fetch::&lt;Album&gt;(&quot;true ORDER BY name ASC&quot;).await?;</code></pre>
 
 ## Selecting All Entities
 
-Use `true` to match all entities:
+Use `true` to match every entity with the requested component.
 
-<pre><code transclude="example/server/src/main.rs#syntax-all">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;true ORDER BY name ASC&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-all">let albums = ctx.fetch::&lt;Album&gt;(&quot;true&quot;).await?;</code></pre>
 
 ## String Values
 
 String literals use single quotes:
 
-<pre><code transclude="example/server/src/main.rs#syntax-string-literal">let albums: Vec&lt;AlbumView&gt; = ctx.fetch(&quot;name = &#39;Purple Rain&#39;&quot;).await?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-string-literal">let albums = ctx.fetch::&lt;Album&gt;(&quot;name = &#39;Purple Rain&#39;&quot;).await?;</code></pre>
 
 For a value containing a single quote, use typed substitution. AnkQL does not
 implement SQL's doubled-quote escape inside string literals:
@@ -124,7 +127,9 @@ let albums: Vec&lt;AlbumView&gt; = fetch!(ctx, &quot;name = {}&quot;, name).awai
 
 ## Variable Interpolation
 
-Use the `fetch!` and `selection!` macros for dynamic queries. They support multiple syntaxes:
+Use `selection!` to pass typed values to `ctx.fetch::<Album>` or
+`ctx.query::<Album>`. The `fetch!` shorthand takes its view type from
+the result annotation, such as `Vec<AlbumView>`.
 
 ### Unquoted Form
 
@@ -132,7 +137,7 @@ The unquoted form is the most concise. Variables expand to equality by default:
 
 ```rust,ignore
 let artist = "Prince";
-fetch!(ctx, {artist}).await?;  // Equivalent to: artist = 'Prince'
+let albums: Vec<AlbumView> = fetch!(ctx, {artist}).await?;
 ```
 
 Add comparison operators as prefixes:
@@ -199,8 +204,8 @@ let albums: Vec&lt;AlbumView&gt; = fetch!(ctx, &quot;artist = &#39;Prince&#39; A
 
 Use `selection!` to build the same parameterized expression for `query`.
 
-<pre><code transclude="example/server/src/main.rs#query-quoted-literal">// Quoted form for string literals
-let live: LiveQuery&lt;AlbumView&gt; = ctx.query(selection!(&quot;artist = &#39;Prince&#39; AND year &gt; 1985&quot;))?;</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#query-quoted-literal">let artist = &quot;Prince&quot;;
+let live = ctx.query::&lt;Album&gt;(selection!(&quot;artist = {} AND year &gt; 1985&quot;, artist))?;</code></pre>
 
 ## Common Patterns
 
@@ -211,15 +216,17 @@ let album_name = &quot;Purple Rain&quot;;
 let matching_albums: Vec&lt;AlbumView&gt; = fetch!(ctx, &quot;name = {}&quot;, album_name).await?;
 let exists = matching_albums.len() &gt; 0;</code></pre>
 
-### Get first match
+### Get the first match
 
-<pre><code transclude="example/server/src/main.rs#syntax-first">let album = ctx.fetch::&lt;AlbumView&gt;(&quot;name = &#39;Purple Rain&#39;&quot;).await?.into_iter().next();</code></pre>
+`fetch_one` returns `Some(view)` for the first match or `None` for an empty result.
+
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-first">let album = ctx.fetch_one::&lt;Album&gt;(&quot;name = &#39;Purple Rain&#39;&quot;).await?;</code></pre>
 
 ### Count matches
 
-<pre><code transclude="example/server/src/main.rs#syntax-count">let count = ctx.fetch::&lt;AlbumView&gt;(&quot;year &gt; 1985&quot;).await?.len();</code></pre>
+<pre><code class="language-rust ignore" transclude="example/entity-access/src/ankql.rs#syntax-count">let count = ctx.fetch::&lt;Album&gt;(&quot;year &gt; 1985&quot;).await?.len();</code></pre>
 
 ## Next Steps
 
-- [Querying Data](index.md) - Choose the views each result should contain
+- [Querying Data](index.md) explains how a projection determines the views you get back.
 - [React Bindings](../reactivity/react.md) - Using queries in React components

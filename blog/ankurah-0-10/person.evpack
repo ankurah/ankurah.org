@@ -1,0 +1,23 @@
+[abXL3YQe9Hf37WMMMWLvlSkMJMk0hVlsQtQUF5xlVtw]
+nonce: PUZgfWb6L9iH_cMXzREEYafKdUbm7oksSkqhsqLf4CQ, timestamp: 2026-12-20T22:33:57.115Z
+lww: { label: "org.example.person", name: "Person" }, member: system:model
+
+[EhriXVARpuGZeR9x-pXRWD-mUOlVWutTZ1YrWTl2zGQ]
+nonce: fjzzLszMELDZXi_imobjdQtyvxeV8AONLD3a_PvfueI, timestamp: 2026-12-20T22:33:57.115Z
+lww: {
+    name: "name"
+    backend: "lww"
+    value_type: "string"
+    minted_for: $org.example.person
+    target_model: none
+}
+member: system:property
+
+[NE9cUYGcsCifNFsKbceVX2HMsFsHmwYLGFn7PNikIZg]
+nonce: CkIxVJvZ02dFk1frp9F_qVmhxINA2L5KnciL8CIHSNM, timestamp: 2026-12-20T22:33:57.115Z
+lww: {
+    model: $org.example.person
+    property: $name
+    optional: false
+}
+member: system:model-property

@@ -1,0 +1,23 @@
+[8khzkJV5yaNcA_gSbsGs_-kIErQXxnyZ9eC-YCPlrss]
+nonce: nJ_ZUKu3ZesGXfTPibITpicGCIXojUegPZvvi_iV4ug, timestamp: 2026-12-20T22:33:57.127Z
+lww: { label: "org.example.assignment", name: "Assignment" }, member: system:model
+
+[KDn1s3KtVboolDjqOcDGZN2QxXYDMWLkU5ZCfnpkwpk]
+nonce: JhIDszd1lDUpA41wABehjRGKUIxezUnHz9zfUwDdcSI, timestamp: 2026-12-20T22:33:57.128Z
+lww: {
+    name: "assignee"
+    backend: "lww"
+    value_type: "entityid"
+    minted_for: $org.example.assignment
+    target_model: none
+}
+member: system:property
+
+[Y64_E8liLaMYnbXyjaZvEK_nIX4OWt7e3soF8XSi4zo]
+nonce: sWpdXdrZVyqrGhkHVzSdkRwwX82EfnlIgD0rOUscqaM, timestamp: 2026-12-20T22:33:57.128Z
+lww: {
+    model: $org.example.assignment
+    property: $assignee
+    optional: false
+}
+member: system:model-property

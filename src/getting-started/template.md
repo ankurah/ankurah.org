@@ -1,4 +1,9 @@
-# Quick Start (Template)
+# App Templates
+
+Use a template to explore a full chat app with a server and client. The
+linked templates currently target Ankurah 0.9. To start a 0.10 project,
+follow [Quick Start](quick-start.md). For the current client setup, see
+[React](../reactivity/react.md) or [Leptos](../reactivity/leptos.md).
 
 ## Prerequisites
 
@@ -103,11 +108,7 @@ simulator or device rather than another invocation of the documented script.
 
 > **Need help?** Join the [Ankurah Discord](https://discord.gg/XMUUxsbT5S)!
 
-## Next Steps
+## Next steps
 
-- [A Synchronized Feature, End to End](first-app.md) -- follow one model from Rust
-  definition through replication and a reactive UI
-- [Defining Components](../models.md) -- describe your data
-- [Querying Data](../queries/index.md) -- fetch and live-query it
-- [Run the Repository Examples](manual.md) -- inspect the minimal examples in
-  the Ankurah source tree
+[Check synchronization](../guides/testing.md) with two stores, or see how
+the [browser connects](../guides/connecting.md#connect-a-browser).

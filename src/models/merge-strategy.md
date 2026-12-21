@@ -1,18 +1,15 @@
 # Choosing a Merge Strategy (LWW vs Yrs)
 
-Every replicated field in a model has a **merge strategy**: the rule that
-decides what happens when two nodes change that field concurrently. Picking
-one is a modeling decision you make per field, at definition time, and it is
-worth a moment of thought -- "one writer wins" and "CRDT updates combine" are
-very different user experiences. Fields marked `#[model(ephemeral)]` are not
-replicated and do not use a property backend.
+A **merge strategy** determines what happens when two nodes edit the
+same field concurrently. A review can accept contributions from both
+editors, but its publication status needs one winner. Choose a strategy
+for each field when you define the component. Fields marked
+`#[component(ephemeral)]` stay local and have no replicated backend.
 
-Under the hood each strategy is a **property backend**: the component that
-owns a property's operation format and implements its merge policy. This
-page covers the two shipped backends and how to choose between them; the
-[engine-facing contract](../internals/property-backends.md) and the
-[full resolution algorithm](../internals/lww-merge.md) live in the
-contributor Internals section.
+Each strategy is implemented by a **property backend**. It defines how
+to encode an edit and how to merge incoming edits to the same property.
+See the [backend contract](../internals/property-backends.md) for the
+engine's side of that interface.
 
 ## The active backends
 
@@ -21,14 +18,13 @@ contributor Internals section.
 | **Yrs** | `"yrs"` | Collaborative text (`String`) backed by a CRDT document | Concurrent CRDT updates apply deterministically; inserts can interleave |
 | **LWW** | `"lww"` | Scalar register per property | One winner per property; causally newest wins, deterministic tiebreak |
 
-Model fields choose their backend at definition time. String fields default
+Component fields choose their backend at definition time. String fields default
 to Yrs text; a field can opt into LWW explicitly:
 
 ```rust,ignore
-use ankurah::Model;
-use serde::{Deserialize, Serialize};
+use ankurah::Component;
 
-#[derive(Model, Debug, Serialize, Deserialize)]
+#[derive(Component, Debug)]
 pub struct Record {
     #[active_type(LWW)]
     pub title: String,     // one winner under concurrency
@@ -38,23 +34,17 @@ pub struct Record {
 
 ## How operations travel
 
-When a transaction commits, each backend is asked for the operations
-performed since the last drain (`to_operations`). Whatever it returns is an
-opaque byte diff from everyone else's perspective. The event stores these
-per backend name:
+When a transaction commits, each backend emits its pending operations.
+The event body carries them alongside any component membership changes.
+For example, editing the title and the notes in one transaction can produce
+an update containing both LWW and Yrs operations.
 
 ```text
-Event {
-    collection, entity_id, parent,
-    operations: {
-        "lww": [ ...opaque diffs... ],
-        "yrs": [ ...opaque diffs... ],
-    },
-}
+Update
+  operations
+    Backend "lww"  → title replacement
+    Backend "yrs"  → text edits to notes
 ```
-
-`collection` travels with the event but is deliberately excluded from the
-`EventId`; the hash covers `entity_id`, `operations`, and `parent`.
 
 On the receiving side, the backend name routes each diff back to the right
 backend. Backends also serialize a **state buffer** (their full current
@@ -69,13 +59,11 @@ to be able to:
 - **Report itself**: `property_backend_name()`, `properties()`,
   `property_values()`.
 - **Round-trip state**: `to_state_buffer` / `from_state_buffer`.
-- **Emit changes**: `to_operations`, draining writes made through the model
+- **Emit changes**: `to_operations`, draining writes made through the component
   API since the last drain.
-- **Apply changes**: `apply_operations` (no provenance) and
-  `apply_operations_with_event` (with the writing event's id). CRDTs ignore
-  the event id; LWW records it as provenance per property.
-- **Resolve concurrency**: `apply_layer`, the only method with no default.
-  It receives an `EventLayer` and must implement the backend's merge policy.
+- **Apply changes and resolve concurrency** with `apply_layer`. It
+  receives an `EventLayer` and implements the backend's merge policy.
+  LWW records which event wrote each property.
 
 The iterator emits topological sweep generations, earliest first. Same-layer
 events in the divergent region are concurrent, but the sweep can also emit
@@ -117,43 +105,30 @@ fit the product, not as a promise of universally lossless editing.
 
 ## LWW: one winner per property, chosen causally
 
-The LWW backend keeps, per property, the current value **plus the id of the
-event that wrote it**. That provenance is what makes principled resolution
-possible later.
+Suppose Alice and Bob both edit a title while offline. Their nodes can
+receive the edits in either order. To pick the same title, each node
+compares the two writes using the same pair of values.
 
-`apply_layer` runs a per-property tournament:
+1. **Event generation.** The higher generation wins. A write based on a
+   previous edit has a higher generation than that edit.
+2. **Event ID.** When the generations match, the higher event ID wins.
+   The ID is derived from the event's contents, so both nodes can break
+   the tie without comparing clocks.
 
-1. **Seed with the stored value.** The current value and its writing event
-   enter as the incumbent candidate. If the stored provenance id is absent
-   from the accumulated DAG, the implementation marks the incumbent
-   `older_than_meet`; a candidate for that property in the current layer
-   replaces it, after which normal causal/tiebreak comparisons apply.
-   This is a conservative engine fallback, not proof that every event in the
-   layer causally descends the incumbent.
-2. **Consider every event in the layer** (both `already_applied` for context
-   and `to_apply`), extracting each property write as a candidate.
-3. **Pairwise resolution** between the current winner and each candidate:
-   - if one causally descends the other, the newer one wins;
-   - if they are truly concurrent, the higher event id wins. The id is a
-     content hash, so this tiebreak is arbitrary but stable: every node picks
-     the same winner with no coordination.
-4. **Mutate only for `to_apply` winners.** If the tournament is won by
-   something already reflected in state, there is nothing to write. Wins
-   that do mutate also fire that property's change signals.
-
-Worth internalizing: resolution is **per property**. One event may win
-`title` while a concurrent event wins `artist`. LWW merges at property
-granularity, not event granularity.
+The comparison happens separately for each property. If Alice also changed
+the artist and Bob only changed the title, Alice's artist survives either
+way.
 
 ### The provenance invariant
 
-The stored per-property event id is not decorative. The system maintains the
-invariant that a stored entry is already the LWW winner among all events in
-the head's ancestry that touch that property, because heads only advance
-after an event's operations are applied. Resolution therefore never needs to
-re-litigate history behind the stored entry; the incumbent faithfully
-represents everything below it. This invariant is pinned by tests, including
-an artificial construction demonstrating what would break without it.
+Each stored register keeps the winning value and its writer's generation
+and event ID. That pair represents the best write to the property in the
+history already applied. A node can compare a new write directly with
+that pair, even after it loads the register from a snapshot.
+
+If both generations reach the maximum representable value, a descendant
+can tie its ancestor. The [0.10 implementation](https://github.com/ankurah/ankurah/blob/ankurah-v0.10.0/core/src/property/backend/lww.rs)
+uses causal comparison in that case.
 
 ## Extending the built-in backend set
 
@@ -166,8 +141,8 @@ need to expose those seams first.
 Within the core repository, a new backend is viable if it can honestly
 implement the contract:
 
-1. Operations must round-trip: whatever `to_operations` emits,
-   `apply_operations` must reproduce on another node.
+1. Operations must round-trip: the receiving node must be able to apply
+   the operations emitted by `to_operations` through `apply_layer`.
 2. State buffers must round-trip losslessly, including whatever provenance
    the backend needs for future resolution.
 3. `apply_layer` must be deterministic given the same layer and prior state,
@@ -179,4 +154,4 @@ implement the contract:
 
 Register the backend name in `backend_from_string` and extend the derive
 registry/configuration. The surrounding event pipeline is designed to remain
-unchanged, but external backend registration is unfinished in 0.9.
+unchanged, but 0.10 still requires changes to Core to install a storage backend.

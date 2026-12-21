@@ -45,7 +45,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Validate 0.10 preview examples and figures
+      - name: Validate 0.10 examples and figures
         run: ./scripts/check-preview.sh
 
       - name: Install liaison
@@ -66,6 +66,9 @@ jobs:
       - name: Install mdbook-mermaid
         run: cargo install mdbook-mermaid --version 0.17.0 --locked
 
+      - name: Check ecosystem catalog
+        run: bun test ecosystem/catalog.test.ts ecosystem/scene.test.ts
+
       - name: Check benchmark chart and evidence
         run: node --test tests/performance.test.cjs
 
@@ -75,12 +78,8 @@ jobs:
       - name: Build book
         run: mdbook build
 
-      - name: Copy landing page and assets
-        run: |
-          cp index.html book/
-          cp styles.css book/
-          cp -r images book/
-          cp -r performance book/
+      - name: Build site assets
+        run: bash scripts/build-assets.sh
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

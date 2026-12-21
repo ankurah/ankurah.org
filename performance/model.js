@@ -45,7 +45,7 @@
         required(history.coverage === undefined || Array.isArray(history.coverage), 'Invalid coverage');
         for (const entry of history.coverage || []) {
             required(entry.source && (entry.source.sha === null ? text(entry.source.label) : /^[a-f0-9]{40}$/.test(entry.source.sha)) && ['pending', 'requested', 'measured', 'unsupported', 'failed'].includes(entry.status), 'Invalid coverage entry');
-            required(Array.isArray(entry.markers), 'Missing coverage markers');
+            required(Array.isArray(entry.markers) && entry.markers.every(m => m && text(m.label)), 'Missing coverage markers');
         }
         required(history.benchmarks === undefined || Array.isArray(history.benchmarks), 'Invalid benchmark catalog');
         for (const target of history.benchmarks || []) {
@@ -131,6 +131,43 @@
         }).filter(family => family.variants.length);
     }
 
+    // Only the root crate's tag or publication identifies an Ankurah version.
+    // Component releases, nearby PRs and modified source trees are independent.
+    function releaseVersions(history) {
+        const versions = new Map();
+        for (const entry of [...history.runs, ...(history.coverage || [])]) {
+            if (!entry.source.sha || entry.source.patch_sha256) continue;
+            for (const marker of entry.markers) {
+                if (marker.kind !== 'release') continue;
+                const match = /^ankurah(?:-v|@)(\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?)$/.exec(marker.label);
+                if (!match) continue;
+                const version = match[1];
+                const known = versions.get(entry.source.sha) || new Set();
+                known.add(version);
+                versions.set(entry.source.sha, known);
+            }
+        }
+        return versions;
+    }
+
+    function revision(run, versions) {
+        if (run.source.patch_sha256) return { type: 'other', label: 'Patch ' + run.source.patch_sha256.slice(0, 7) };
+        const tags = [...(versions.get(run.source.sha) || [])];
+        const stable = tags.filter(version => !version.split('+')[0].includes('-'));
+        if (stable.length) return { type: 'release', label: stable.map(v => 'v' + v).join(', ') };
+        if (tags.length) return { type: 'prerelease', label: tags.map(v => 'v' + v).join(', ') };
+        const pull = run.markers.find(marker => marker.kind === 'pr');
+        return { type: 'other', label: pull ? 'PR ' + pull.label : run.source.sha.slice(0, 8) };
+    }
+
+    // A convenient filter only. Lines always use the complete seriesKey.
+    function processor(run) {
+        return (run.runner.hardware || run.runner.label)
+            .replace(/\(R\)/gi, '').replace(/; \d+ logical CPUs$/, '')
+            .replace(/ \d+-Core Processor$| CPU @ .*|, \d+ GiB$/, '')
+            .replace(/^INTEL XEON PLATINUM /, 'Intel Xeon Platinum ');
+    }
+
     function sourceDate(run) { return run.source.patch_sha256 ? run.recorded_at : run.source.committed_at; }
     function sourceKey(run) { return run.source.sha + ':' + (run.source.patch_sha256 || ''); }
     function environmentKey(run) {
@@ -183,7 +220,7 @@
         } catch (_) { /* Invalid links are displayed as text. */ }
         return null;
     }
-    const api = { validateHistory, mergeHistories, benchmarkRows, workloadName, suggestedFamilies, sourceDate, sourceKey, environmentKey, environmentLabel, seriesKey, points, groupSeries, orderPoints, displayUnit, safeURL };
+    const api = { validateHistory, mergeHistories, benchmarkRows, workloadName, suggestedFamilies, releaseVersions, revision, processor, sourceDate, sourceKey, environmentKey, environmentLabel, seriesKey, points, groupSeries, orderPoints, displayUnit, safeURL };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PerformanceModel = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

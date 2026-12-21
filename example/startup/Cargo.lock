@@ -29,7 +29,8 @@ dependencies = [
 [[package]]
 name = "ankql"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82b29e32dc4bfa5bb73dbb08f5bfda59f20db53ee96c89bd50accb398e96a305"
 dependencies = [
  "ankurah-core-types",
  "pest",
@@ -43,13 +44,16 @@ dependencies = [
 [[package]]
 name = "ankurah"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c595a80311615b4e4eda75d6972ee5b615f4cf74c176f7434688b5fdca9dfce"
 dependencies = [
  "ankql",
  "ankurah-core",
+ "ankurah-core-types",
  "ankurah-derive",
  "ankurah-proto",
  "ankurah-signals",
+ "ankurah-stream",
  "js-sys",
  "send_wrapper",
  "serde",
@@ -62,7 +66,8 @@ dependencies = [
 [[package]]
 name = "ankurah-core"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "79897e7b1b224b762ae8d01f0659aae72e46a703f16929c4e6edf4c853d9f86f"
 dependencies = [
  "ankql",
  "ankurah-core-types",
@@ -70,13 +75,13 @@ dependencies = [
  "ankurah-digest-tree",
  "ankurah-proto",
  "ankurah-signals",
+ "ankurah-stream",
  "anyhow",
  "append-only-vec",
  "async-trait",
  "base64",
  "bincode",
  "chrono",
- "ed25519-dalek",
  "futures",
  "futures-signals",
  "futures-timer",
@@ -98,16 +103,17 @@ dependencies = [
  "ulid",
  "wasm-bindgen",
  "wasm-bindgen-futures",
- "web-time",
  "yrs",
 ]
 
 [[package]]
 name = "ankurah-core-types"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6178c753cb79a24b271c14335b19a683c8c5c8e55625c7e275512dd1e6faa4c"
 dependencies = [
  "anyhow",
+ "append-only-vec",
  "base64",
  "getrandom 0.3.4",
  "js-sys",
@@ -123,10 +129,14 @@ dependencies = [
 [[package]]
 name = "ankurah-derive"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d32592a080de53d6d97e81b089033e427685e34d3618063a89465c9a16212b23"
 dependencies = [
  "ankql",
  "ankurah-core-types",
+ "ankurah-evpack",
+ "ankurah-proto",
+ "bincode",
  "proc-macro2",
  "quote",
  "regex",
@@ -140,7 +150,8 @@ dependencies = [
 [[package]]
 name = "ankurah-digest-tree"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0359ac0f3f0ea4e7ac89f9dc042a0fa25eecf84447ce4f395eb6cecd76075da4"
 dependencies = [
  "ankurah-core-types",
  "blake3",
@@ -153,24 +164,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "ankurah-evpack"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "69a373f6808a9428945d9629bca874596f1d9919076aa29e035d1106343c3a4b"
+dependencies = [
+ "ankurah-core-types",
+ "base64",
+]
+
+[[package]]
 name = "ankurah-proto"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2b23bc2f96643c0d4853b1ae83c71046df108b8549a0c35d7c66ed558fed8441"
 dependencies = [
  "ankql",
  "ankurah-core-types",
- "ankurah-digest-tree",
  "anyhow",
  "base64",
  "bincode",
  "bytes",
  "chrono",
- "ed25519-dalek",
  "getrandom 0.3.4",
  "js-sys",
  "rand 0.9.5",
  "serde",
  "serde-wasm-bindgen",
+ "serde_json",
  "sha2",
  "strum 0.27.2",
  "thiserror 1.0.69",
@@ -182,7 +203,8 @@ dependencies = [
 [[package]]
 name = "ankurah-signals"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e9e43300bbd1987fb6e6561b155d89d90024bd3f5ba4dc44902506120b9c2c49"
 dependencies = [
  "js-sys",
  "reactive_graph",
@@ -209,7 +231,8 @@ dependencies = [
 [[package]]
 name = "ankurah-storage-common"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "76c1d35115ece2063d24b57f126dc40d02d6c30054fe8382e0b262773985d348"
 dependencies = [
  "ankql",
  "ankurah-core",
@@ -217,7 +240,6 @@ dependencies = [
  "ankurah-proto",
  "futures",
  "indexmap",
- "rand 0.9.5",
  "serde",
  "thiserror 2.0.21",
  "tracing",
@@ -226,7 +248,8 @@ dependencies = [
 [[package]]
 name = "ankurah-storage-indexeddb-wasm"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e366ada6174e60b6f175793f5f63351c3cbda767ca62386aee2f58caf5a29519"
 dependencies = [
  "ankql",
  "ankurah-core",
@@ -262,7 +285,8 @@ dependencies = [
 [[package]]
 name = "ankurah-storage-sled"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ab2c809a792af60d9d7566eb2ee8b46675c373861919ae7e2eabb76a99c5a093"
 dependencies = [
  "ankql",
  "ankurah-core",
@@ -283,9 +307,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "ankurah-stream"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "08d9e8afc69e7156643a4877720a5b688e5e6c54d6e8f8ba7e5f85c1b69e3201"
+dependencies = [
+ "ankurah-core-types",
+ "ankurah-signals",
+ "ed25519-dalek",
+ "event-listener",
+ "futures",
+ "ryu",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "ankurah-websocket-client"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b45f6be385085c6846dcc73f900471b67f777eaea79c5917013030f4dec8e32"
 dependencies = [
  "ankurah-core",
  "ankurah-proto",
@@ -306,7 +348,8 @@ dependencies = [
 [[package]]
 name = "ankurah-websocket-client-wasm"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0b9b70148b99ccc38c46878615e620a657cd1b48f486f1e52b81bd054878a6c"
 dependencies = [
  "ankurah",
  "ankurah-core",
@@ -337,7 +380,8 @@ dependencies = [
 [[package]]
 name = "ankurah-websocket-server"
 version = "0.10.0"
-source = "git+https://github.com/ankurah/ankurah?rev=d2a2690786072dd208d197f975ad69de3bcab759#d2a2690786072dd208d197f975ad69de3bcab759"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d7a71fc3ed43088a2422168aaea248490bef2e67d61aee9170e9a8120403712"
 dependencies = [
  "ankurah-core",
  "ankurah-proto",

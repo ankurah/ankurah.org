@@ -8,45 +8,62 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="charts.css">
 <script src="model.js" defer></script>
+<script src="plot.js" defer></script>
 <script src="dashboard.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to performance charts</a>
 <header class="site-header">
 <a class="brand" href="/"><img src="/images/logo-transparent-256.png" width="34" height="34" alt=""><span>Ankurah</span></a>
-<nav aria-label="Site"><a href="/">Home</a><a href="/what-is-ankurah.html">Docs</a><a href="/performance/" aria-current="page">Performance</a><a href="https://github.com/ankurah/ankurah">GitHub</a></nav>
+<nav aria-label="Site"><a href="/ecosystem/">Ecosystem</a><a href="/what-is-ankurah.html">Docs</a><a href="/performance/" aria-current="page">Performance</a><a href="https://github.com/ankurah/ankurah">GitHub</a></nav>
 </header>
 <div class="performance-layout">
 <aside class="benchmark-sidebar" aria-label="Benchmark navigation">
 <div class="sidebar-heading"><h2>Benchmarks</h2><span id="perf-workload-count"></span></div>
-<p class="sidebar-note">Start with a suggested family, then choose its size. All benchmarks includes internal, historical and newly discovered workloads.</p>
+<p class="sidebar-note">Choose a benchmark or browse the full catalog for internal and historical workloads.</p>
 <nav id="perf-workload-nav" aria-label="Workloads"></nav>
 <a class="sidebar-method-link" href="#method">Method &amp; evidence</a>
 </aside>
 <main id="main" tabindex="-1">
 <p class="eyebrow">Measured performance</p>
 <h1>Workload history</h1>
-<p class="intro">Benchmark history across releases and merges to main, with source and raw evidence for every point.</p>
-<div id="performance-dashboard" data-local="history.json" data-backfill="backfill/history.json" data-remote="https://raw.githubusercontent.com/ankurah/ankurah/benchmark-data/history.json">
-<p id="performance-status" role="status">Loading benchmark history…</p>
+<p class="intro">Compare releases and commits. Select a run to see its source and raw measurements.</p>
+<div id="performance-dashboard" data-local="history.json" data-backfill="backfill/history.json" data-releases="releases.json" data-remote="https://raw.githubusercontent.com/ankurah/ankurah/benchmark-data/history.json">
+<p class="perf-status"><span id="performance-status" role="status">Loading benchmark history…</span> <button id="perf-retry" hidden>Retry</button></p>
 <div class="perf-controls" hidden>
 <label class="perf-family-control">Benchmark family<select id="perf-family"></select></label>
 <label class="perf-workload-control"><span id="perf-workload-label">Size / workload</span><select id="perf-workload"></select></label>
-<label>Environment<select id="perf-environment"><option value="">All environments</option></select></label>
+<label>Revisions<select id="perf-revisions"></select></label>
+<label>Processor<select id="perf-processor"></select></label>
+<label>Source month<select id="perf-month"></select></label>
 <label>Measurement<select id="perf-unit"></select></label>
-<label class="perf-series-control">Configuration<select id="perf-series"><option value="">All configurations</option></select></label>
 </div>
-<p id="perf-context"></p>
+<p id="perf-context" hidden></p>
 <div id="perf-empty" hidden></div>
 <section id="perf-results" hidden aria-label="Benchmark results">
 <div class="perf-chart-heading"><h2 id="perf-chart-title">Measurements</h2><span id="perf-count"></span></div>
 <p id="perf-series-notes"></p>
-<div class="perf-chart-scroll" tabindex="0" role="region" aria-label="Benchmark chart, scroll horizontally on small screens"><svg id="perf-chart" viewBox="0 0 780 350" role="group" aria-labelledby="perf-svg-title perf-svg-description"></svg></div>
-<p class="perf-legend"><span>● Main</span><span>◆ Release</span><span>■ Merged PR</span><span>○ Source patch / other</span><span>↕ Confidence interval</span></p>
-<ul id="perf-series-legend" aria-label="Environments and configurations"></ul>
+<p id="perf-method-change" hidden></p>
+<div class="perf-plot">
+<svg id="perf-chart" role="group" aria-labelledby="perf-svg-title perf-svg-description"></svg>
+<span id="perf-tooltip" aria-hidden="true" hidden></span>
+</div>
+<ul id="perf-series-legend" aria-label="Processors"></ul>
 <p id="perf-chart-note"></p>
-<div id="perf-detail" class="perf-detail" aria-live="polite"></div>
-<details class="perf-table-wrap" open><summary>All plotted values and provenance</summary><div class="perf-table-scroll"><table id="perf-table"><caption id="perf-caption"></caption><thead><tr><th scope="col">Source / markers</th><th scope="col">Environment</th><th scope="col">Median</th><th scope="col">Uncertainty</th><th scope="col">Measured</th><th scope="col">Evidence</th></tr></thead><tbody></tbody></table></div></details>
+<button id="perf-zoom" type="button" hidden></button>
+<div id="perf-detail" class="perf-detail">
+<h3 id="perf-selected" aria-live="polite"></h3>
+<p id="perf-summary"></p>
+<button id="perf-match" type="button" hidden></button>
+<details><summary>Source, settings and evidence</summary><div id="perf-provenance"></div></details>
+</div>
+<div class="perf-pages">
+<h3>Runs</h3>
+<span id="perf-range" role="status"></span>
+<button id="perf-newer" type="button">Newer</button>
+<button id="perf-older" type="button">Older</button>
+</div>
+<table id="perf-table" aria-label="Plotted runs, newest source first"><thead><tr><th scope="col">Revision</th><th scope="col">Source date</th><th scope="col">Processor</th><th scope="col" id="perf-value">Median</th><th scope="col">Measured</th></tr></thead><tbody></tbody></table>
 </section>
 <details id="perf-coverage" hidden><summary>Historical release and merged-PR coverage</summary><p id="perf-coverage-summary"></p><ul></ul></details>
 <details id="perf-attempts" hidden><summary>Runs without measurements</summary><ul></ul></details>
@@ -56,20 +73,20 @@
 <h2 id="method-title">Method &amp; evidence</h2>
 <p>Lower values mean less time or fewer reads for the selected workload. They do not describe overall application performance.</p>
 <details><summary>Reading the lines and uncertainty</summary>
-<p>All recorded environments and configurations are shown by default for the selected workload and measurement. Use the filters to narrow the comparison. Colors and line patterns distinguish configurations; each line connects only measurements with compatible workload semantics, machine/OS, compiler, build profile and recorded settings. Differences such as injected network latency remain separate configurations. Source dependency changes remain part of the code being measured.</p>
-<p>Revisions are evenly spaced in source-date order; horizontal distance does not represent elapsed time. Longer histories scroll horizontally to keep neighboring revisions distinct. Dates remain visible in the labels and details, while the table separately records when a run was measured. Uncommitted source patches use the known study date. A line is a visual guide between recorded values; gaps remain unknown. Where a revision has repeats, the line follows its first recorded run and all repeats remain visible.</p>
-<p>Time points show Criterion's median and its confidence interval. That interval describes uncertainty within the run, not between machines or days. Event reads are exact instrumented getter calls from one untimed fixture execution, with no statistical interval. Hover, focus or select a point, or use its table row to inspect provenance.</p>
+<p>Releases include only commits identified by the Ankurah crate’s publication or version tag. Pre-release versions carry their published suffix. Commits without a matching version show their PR number or commit ID. A source patch always stays separate.</p>
+<p>Each point represents one run. Runs are evenly spaced by source date, with repeats ordered by measurement time. Patches use the study date. Color identifies the processor. Lines connect the first runs at successive revisions only when the benchmark, hardware, OS, compiler, profile and settings are compatible. Choose “Match this setup” on a run to isolate its line.</p>
+<p>Time points show Criterion’s median and confidence interval within each run. Shared hardware may introduce additional variation between runs. Event reads count exact getter calls in one untimed execution.</p>
 </details>
 <details><summary>Collection and historical coverage</summary>
-<p>CPU, OS and target architecture are shown where recorded. Machine identities and recorded settings remain part of the configuration; missing environment details are not inferred. Local, hosted-CI and dedicated-runner provenance remains in each point's details and does not exclude runs from the default view. Shared-machine contention can affect timing even on the same CPU.</p>
+<p>The <a href="https://github.com/ankurah/ankurah/actions/workflows/benchmark-history.yml">benchmark workflow</a> runs on pushes to main and tags. A separate <a href="https://github.com/ankurah/ankurah/actions/workflows/benchmark-backfill.yml">hourly job</a> can look for missing releases and merges when enabled. Measurements may arrive before their release markers. The coverage catalog updates separately and can lag behind individual runs.</p>
 <p>The coverage catalog tracks Cargo publications and merged PRs, including pending, failed and unsupported requests. An older revision that cannot run an equivalent harness gets a reason instead of a substituted point. July reference timings from other conditions have not been converted into points.</p>
 </details>
 <details><summary>What the local study measures</summary>
 <p>The DAG fixtures use an in-memory event map without property operations. Clone-included and borrowed-fixture timing boundaries are separate series. Layer workloads include comparison; the candidate's full batch preparation is separate from the old layer drain, even where its original raw name still said <code>diamond_chain_drain</code>.</p>
 <p>The end-to-end lanes use real Sled nodes and local process transport. Repeated local commit, subscriber, and 100/1,000-event catch-up measurements are retained separately. This study does not cover every historical release, public-network latency, multiple unresolved meets, saturation, or broader lineage and bridging costs.</p>
 </details>
-<p class="evidence-links"><a href="evidence/local-2026-10-13/README.txt">Local study evidence</a><a href="https://github.com/ankurah/ankurah/tree/benchmark-data">Durable CI data</a><a href="history.json">Local comparison JSON</a><a href="backfill/history.json">Local backfill JSON</a></p>
-<p class="method-note">CI history loads directly from the versioned benchmark-data branch. If it cannot be reached, the page reports that gap and keeps the checked-in local evidence available.</p>
+<p class="evidence-links"><a href="evidence/local-2026-10-13/README.txt">Local study evidence</a><a href="https://github.com/ankurah/ankurah/tree/benchmark-data">Benchmark data branch</a><a href="history.json">Local comparison JSON</a><a href="backfill/history.json">Local backfill JSON</a><a href="releases.json">Release snapshot JSON</a></p>
+<p class="method-note">The dashboard combines the live history with the local study, historical backfill and the <a href="https://github.com/ankurah/ankurah/blob/c0e0d1ab3566a13cb6890e0e4f6b9e441433333f/history.json">December 20, 2026 snapshot</a> of published release runs. Repeated copies of a run count once.</p>
 </section>
 <footer>Built from recorded measurements. No interpolated or simulated history.</footer>
 </main>

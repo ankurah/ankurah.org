@@ -11,8 +11,9 @@ a `ComponentId`. An entity can belong to several components at once.
 
 ### Model
 
-A Rust representation of an entity's data. For example, this
-[component struct](models.md) supplies the initial fields for an album.
+An owned representation of data. A [component struct](models.md) such as
+`Album` holds the fields of one component. An `EntitySnapshot` holds the
+memberships and recorded values of a whole entity.
 
 <pre><code class="language-rust ignore" transclude="example/entity-access/src/main.rs#album">#[derive(Component, Debug)]
 pub struct Album {
@@ -30,6 +31,12 @@ In 0.10 a query can require several component memberships on one entity.
 
 A single identity (`EntityId`) with component memberships and property
 values. Adding another component to an album leaves its identity unchanged.
+
+### Projection
+
+The type you request in a [context read](queries/index.md). For example,
+`Album` selects an `AlbumView`, `Entity` selects an `EntityView`, and
+`(Album, Entity)` selects both views of the same entity.
 
 ### View
 
@@ -51,13 +58,10 @@ trx.commit().await?;</code></pre>
 
 ### Event
 
-A committed, immutable change for one entity. Each event contains:
-
-- The collection and `EntityId`
-- Per-backend operation diffs
-- A parent clock containing the immediate precursor event IDs
-
-Its `EventId` is a SHA-256 content hash of the entity ID, operation set, and parent clock. Timestamps and node IDs are not implicit event metadata.
+An immutable change to one entity. The first event, called **genesis**,
+records its creation. Updates name their entity and their immediate
+predecessors. Each event includes its operations, nonce, timestamp and
+author field. Its [identifier](#entity-and-event-ids) is a content hash.
 
 ## Infrastructure
 
@@ -102,7 +106,8 @@ Ankurah is beta software, so do not assume identical feature maturity across all
 
 ### Storage Collection
 
-A collection of entities in a storage engine. The physical representation of a Collection in the storage layer.
+Older releases grouped stored entities by collection. In 0.10, storage
+tracks an entity's component memberships and uses property IDs for its fields.
 
 ## Digest Trees (0.10)
 
@@ -243,41 +248,31 @@ local entities and newer descendants, and does not cover later source changes. S
 
 ### Transaction
 
-A local unit of work that groups creates and edits. An entity is snapshotted when it first enters the transaction; `commit()` validates the writes and generates an event for each changed entity. This API should not be read as a claim of globally serializable, cross-node ACID transactions.
-
-<pre><code transclude="example/server/src/main.rs#model-create">let trx = ctx.begin();
-
-let album = trx.create(&amp;Album {
-    name: &quot;Parade&quot;.into(),
-    artist: &quot;Prince&quot;.into(),
-    year: 1986,
-}).await?;
-
-let album_id = album.id();
-trx.commit().await?;</code></pre>
+A local unit of work that groups creates and edits. Each entity has a
+working copy in the transaction. [Writing Data and Transactions](transactions.md)
+covers commit, rollback and errors.
 
 ### Subscription
 
-A live query that receives updates when matching entities change. Subscriptions use SQL-like predicates for filtering.
-
-<pre><code transclude="example/server/src/main.rs#livequery-subscribe">use ankurah::signals::Subscribe;
-let live: LiveQuery&lt;AlbumView&gt; = ctx.query(&quot;year &gt; 2000&quot;)?;
-live.wait_initialized().await;
-let _guard = live.subscribe(|changes| {
-    println!(&quot;Received changes: {changes}&quot;);
-});</code></pre>
+A registration for future changes. An application can subscribe to a
+[live query or an entity](reactivity/index.md). Keep the returned guard
+alive to continue receiving callbacks.
 
 ## Event Sourcing Terms
 
+### Entity and event IDs
+
+An `EventId` is a 256-bit content hash. In 0.10, an entity's `EntityId`
+equals the ID of its genesis event. The creating node supplies a fresh
+nonce, so two creations with identical fields have different IDs. Later
+updates have their own event IDs and preserve the original entity ID.
+
 ### ULID
 
-Universally Unique Lexicographically Sortable Identifier. Used for `EntityId` (and several internal request/query identifiers) to enable:
-
-- Distributed ID generation without coordination
-- Lexicographic ordering by the embedded creation timestamp (not causal order)
-- Compact representation (128-bit)
-
-`EventId` is different: it is a 256-bit content hash.
+A 128-bit identifier used for entity IDs before 0.10. Its embedded
+timestamp allowed lexicographic sorting by creation time. See
+[Upgrading to 0.10](guides/upgrading.md) if your application depended on
+that representation.
 
 ### DAG (Directed Acyclic Graph)
 

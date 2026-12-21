@@ -1,5 +1,8 @@
 # Durable Replication
 
+> This example uses the [node integration revision](index.md) pinned by
+> the book. The integration is separate from the 0.10.0 node API.
+
 A durable replica accepts the events behind an entity, not just its current
 state. It can recover that state and serve its history later. Digest comparison
 finds missing work; the normal event application path validates and persists it.
