@@ -129,6 +129,6 @@ export function face(card: Card, box: Box, previous?: Face): Face {
   if (w < 41 || h < 14.5) return "dot"
   if (!card.children.length && w >= 355 && h >= 225) return "summary"
   if (!card.children.length && w >= 178 && h >= 115) return "fields"
-  if ((card.children.length && w >= 90 && h >= 100) || (w >= 150 && h >= 48) || (w >= 100 && h >= 70)) return "purpose"
+  if ((card.children.length && w >= 90 && h >= 100) || (w >= 150 && h >= 48) || (w >= 100 && h >= 82)) return "purpose"
   return "name"
 }

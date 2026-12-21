@@ -61,8 +61,9 @@ test("every route starts and ends on its named card", () => {
   }
 })
 
-test("overview routes share runs only with a common endpoint", () => {
+test("overview has at most four crossings, no unrelated joins or reversed trunks", () => {
   const visible = new Set(cards.filter(c => !c.parent?.parent).map(c => c.entry?.name))
+  const crossings = new Set<string>()
   const segments = []
   for (const [key, path] of Object.entries(tracks)) {
     const ends = key.split(">")
@@ -73,14 +74,31 @@ test("overview routes share runs only with a common endpoint", () => {
       const a = vertical ? path[i - 1] : path[i - 2]
       const b = vertical ? path[i + 1] : path[i]
       const low = Math.min(a, b), high = Math.max(a, b)
+      const forward = a < b
       for (const other of segments) {
-        if (other.vertical !== vertical || other.ends.some(name => ends.includes(name))) continue
+        const shared = other.ends[0] === ends[0] || other.ends[1] === ends[1]
+        if (other.vertical !== vertical) {
+          const clearance = Math.min(other.lane - low, high - other.lane, lane - other.low, other.high - lane)
+          if (clearance < 0) continue
+          if (clearance === 0) {
+            if (!shared) throw new Error(`Unrelated routes touch at ${key} and ${other.key}`)
+            continue
+          }
+          // Each bundle crossing counts once, however many paths share it.
+          crossings.add(vertical ? lane + "," + other.lane : other.lane + "," + lane)
+          continue
+        }
+        if (low > other.high || high < other.low) continue
+        if (other.lane === lane && forward !== other.forward && low < other.high && high > other.low) {
+          throw new Error(`Reversed trunk for ${key} and ${other.key}`)
+        }
         // Ten world units leave about four screen pixels at desktop overview.
-        if (Math.abs(other.lane - lane) < 10 && low < other.high && high > other.low) {
+        if (!shared && Math.abs(other.lane - lane) < 10) {
           throw new Error(`Crowded tracks for ${key} and ${other.key}`)
         }
       }
-      segments.push({ vertical, lane, low, high, key, ends })
+      segments.push({ vertical, lane, low, high, key, ends, forward })
     }
   }
+  expect(crossings.size).toBeLessThanOrEqual(4)
 })

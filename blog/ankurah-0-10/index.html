@@ -43,7 +43,7 @@
             <div><dt>Deadline</dt><dd>Today at 4 PM</dd></div>
           </dl>
         </figure>
-        <p>Put those three aspects together and you’ve described a task. You could give a <code>Task</code> component an <code>assignee</code> field, but with an <code>Assignment</code> component you can assign <strong>anything</strong>. And you can compose queries the same way.</p>
+        <p>Put those three aspects together and you’ve described a task. You could give a <code>Task</code> component an <code>assignee</code> field, but with an <code>Assignment</code> component you can assign <strong>anything</strong>. And you can also compose queries in the same way.</p>
         <p>The “Assigned to me” panel in your app only needs to understand <code>Assignment</code> to find everything Alice is responsible for, regardless of the type of record.</p>
         <pre id="examples" class="query-line"><code><b>let</b> items = ctx.fetch::&lt;(Outcome, Assignment, Deadline)&gt;(<wbr>(<span class="str">"assignee = ? AND deadline &lt; ?"</span>, alice, tomorrow)).<b>await</b>?;
 

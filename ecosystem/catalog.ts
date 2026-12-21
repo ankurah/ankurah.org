@@ -2,7 +2,7 @@
 // manifest we inspected so the sketch and its evidence age together.
 const framework = "ankurah/ankurah"
 const revisions = {
-  [framework]: "70431349ee82ce93cd0a4040a6419381a33424ce",
+  [framework]: "b17c7130f87b33dbf661ff30d2f2b0fd51c944d1",
   "ankurah/commons": "e8f86e6fda39e10e4b52ac07f2a4e99a7a66f204",
   "ankurah/ankurah-chat": "4ab7713be04b390c54e789a597527898aaecd90b",
   "ankurah/virtual-scroll": "252cf0d9cdbc7f67f07099ab2b65c431e754354d",
@@ -41,7 +41,7 @@ function source(repo: Repository, path = "") {
 }
 
 function library(name: string, label: string, purpose: string, summary: string, path: string, uses: string[] = []): Entry {
-  return { name, label, purpose, summary, source: source(framework, path), version: "0.10.0", uses }
+  return { name, label, purpose, summary, source: source(framework, path), version: "0.10.2", uses }
 }
 
 export const facade = library("ankurah", "ankurah", "Start a Rust app",
