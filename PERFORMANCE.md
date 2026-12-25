@@ -102,6 +102,7 @@ The benchmark-data branch remains the canonical CI store.
 node --test tests/performance.test.cjs
 python3 scripts/check-links.py
 mdbook build
+bun install
 bash scripts/build-assets.sh
 python3 -m http.server 8765 --bind 127.0.0.1 --directory book
 ```

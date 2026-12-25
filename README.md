@@ -31,7 +31,9 @@ and open `/internals/entity-lifecycle.html`.
 - `images/` - Logo and other assets
 - `src/` - mdBook chapters and figures
 - `sections.js` and `sections.css` - collapsible sidebar groups from the part titles in `src/SUMMARY.md`
-- `blog/` - announcements and downloadable examples
+- `blog/` - posts, their shared `post.css` and `cover.svg`, and downloadable examples
+- `blog/narrator/` - player that reads a post aloud, marks its words, keeps them in view and points at what it explains
+- `scripts/narration/` - tools for recording and assembling [post narrations](#narrated-posts)
 - `ecosystem/` - crate catalog and interactive map
 - `performance/` - [benchmark dashboard](PERFORMANCE.md)
 - `book/` - Generated output (not committed)
@@ -43,7 +45,7 @@ and open `/internals/entity-lifecycle.html`.
 
 The complete local preview uses:
 
-- [Bun](https://bun.sh/) for the ecosystem map and fallback static server
+- [Bun](https://bun.sh/) for the ecosystem map, narrated posts and fallback static server
 - [mdBook](https://rust-lang.github.io/mdBook/) and `mdbook-mermaid`
 - [liaison](https://github.com/dnorman/liaison) for keeping embedded examples in sync
 
@@ -52,6 +54,12 @@ Install the Rust-based tools with:
 ```bash
 cargo install mdbook --version 0.5.3 --locked
 cargo install mdbook-mermaid --version 0.17.0 --locked
+```
+
+Install the JavaScript dependencies with:
+
+```bash
+bun install
 ```
 
 ### Local Development
@@ -72,6 +80,7 @@ supported file watcher is available.
 For a one-off complete build without starting the development server, run:
 
 ```bash
+bun install
 find "$PWD/src" -type f -name '*.md' -print0 | xargs -0 liaison "$PWD/index.html"
 mdbook build
 bash scripts/build-assets.sh
@@ -141,6 +150,121 @@ The deployment workflow:
    ```markdown
    ![Alt text](../images/your-image.png)
    ```
+
+### Narrated Posts
+
+The player highlights words as the post is read aloud. In the post's `index.html`,
+put the `<link>` in `<head>`, the `<figure>` inside `<article>` and the `<script>`
+just before `</body>`:
+
+```html
+<!-- in <head> -->
+<link rel="stylesheet" href="/blog/narrator/narrator.css">
+
+<!-- inside <article> -->
+<figure data-narration="player">
+  <audio controls preload="none" src="narration.mp3" data-timing="narration.json"></audio>
+  <figcaption>Listen to this post</figcaption>
+</figure>
+
+<!-- just before </body> -->
+<script type="module" src="/blog/narrator/narrator.js"></script>
+```
+
+Each `<h2>` starts a section. Give it a unique, stable `id` without slashes,
+backslashes or a leading dot: the `id` names the section. Without one, the heading's
+text does, and rewording the heading means recording the section again. The text
+before the first `<h2>` belongs to `opening`.
+
+The narrator speaks headings, paragraphs, lists, block quotes and captions. It skips
+code blocks and interactive figures. To omit another element, add
+`data-narration="skip"`. Any other text, such as text directly in a `<div>` or an
+`<h5>`, is an error, in `dev.sh` too: put it in a paragraph or mark it to be skipped.
+
+To have something explained instead, such as a card, a code sample or an interactive
+demo, write an explainer after it: a hidden `<aside>` whose words are spoken at its place
+in the post, while the page points at what they speak of. A visitor who turns on captions
+in the player also sees them, beside the thing explained.
+
+```html
+<pre id="fetch"><code>ctx.fetch(<span id="predicate">"done = ?"</span>, false)</code></pre>
+<aside hidden data-narration="explainer" data-for="fetch" data-title="Explaining the query">
+  <p>This call finds what is left to do. <span data-point="predicate">See the predicate?</span></p>
+  <p data-point="predicate">Its question mark stands for a value.</p>
+</aside>
+```
+
+`data-for` is the `id` of the thing explained, its subject. The subject stands earlier in
+the same section and has one explainer. `data-title` is read out by screen readers when the
+explainer begins, and is not part of the recording. The `<aside>` holds only paragraphs, and
+those only text and `<span data-point="…">`. `data-point` names an `id` inside the subject,
+which is marked while the words of the paragraph or the span are spoken. A span starts and
+ends between words, with their punctuation. Mark a subject that would be read as well, such as
+a figure with a caption, with `data-narration="skip"`, and put the `<aside>` after it, not
+inside it.
+
+An explainer can also operate a demo in an `<iframe>`. Each of its paragraphs then names the
+demo's state to show, as in `<p data-state="step-2" data-point="node-a">`, and its points are
+the demo's own. The demo's module exports the names of its states and points;
+`scripts/narration/demos.ts` lists each demo with them, under the `src` of the `<iframe>`.
+
+The narrator and the demo talk with `postMessage`. Each message is an object whose
+`narration` says which of these it is:
+
+| From | `narration` | Other fields | Meaning |
+|---|---|---|---|
+| narrator | `quiet` | | Do not play by yourself, and stop if you do. The demo answers `ready`. |
+| narrator | `show` | `state`, `point` | Show this state and point at this part, or at none if `point` is `null`. The demo stops playing. The first `show` after a `release` saves the visitor's own view. The demo answers `shown`. |
+| narrator | `release` | `restore` | The demo is the visitor's again, and points at nothing. `true` brings back the saved view, paused; `false` keeps the demo as it is. |
+| demo | `ready` | `states`, `points` | The names it knows, as arrays. A demo that lacks a name its explainer uses is not operated. |
+| demo | `shown` | `state`, `point`, `label`, `plot`, `pointed` | It has drawn what these two name. `label` names it for the player's Resume button, for example `“Leaves first” at step 3`. `plot` is the part to keep in view and `pointed` the part pointed at, or `null`, both as `{ top, bottom, left, right }` in the demo's own viewport. |
+| demo | `input` | | The visitor has used one of its controls while it was shown a state. The narration pauses and answers `release`; until then the demo ignores `show` and restores nothing. |
+| demo | `explain` | | The visitor has clicked its drawing while it was not shown a state. |
+
+A demo listens only to its parent window. Until it has answered `ready` it is not operated, and
+where it has not answered `show` within 250 ms, or not with usable edges, its whole frame is
+kept in view instead. `src/guides/stream/narration.mjs` is an example of the demo's side, and
+`blog/narrator/explainer/demo.js` is the narrator's.
+
+Anything else in an explainer, a part of it that would be skipped, an unknown `id`, state or
+point, and a demo that is not listed are errors that name the element or the section.
+
+For a word the voice misreads, add its spelling and spoken form to
+`scripts/narration/pronunciations.json`, for example `"IndexedDB": "indexed D B"`.
+Match the case and omit surrounding punctuation. Pronunciations apply to every post.
+
+After adding or changing a narrated post, see what there is to record. From the
+repository root, run the following command, replacing `my-post` with the post's
+directory name:
+
+```bash
+bun scripts/narration/narrate.ts blog/my-post --dry-run
+```
+
+It shows each section's voice text, its size and whether it would be recorded, along
+with any takes to remove. It needs no credentials, sends nothing and changes no files.
+
+To record, set `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` in your environment or
+in a `.env` file at the repository root, which Git ignores. Never put either in a
+committed file. Then run the same command without `--dry-run`. It records the missing
+and outdated takes with [ElevenLabs](https://elevenlabs.io/) and removes the takes of
+deleted sections. Add `--retake why` to replace a current or damaged take of the
+section named `why`; repeat the option for other sections. `ELEVENLABS_MODEL` selects
+another model than the default. A changed voice or model alone makes no take outdated,
+and neither does a changed title, point or state of an explainer.
+
+The command creates a take for each section in `narration/` beside `index.html`: an
+MP3, and a JSON file with the exact voice text and the start and end times of each
+token (a run of non-whitespace characters). Listen to the new takes, then commit the
+new, changed and deleted files in `narration/`.
+
+`scripts/build-assets.sh` joins the takes into `narration.mp3` and `narration.json`.
+It fails when a take is missing, is out of date or belongs to no section. `dev.sh`
+serves such a post without its narration instead.
+
+Look at a built post through a server that answers byte-range requests, as those of
+`dev.sh` do. Without them a browser cannot seek in the recording, and a click on a
+sentence starts it again from the beginning.
 
 ## Configuration
 

@@ -69,6 +69,12 @@ jobs:
       - name: Check ecosystem catalog
         run: bun test ecosystem/catalog.test.ts ecosystem/scene.test.ts
 
+      - name: Install JavaScript dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check blog narrator and narration build
+        run: bun test blog/narrator scripts/narration
+
       - name: Check benchmark chart and evidence
         run: node --test tests/performance.test.cjs
 
