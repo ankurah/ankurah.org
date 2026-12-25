@@ -1,5 +1,6 @@
 import { $, setup } from "../../digest-tree/figures/shared.mjs";
-import { answerNarrator } from "./narration.mjs";
+// Served, this is /blog/narrator/…: an address cannot lead out of the site.
+import { answerNarrator } from "../../../blog/narrator/explainer/answer-narrator.js";
 import {
   narrationPoints,
   narrationStates,
@@ -318,17 +319,20 @@ function show(next) {
   buildSteps(next.step - 1);
 }
 
+/** What the visitor has started plays on. */
+function stopPreview() {
+  cancelPreview();
+  if (previewing) pause();
+}
+
 answerNarrator(
   {
     root: $("main"),
-    plot: $(".plot"),
-    view,
-    show,
-    stopPreview() {
-      cancelPreview();
-      if (previewing) pause();
-    },
-    narrate(state, point) {
+    drawing: $(".plot"),
+    currentView: view,
+    restoreView: show,
+    showNarratedView(state, point) {
+      stopPreview();
       // The narrator's voice takes the place of the figure's own commentary.
       $("#explanation").setAttribute("aria-live", "off");
       pointed = point;
@@ -339,9 +343,12 @@ answerNarrator(
       render();
       $("#explanation").setAttribute("aria-live", "polite");
     },
-    pointedNode: () => pointed && $(`#${pointed}`),
-    label: () =>
-      `“${order.selectedOptions[0].textContent}” at step ${step + 1}`,
+    standStill: stopPreview,
+    describeView: () => ({
+      label: `“${order.selectedOptions[0].textContent}” at step ${step + 1}`,
+      plot: $(".plot"),
+      pointed: pointed ? [$(`#${pointed}`)] : [],
+    }),
   },
   narrationStates,
   narrationPoints,

@@ -8,7 +8,8 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 out=${1:-book}
 cp -R index.html styles.css images performance blog "$out/"
-find "$out/blog/narrator" \( -name '*.test.js' -o -name '*.test-support.js' \) -delete
+# mdBook and the copy above take the tests along, which stand beside what they test.
+find "$out" \( -name '*.test.*' -o -name '*.test-support.*' \) -delete
 bun scripts/narration/build.ts "$out" "${@:2}"
 bun build ecosystem/map.ts --target browser --outdir "$out/ecosystem"
 cp ecosystem/index.html ecosystem/map.css "$out/ecosystem/"

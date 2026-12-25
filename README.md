@@ -22,7 +22,8 @@ Only `main` publishes the site.
 The lifecycle chapter and its diagram source live in the ankurah repository's
 `docs/internals/` directory. Keep the website copies in sync when revising them.
 For a documentation-only local preview, run `mdbook serve --hostname 127.0.0.1`
-and open `/internals/entity-lifecycle.html`.
+and open `/internals/entity-lifecycle.html`. To see the interactive figures working, use
+`./dev.sh`: some of them load modules that only the complete build has.
 
 ## Structure
 
@@ -207,6 +208,8 @@ An explainer can also operate a demo in an `<iframe>`. Each of its paragraphs th
 demo's state to show, as in `<p data-state="step-2" data-point="node-a">`, and its points are
 the demo's own. The demo's module exports the names of its states and points;
 `scripts/narration/demos.ts` lists each demo with them, under the `src` of the `<iframe>`.
+A post with a figure in an `<iframe data-fit-figure>` also loads the module
+`/blog/fit-figures.js`, which gives the `<iframe>` the height of the figure's `<main>`.
 
 The narrator and the demo talk with `postMessage`. Each message is an object whose
 `narration` says which of these it is:
@@ -223,8 +226,8 @@ The narrator and the demo talk with `postMessage`. Each message is an object who
 
 A demo listens only to its parent window. Until it has answered `ready` it is not operated, and
 where it has not answered `show` within 250 ms, or not with usable edges, its whole frame is
-kept in view instead. `src/guides/stream/narration.mjs` is an example of the demo's side, and
-`blog/narrator/explainer/demo.js` is the narrator's.
+kept in view instead. `blog/narrator/explainer/answer-narrator.js` is the demo's side, for any figure
+to use, and `blog/narrator/explainer/demo.js` is the narrator's.
 
 Anything else in an explainer, a part of it that would be skipped, an unknown `id`, state or
 point, and a demo that is not listed are errors that name the element or the section.

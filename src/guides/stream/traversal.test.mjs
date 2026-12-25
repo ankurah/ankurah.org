@@ -22,7 +22,6 @@ let tellOfViewLate; // by a report that was on its way when the figure stopped w
 let focused; // the element with the keyboard focus, and how it was given
 let hasFocus;
 let resize;
-let selected;
 let captured; // capturing listeners, which linkedom would call last
 let loads = 0;
 
@@ -31,7 +30,6 @@ beforeEach(() => {
   mock.timers.enable({ apis: ["setInterval"] });
   sent = [];
   heights = [];
-  selected = false;
   narrator = {
     document: parseHTML("<html class=light><body></body></html>").document,
     addEventListener() {},
@@ -46,7 +44,7 @@ beforeEach(() => {
 async function open({ parent = narrator, origin = "https://site.test" } = {}) {
   const parsed = parseHTML(PAGE);
   document = parsed.document;
-  document.getSelection = () => ({ isCollapsed: !selected });
+  document.getSelection = () => ({ isCollapsed: true });
   document.hasFocus = () => hasFocus;
   hasFocus = true;
   focused = {};
@@ -296,17 +294,6 @@ test("the pointed node is bracketed, described and measured, also after a resize
   assert.doesNotMatch($("#description").textContent, /Pointing/);
 });
 
-test("unknown names and messages from any other window change nothing", async () => {
-  await open();
-  show("tree-root-1", "node-a");
-  show("tree-leaves-3", "node-e");
-  tell({ narration: "show", state: "tree-leaves-3", point: null }, window);
-  tell({ narration: "rewind" });
-  tell(null);
-  assert.equal(frame(), "tree DCBA keep 1 of 7");
-  assert.deepEqual(messages(), []);
-});
-
 test("release returns to the view from before the first state, paused", async () => {
   await open();
   press('[data-shape="diamond"]');
@@ -326,17 +313,6 @@ test("release returns to the view from before the first state, paused", async ()
   assert.equal($("#order").options[0].textContent, "Entry point first");
   assert.deepEqual(bracketed(), []);
   assert.equal(commentary(), "polite");
-});
-
-test("each narration of the figure saves the view it finds", async () => {
-  await open();
-  show("diamond-first-take-4");
-  tell({ narration: "release", restore: true });
-  assert.equal(frame(), "tree DCBA keep 1 of 7");
-  press('[data-shape="list"]');
-  show("tree-leaves-3");
-  tell({ narration: "release", restore: true });
-  assert.equal(frame(), "list DCBA keep 1 of 4");
 });
 
 test("release can keep what the visitor has made of the figure, even in motion", async () => {
@@ -375,36 +351,6 @@ test("a visitor who uses a control takes the shown figure over", async () => {
   }
 });
 
-test("what a narrator sent before it knew of the visitor's use changes nothing of theirs", async () => {
-  for (const restore of [true, false]) {
-    await open();
-    show("tree-leaves-3", "node-b");
-    press("#next");
-    sent = [];
-    show("tree-leaves-1", "node-a");
-    assert.equal(frame(), "tree DCBA keep 4 of 7");
-    assert.deepEqual(bracketed(), []);
-    assert.equal(commentary(), "polite");
-
-    tell({ narration: "release", restore });
-    assert.equal(frame(), "tree DCBA keep 4 of 7");
-    assert.deepEqual(messages(), []);
-
-    show("tree-leaves-1", "node-a");
-    assert.equal(frame(), "tree DCBA keep 1 of 7");
-    tell({ narration: "release", restore: true });
-    assert.equal(frame(), "tree DCBA keep 4 of 7");
-  }
-});
-
-test("a release that does not say whether to restore is none", async () => {
-  await open();
-  show("tree-leaves-3", "node-b");
-  for (const restore of [undefined, null, "false", 1])
-    tell({ narration: "release", restore });
-  assert.deepEqual(bracketed(), ["node-b"]);
-});
-
 test("the keyboard focus stays on its step while the narrator shows other states", async () => {
   await open();
   step(2).focus();
@@ -432,47 +378,13 @@ test("a figure that has not the keyboard focus does not take it", async () => {
   assert.ok(focused === before);
 });
 
-test("the figure comments on the step that a visitor takes it over with", async () => {
+test("a click on the drawing asks for an explanation, one on the controls beside it does not", async () => {
   await open();
-  show("tree-leaves-3");
-  const next = $("#next");
-  const { onclick } = next;
-  let heard;
-  next.onclick = () => {
-    heard = commentary();
-    onclick();
-  };
   press("#next");
-  assert.equal(heard, "polite");
-});
-
-test("a plain click on the drawing asks for an explanation unless a narrator holds the figure", async () => {
-  await open();
+  press("#take");
+  assert.deepEqual(messages(), []);
   press("#node-c circle");
   assert.deepEqual(messages(), ["explain"]);
-
-  press("#next");
-  dispatch("click", $("#calls"), { metaKey: true });
-  selected = true;
-  dispatch("pointerdown", $("#calls"));
-  selected = false;
-  dispatch("click", $("#calls"));
-  dispatch("pointerdown", $("#calls"));
-  selected = true;
-  dispatch("click", $("#calls"));
-  selected = false;
-  assert.deepEqual(messages(), ["explain"]);
-
-  show("tree-leaves-3");
-  press("#node-c circle");
-  press("#next");
-  press("#node-c circle");
-  assert.deepEqual(messages(), ["explain", "shown", "input"]);
-
-  tell({ narration: "release", restore: false });
-  dispatch("pointerdown", $("#node-c circle"));
-  press("#node-c circle");
-  assert.deepEqual(messages(), ["explain", "shown", "input", "explain"]);
 });
 
 test("a figure whose parent page is out of reach still works, reports its height and can be narrated", async () => {
