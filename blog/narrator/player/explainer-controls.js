@@ -57,7 +57,7 @@ export class ExplainerControls {
     new ResizeObserver(() => this.#fitResume()).observe(this.#resume);
   }
 
-  /** Stands in the bar all the time. */
+  /** Stands in the bar all the time, on a post that has explainers. */
   get element() {
     return this.#element;
   }

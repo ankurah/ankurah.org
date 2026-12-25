@@ -52,7 +52,7 @@ function elementNamed(className) {
   return Object.assign(document.createElement('div'), { className });
 }
 
-function makeBar() {
+function makeBar({ explainerControls = { element: elementNamed('explainer'), resume: elementNamed('resume') } } = {}) {
   bar = new ControlBar(document.querySelector('figure'), {
     sound,
     timeline: TIMELINE,
@@ -61,7 +61,7 @@ function makeBar() {
     onDrop: () => sound.asked.push('drop'),
     autoScrollControl: elementNamed('auto-scroll'),
     isAutoScrollOn: () => isAutoScrollOn,
-    explainerControls: { element: elementNamed('explainer'), resume: elementNamed('resume') },
+    explainerControls,
     onKeyboardClose: () => { keyboardCloses += 1; },
   });
 }
@@ -77,6 +77,10 @@ function barElement() {
 
 function control(name) {
   return barElement().querySelector(`.narration-${name}`);
+}
+
+function controlNames() {
+  return [...barElement().children].map((element) => element.className);
 }
 
 function slider() {
@@ -141,10 +145,17 @@ describe('the bar', () => {
 
   test('has its controls in reading order, with those of explainers after the time, and the way back into one beside auto-scroll', () => {
     makeBar();
-    const names = [...barElement().children].map((element) => element.className || element.localName);
 
-    expect(names).toEqual([
+    expect(controlNames()).toEqual([
       'narration-play', 'narration-skip-back', 'narration-time', 'explainer', 'narration-speed', 'auto-scroll', 'resume', 'narration-close',
+    ]);
+  });
+
+  test('on a post without explainers has none of their controls', () => {
+    makeBar({ explainerControls: null });
+
+    expect(controlNames()).toEqual([
+      'narration-play', 'narration-skip-back', 'narration-time', 'narration-speed', 'auto-scroll', 'narration-close',
     ]);
   });
 

@@ -83,7 +83,7 @@ const bar = new ControlBar(figure, {
   onDrop: () => follower.follow(),
   autoScrollControl: follower.control,
   isAutoScrollOn: () => follower.isOn,
-  explainerControls,
+  explainerControls: timeline.hasExplainers ? explainerControls : null,
   onKeyboardClose: () => focusFirstBlockInView(sections),
 });
 

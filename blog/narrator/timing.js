@@ -102,6 +102,10 @@ export class Timeline {
     return this.#passages;
   }
 
+  get hasExplainers() {
+    return this.#passages.size > 0;
+  }
+
   /**
    * What an explainer points at after a word of it, each part once; null stands for its whole subject.
    *

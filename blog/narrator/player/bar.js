@@ -89,7 +89,8 @@ export class ControlBar {
    * @param {() => void} options.onDrop the visitor has let go of the slider
    * @param {Element} options.autoScrollControl
    * @param {() => boolean} options.isAutoScrollOn
-   * @param {import('./explainer-controls.js').ExplainerControls} options.explainerControls
+   * @param {import('./explainer-controls.js').ExplainerControls | null} options.explainerControls null on a post without
+   *   explainers
    * @param {() => void} options.onKeyboardClose the bar was closed by keyboard and has gone out of view, so the
    *   keyboard focus needs another place
    */
@@ -149,8 +150,12 @@ export class ControlBar {
     this.#speed = this.#element.querySelector('select');
     this.#speed.append(...SPEEDS.map(speedOption));
     this.#speed.addEventListener('change', () => { this.#sound.speed = Number(this.#speed.value); });
-    this.#element.querySelector('.narration-time').after(explainerControls.element);
-    this.#element.querySelector('.narration-speed').after(autoScrollControl, explainerControls.resume);
+    this.#element.querySelector('.narration-speed').after(autoScrollControl);
+
+    if (explainerControls !== null) {
+      this.#element.querySelector('.narration-time').after(explainerControls.element);
+      autoScrollControl.after(explainerControls.resume);
+    }
 
     this.#element.querySelector('.narration-close').addEventListener('click', (event) => this.#close(event));
   }

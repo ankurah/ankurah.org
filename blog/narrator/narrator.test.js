@@ -280,6 +280,17 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
+test('captions are offered on a post that has an explainer, and not on one that has none', async () => {
+  const captionsButton = () => bar().querySelector('.narration-captions');
+  expect(captionsButton()).not.toBeNull();
+
+  bar().remove();
+  for (const explainer of document.querySelectorAll('aside')) explainer.remove();
+  await loadNarrator();
+
+  expect(captionsButton()).toBeNull();
+});
+
 describe('a click on a sentence', () => {
   test('does nothing before the narration is opened', () => {
     clickWords('#prose');
