@@ -48,13 +48,13 @@ h1 span { color: #c8c8ff; white-space: nowrap; }
 .cover a { display: inline-block; font-weight: 600; color: #aeeadd; margin-top: 1rem; text-decoration: none; }
 .cover a:hover { text-decoration: underline; }
 .cover img { position: absolute; width: 36%; top: 50%; right: -2%; transform: translateY(-50%); z-index: -1; }
-.story { margin: clamp(2.25rem, 5vw, 4rem) auto; width: min(100% - 2.5rem, var(--measure)); font-size: 1.15rem; }
+.story { margin: 2.25rem auto clamp(2.25rem, 5vw, 4rem); width: min(100% - 2.5rem, var(--measure)); font-size: 1.15rem; }
 .story > * + *, details > * + * { margin-top: 1.2em; }
 .story > h2 {
   margin-top: 3.4rem;
   scroll-margin-top: 1rem;
 }
-.story > h2:first-child { margin-top: 0; }
+.story > figure[data-narration="player"] + h2 { margin-top: 2.2rem; }
 h2 {
   line-height: 1.17;
   font-size: clamp(1.7rem, 4vw, 2.15rem);
@@ -129,6 +129,26 @@ pre b { color: #b7beff; font-weight: 550; }
 .entity-card dl div + div { border-top: 1px solid var(--line); }
 .entity-card dt { font: 600 .9rem/1.4 ui-monospace, monospace; color: var(--link); }
 .entity-card dd { margin: 0; }
+/* What the narration points at in the card, which has no place on paper. */
+@media screen {
+  .entity-card figcaption[data-pointed] {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+    box-shadow: none;
+  }
+  .entity-card figcaption[data-pointed]::before {
+    content: "";
+    position: absolute;
+    inset: -.1875rem -.5rem;
+    z-index: -1;
+    background: var(--narration-element-point, #dff6ed);
+    box-shadow: -4px 0 var(--narration-accent, #16695f);
+    pointer-events: none;
+  }
+  .entity-card dl div:first-child[data-pointed] { border-radius: .5rem .5rem 0 0; }
+  .entity-card dl div:last-child[data-pointed] { border-radius: 0 0 .5rem .5rem; }
+}
 .schema { text-align: center; background: #fafcff; }
 .publishers, .schema figcaption { display: grid; grid-template-columns: 1fr 1fr; }
 .publishers > div { --hue: #315699; padding: 1.1rem .25rem 0; position: relative; }

@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Announcing Ankurah 0.10 · Ankurah Blog</title>
-  <meta name="description" content="Ankurah 0.10 introduces an entity-component system (ECS), signed graph streams and atomic writes across all four storage engines.">
+  <meta name="description" content="Ankurah 0.10 changes how nodes identify entities, compare histories and commit edits. Both the wire and storage formats have changed.">
   <link rel="icon" href="/images/logo-128.png">
-  <link rel="stylesheet" href="post.css">
+  <link rel="stylesheet" href="/blog/post.css">
+  <link rel="stylesheet" href="/blog/narrator/narrator.css">
 </head>
 <body>
   <a class="skip" href="#post">Skip to article</a>
@@ -20,102 +21,68 @@
 
   <main id="post">
     <article>
-      <header>
+      <header data-narration="skip">
         <div class="cover">
           <p class="date">Release <span>·</span> <time datetime="2026-12-20">December 20, 2026</time></p>
           <h1>Announcing <span>Ankurah 0.10</span></h1>
-          <p>Ankurah is now an entity-component system (ECS). This release also introduces signed graph streams and atomic writes across all four storage engines.</p>
-          <a href="#stream-shapes">Explore stream shapes <span aria-hidden="true">↓</span></a>
-          <img src="release.svg" alt="">
+          <p>Foundations for local-first software</p>
+          <img src="/blog/cover.svg" alt="">
         </div>
       </header>
 
       <div class="story">
-        <h2 id="changes">Entity-Component Graphs Are the Future</h2>
-        <p class="thesis">The secret to making every app interoperable.</p>
-        <p>Ankurah 0.10 introduces <a href="/models.html">components</a>. Each component describes one aspect of an entity. An entity has no single type. Its unique ID and its current set of components define it.</p>
-        <p>Here’s one entity with three components.</p>
-        <figure class="entity-card" aria-label="Entity 1 and its three components">
-          <figcaption><strong>Entity 1</strong><span>3 components</span></figcaption>
-          <dl>
-            <div><dt>Outcome</dt><dd>200 name badges ready for check-in</dd></div>
-            <div><dt>Assignment</dt><dd>Alice</dd></div>
-            <div><dt>Deadline</dt><dd>Today at 4 PM</dd></div>
-          </dl>
+        <figure data-narration="player">
+          <audio controls preload="none" src="narration.mp3" data-timing="narration.json"></audio>
+          <figcaption>Listen to this post</figcaption>
         </figure>
-        <p>Put those three aspects together and you’ve described a task. You could give a <code>Task</code> component an <code>assignee</code> field, but with an <code>Assignment</code> component you can assign <strong>anything</strong>. And you can also compose queries in the same way.</p>
-        <p>The “Assigned to me” panel in your app only needs to understand <code>Assignment</code> to find everything Alice is responsible for, regardless of the type of record.</p>
-        <pre id="examples" class="query-line"><code><b>let</b> items = ctx.fetch::&lt;(Outcome, Assignment, Deadline)&gt;(<wbr>(<span class="str">"assignee = ? AND deadline &lt; ?"</span>, alice, tomorrow)).<b>await</b>?;
 
-println!(<span class="str">"{} by {}"</span>, items[0].0.summary()?, items[0].2.deadline()?);</code></pre>
-        <p>This query finds every entity that has all the specified components, is assigned to Alice, and is due before tomorrow. You can also <a href="/queries/index.html">fetch a single component</a> or ask for <code>Entity</code> and explore its properties through an <code>EntityView</code>.</p>
+        <p class="thesis">Ankurah 0.10 lays the groundwork for local-first apps. We’ve changed how nodes identify entities, compare histories and commit edits.</p>
+        <p>Even with data in its cache, a client node <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/README.md#quick-example">still needs a durable peer to start</a>. Ankurah isn’t fully local-first yet, but it will be in 0.11.</p>
 
-        <h2 id="commons">How do we agree on the schema?</h2>
-        <p>Two apps can agree on one component at a time. Say Foo Corp runs the conference and Bar Corp prints the badges. They want to share records and know who owns each one.</p>
-        <p>They can start by sharing a definition of <code>Ownership</code>. Giving a field the same name in both apps won’t do it. In Ankurah you <em>mint</em> a component once, then publish its definition or send it directly to another developer. Anyone who uses that definition gets the same IDs for the component and its properties.</p>
-        <p>We created <a href="/commons.html">Ankurah Commons</a> to give developers a head start. It’s a library of components that teams can adopt individually. Foo Corp and Bar Corp can use <code>Ownership</code> from Commons today and adopt <code>Assignment</code> when they’re ready to coordinate the work.</p>
-        <figure class="schema" aria-label="Two companies share component definitions and publish their own">
-          <div class="publishers">
-            <div><strong>Foo Corp</strong><span>Publishes</span><code>Registration</code><code>BadgeDesign</code></div>
-            <div><strong>Bar Corp</strong><span>Publishes</span><code>PrintRun</code><code>Shipment</code></div>
-          </div>
-          <div class="shared">
-            <strong>Both use Ankurah Commons</strong>
-            <div><code>Ownership</code><code>Assignment</code></div>
-          </div>
-          <figcaption>
-            <span>Badge design <b>Owned by Foo Corp</b></span>
-            <span>Print run <b>Owned by Bar Corp</b></span>
-          </figcaption>
-        </figure>
-        <p>Now either app can tell who owns the badge design and who owns the print run. Foo Corp can change how it handles registrations without asking Bar Corp to change its software.</p>
+        <h2 id="histories">How we compare two histories</h2>
+        <p>Two nodes that receive the same creation event now use its ID as the entity’s ID.</p>
+        <p>An event’s <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/docs/internals/event-dag.md">generation</a> measures its depth in the entity’s history. When we compare two branches, we read the deepest events first.</p>
+        <p>Even if two branches had just split, 0.9 read their entire shared history. In 0.10, when the branches meet at a single event, we read only that event and the ones since the split.</p>
+        <p>In a <a href="/performance/">benchmark</a> with 64 successive forks and merges, the number of events read fell from 192 to 3. Local commits and catch-up over 1,000 events took longer in the same study.</p>
+        <p>For <a href="/models/merge-strategy.html">last-write-wins fields</a>, we now keep the value from the higher generation. Event IDs break ties.</p>
 
-        <h2 id="streams">Ankurah Streams</h2>
-        <p><a href="/guides/streams.html">Ankurah Streams</a> lets you send a graph of related entities in one RPC response. The receiver can start using the first entity while the rest of the graph is still on the wire. Neither side needs an Ankurah database.</p>
-        <p>For example, the server sends the assignment first, then the person it points to. Here’s how the client reads both.</p>
-        <pre><code><b>let</b> reader = Reader::new(response);
-<b>let</b> assignment = reader.entry_point::&lt;Assignment&gt;().<b>await</b>?;
-<b>let</b> person = assignment.assignee()?.<b>await</b>?;</code></pre>
-        <p>The last line follows the reference to Alice. If her record hasn’t arrived yet, it waits for it on the same stream. There’s no second request.</p>
-        <p>You can close the stream after one response or keep it open to send more records and updates. A signed stream can carry both entities with permanent IDs and anonymous entities whose IDs are local to the stream.</p>
-
-        <h3 id="stream-shapes">Explore stream shapes</h3>
-        <p>Ankurah Streams can carry a list of independent records, a tree of replies, or a graph where several records point to the same person. Choose a shape below, then step through the stream to see when each reference becomes available.</p>
-        <iframe class="digest-figure" src="/guides/stream/traversal.html" title="Compare tree, diamond and list streams" loading="lazy"></iframe>
-        <p class="links"><a href="/guides/stream/traversal.html">Open the diagrams</a> · <a href="/guides/streams.html#send-the-album-first">Run the example</a> · <a href="/guides/streams.html#choose-what-to-keep">Choose what to keep</a></p>
-        <p>In the tree, switch between <strong>Leaves first</strong> and <strong>Root first</strong>. The orange ring shows which entity the reader is waiting for. Green nodes are in memory. Turn on <strong>Take and drop each entity</strong> and watch how sending the root first cuts peak memory from four entities to one.</p>
-
-        <h2>More highlights from 0.10</h2>
+        <h2 id="nodes">Storage and connections</h2>
         <dl class="changes">
-          <dt>Entity identity</dt>
-          <dd>Two nodes that receive the same creation event now derive the same entity ID. Later edits leave that ID intact.</dd>
-          <dt>Atomic writes</dt>
-          <dd>PostgreSQL, SQLite, Sled and IndexedDB commit events and entity states together. If a conflict forces a retry, readers never see half the transaction.</dd>
-          <dt>Concurrent edits</dt>
-          <dd>Replicas can agree on which write wins even when their clocks disagree. Last-write-wins fields compare event generations and use event IDs to break ties.</dd>
-          <dt><a href="/guides/node-lifecycle.html">Node lifecycle</a></dt>
-          <dd>Start a node without creating a System root. Keep its identity by reopening the same storage, or reset it explicitly. Peers check protocol compatibility when they connect.</dd>
-          <dt>Native Swift</dt>
-          <dd>Swift apps can use entity IDs as dictionary keys and await commits and reference lookups on their own threads through the generated UniFFI bindings.</dd>
+          <dt><a href="/transactions.html">Atomic writes</a></dt>
+          <dd>All four storage engines now commit a node’s events, entity states and query indexes in one transaction. Sled reads can overlap a commit, and a client node sends events to its peer before committing locally.</dd>
+          <dt><a href="/digest-tree/index.html">Digest trees</a></dt>
+          <dd>Storage engines can now store summaries for comparing two sets without sending everything in them. Nodes don’t use these trees in 0.10.</dd>
+          <dt><a href="/guides/connecting.html">Connecting nodes</a></dt>
+          <dd>Independently created nodes can now connect without a shared System root. Peers reject connections if their protocol versions differ.</dd>
+          <dt>Node lifecycle</dt>
+          <dd>A node reports whether it’s starting, running or halted. Calling <code>reset</code> erases its store and halts that node permanently.</dd>
           <dt>Failure testing</dt>
-          <dd>We can now replay multi-node simulations, interrupt writes and merges with a crash, and check that live queries converge when events arrive in different orders.</dd>
+          <dd>Our simulations drop, duplicate and reorder messages between nodes. Our crash tests kill a process just before or just after a storage commit, then reopen the store.</dd>
         </dl>
 
-        <h2 id="start">Get started with 0.10</h2>
-        <p>Follow the <a href="/getting-started/quick-start.html">Quick Start</a> to run your first live query. For existing applications, the <a href="/guides/upgrading.html">upgrade guide</a> covers the new wire and storage formats.</p>
-        <details>
-          <summary>Run the complete example</summary>
-          <p>The example creates the three components above, fetches the matching entity, and follows the reference to Alice over a signed stream.</p>
-          <pre><code>cargo new ankurah-example
-cd ankurah-example
-cargo add ankurah@0.10.2 ankurah-storage-sled@0.10.2 anyhow@1
-cargo add tokio@1 --features macros,rt</code></pre>
-          <p>Save <a href="main.rs" download>main.rs</a>, <a href="assignment.evpack" download>assignment.evpack</a> and <a href="person.evpack" download>person.evpack</a> together in <code>src/</code>, replacing the generated <code>main.rs</code>. Run <code>cargo run</code> from the project directory.</p>
-        </details>
+        <h2 id="changes">What changes in your code</h2>
+        <p><a href="/models.html"><code>Component</code></a> replaces <code>Model</code>. An entity can carry several components, and you can add more in a later transaction.</p>
+        <p>When you <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/evpack-cli/README.md">mint a component</a>, every app that uses that definition gets the same component and property IDs.</p>
+        <dl class="changes">
+          <dt><a href="/queries/index.html">Queries</a></dt>
+          <dd>In Rust, when you call <code>get</code>, <code>fetch</code> or <code>query</code>, specify a component type or <code>Entity</code>. You still get views back.</dd>
+          <dt>Rust tuples</dt>
+          <dd>Request a tuple of components to get one view of each. You can also pass up to twelve positional values to <code>fetch</code> and <code>query</code> in a flat tuple.</dd>
+          <dt>Query results</dt>
+          <dd>On Sled and IndexedDB, queries now check every condition on an indexed column. <code>AND</code> now takes precedence over <code>OR</code>. <code>IS NULL</code> now matches a missing property, including in read policies.</dd>
+          <dt>Ankurah Streams</dt>
+          <dd>You can send related entities in a signed stream. Neither side needs a database.</dd>
+          <dt>Swift</dt>
+          <dd>With the generated UniFFI bindings, Swift apps can await commits and reference lookups on their own threads.</dd>
+        </dl>
+
+        <h2 id="upgrading">Upgrading from 0.9</h2>
+        <p>Both the wire and storage formats have changed. Nodes running 0.9 and 0.10 can’t talk to each other.</p>
+        <p>There’s no migration tool. Use the <a href="/guides/upgrading.html">upgrade guide</a> to plan and test your import into a fresh store, and expect entity IDs to change.</p>
       </div>
     </article>
   </main>
   <footer><a href="/blog/">← Ankurah Blog</a><a href="https://github.com/ankurah/ankurah">GitHub ↗</a></footer>
-  <script src="post.js"></script>
+  <script type="module" src="/blog/narrator/narrator.js"></script>
 </body>
 </html>

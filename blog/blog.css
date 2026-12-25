@@ -13,6 +13,7 @@ nav, footer, .brand { display: flex; align-items: center; flex-wrap: wrap; gap: 
 nav { padding: 1.05rem 0; }
 .brand { gap: .6rem; margin-right: auto; font-size: 1.45rem; font-weight: 650; }
 h1 { margin: clamp(2rem, 5vw, 4rem) 0 1.2rem; font-size: clamp(2.15rem, 4vw, 3.4rem); letter-spacing: -.045em; }
+article + article { margin-top: 1.5rem; }
 .post {
   display: grid;
   grid-template-columns: 3fr 2fr;
