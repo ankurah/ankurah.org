@@ -1,9 +1,12 @@
 import { expect, test } from 'bun:test';
+import { join } from 'node:path';
 
 import { parseHTML } from 'linkedom';
 
 import { type Demos, UnknownDemoNameError } from './demos.ts';
-import { readPostSections } from './post.ts';
+import { readNarratedPost, readPostSections } from './post.ts';
+
+const SITE_DIR = join(import.meta.dir, '../..');
 
 const DEMOS: Demos = new Map([['/demo.html', { states: new Map([['one', { step: 1 }], ['two', { step: 2 }]]), points: new Set(['node-a']) }]]);
 
@@ -36,11 +39,15 @@ test.each([
   expect(() => read(paragraphs, src)).toThrow(`blog/post, section "shapes": ${problem}`);
 });
 
-test('the site lists the stream figure under the address a post gives it, with the figure\'s own names', () => {
-  const figure = '/guides/stream/traversal.html';
+test.each([
+  ['ankurah-streams', '/guides/stream/traversal.html'],
+  ['entity-component-graphs', '/blog/entity-component-graphs/badge-job.html'],
+])('the site lists the demo in %s under the address and with the names that the post uses', (name, address) => {
+  const post = readNarratedPost(SITE_DIR, name)!;
+  const explained = readPostSections(post).flatMap(({ blocks }) => blocks.filter(({ explainer }) => explainer?.operatesDemo));
 
-  expect(readPostSections(postExplaining(figure, '<p data-state="tree-leaves-1" data-point="node-a">A</p>'))[0].blocks).toHaveLength(2);
-  expect(() => readPostSections(postExplaining(figure, '<p data-state="tree-leaves-9">A</p>'))).toThrow(
-    `the demo "${figure}" has no state "tree-leaves-9"`,
-  );
+  expect(new Set(explained.map(({ explainer }) => explainer!.subject.getAttribute('src')))).toEqual(new Set([address]));
+
+  explained[0].explainer!.subject.setAttribute('src', '/moved.html');
+  expect(() => readPostSections(post)).toThrow('an explainer operates "/moved.html"');
 });

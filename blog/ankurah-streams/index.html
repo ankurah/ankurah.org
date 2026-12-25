@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ankurah Streams · Ankurah Blog</title>
+  <meta name="description" content="Send related entities in one signed response with Ankurah Streams. Follow references, control what stays in memory and check who signed the complete message.">
+  <link rel="icon" href="/images/logo-128.png">
+  <link rel="stylesheet" href="/blog/post.css">
+  <link rel="stylesheet" href="/blog/narrator/narrator.css">
+</head>
+<body>
+  <a class="skip" href="#post">Skip to article</a>
+  <nav aria-label="Primary">
+    <a class="brand" href="/"><img width="38" height="38" src="/images/logo-128.png" alt="">Ankurah</a>
+    <a href="/blog/">Blog</a>
+    <a href="/ecosystem/">Ecosystem</a>
+    <a href="/what-is-ankurah.html">Documentation</a>
+    <a href="/getting-started/quick-start.html">Quick start</a>
+  </nav>
+
+  <main id="post">
+    <article>
+      <header data-narration="skip">
+        <div class="cover">
+          <p class="date">Worked example <span>·</span> <time datetime="2026-12-25">December 25, 2026</time></p>
+          <h1>Ankurah <span>Streams</span></h1>
+          <p>When can you use the first record in a signed response?</p>
+          <a href="#stream-shapes">Try two stream orders <span aria-hidden="true">↓</span></a>
+          <img src="/blog/cover.svg" alt="">
+        </div>
+      </header>
+
+      <div class="story">
+        <figure data-narration="player">
+          <audio controls preload="none" src="narration.mp3" data-timing="narration.json"></audio>
+          <figcaption>Listen to this post</figcaption>
+        </figure>
+
+        <p class="thesis">Your app reads two records from a signed response, finds the name it needs and stops. Has it checked a signature?</p>
+        <p>With the default reader in Ankurah Streams, it might never reach one.</p>
+        <p>A print shop needs a contact for a conference badge order. The organizer sends an assignment and the person it points to in one response.</p>
+        <p>A stream carries <a href="/blog/entity-component-graphs/">entities and the references between them</a> as a sequence of bytes. You choose which components to send. The recipient gets their values without their edit history.</p>
+        <p>You supply the transport. Our <a href="#run">Rust example</a> starts with a response in memory.</p>
+
+        <h2 id="write">Read the assignment first</h2>
+        <p>The organizer writes Alice’s record first, then an assignment that points to her. The assignment is the <em>entry point</em>, the record the shop asks for first.</p>
+        <p data-narration="skip">In the code, <code>foo_corp</code> is the organizer’s signing key. The program uses fixed test keys. <strong>Never use them in production.</strong></p>
+        <pre id="writer"><code><b>let</b> writer = Writer::in_memory(foo_corp);
+<b>let</b> alice = <span id="write-alice">writer.insert(Person { name: <span class="str">"Alice"</span>.into() })</span>.<b>await</b>?;
+writer
+    .<span id="write-entry">insert_entry_point</span>(Assignment { assignee: <span id="write-ref">alice.r()</span> })
+    .<b>await</b>?;
+<b>let</b> bytes = <span id="write-finish">writer.finish().<b>await</b>?</span>;</code></pre>
+        <aside hidden data-narration="explainer" data-for="writer" data-title="What goes in the response?">
+          <p data-point="write-alice">Writing Alice’s record gives us a handle. <span data-point="write-ref">We use it here to make the reference.</span></p>
+          <p data-point="write-entry">This is how we tell the reader where to start.</p>
+          <p data-point="write-finish">When we finish, the writer signs the contents and gives us the bytes. Both records come before the signature.</p>
+        </aside>
+        <p data-narration="skip">This writer signs only at the end of the stream.</p>
+        <p>The default reader makes each record available as it arrives. When it finds the assignment, it already has Alice’s record. It can follow the reference and return her name without a second request.</p>
+        <p>If the shop stops at Alice’s name, the reader never reaches the signature. Nothing keeps reading in the background.</p>
+        <p>Suppose someone changed the name but left the original signature in place. The reader would catch the change only if it read on to that signature.</p>
+
+        <h2 id="trust">Whose signature counts?</h2>
+        <p>The default reader checks each signature it reaches, but it accepts any signer. Someone could send a different response signed with their own key.</p>
+        <p>The shop already has the organizer’s public key. It can require a signature from that key before it sees either record.</p>
+        <pre id="receiver"><code><b>let</b> reader =
+    Reader::new(bytes)<wbr>.<span id="read-key">with_required_signer(<wbr>foo_corp_key)</span>?;
+<b>let</b> assignment = <span id="read-entry">reader.entry_point::&lt;Assignment&gt;()<wbr>.<b>await</b>?</span>;
+<b>let</b> person = <span id="read-person">assignment.assignee()?.<b>await</b>?</span>;
+println!(<span class="str">"{} is responsible for the badges"</span>, <span id="read-name">person.name()?</span>);</code></pre>
+        <aside hidden data-narration="explainer" data-for="receiver" data-title="Read the same response with two different keys">
+          <p data-point="read-key">Here’s the key the shop trusts. <span data-point="read-entry">Now the first lookup has to wait for the signature at the end.</span></p>
+          <p data-point="read-person">We can follow the reference to the person.</p>
+          <p data-point="read-name">The program prints “Alice is responsible for the badges.”</p>
+          <p data-point="read-key">In a second test, the program puts a different public key here and reads the very same bytes. <span data-point="read-entry">This time even the first lookup fails.</span></p>
+        </aside>
+        <p data-narration="skip">With the organizer’s key, the program prints “Alice is responsible for the badges.” Require a different key for those same bytes and the entry point lookup fails.</p>
+        <p>The reader holds back each batch until it verifies a signature from the required key. Since the organizer signed only at the end, the reader had to buffer the whole response.</p>
+
+        <h2 id="before-the-end">A deadline arrives later</h2>
+        <p>The shop needs a contact now. The organizer hasn’t settled on a deadline. Can the shop verify the assignment while the stream is still open?</p>
+        <p>Yes. A signature partway through the stream is a <em>checkpoint</em>. It covers all the content so far. The writer flushes its output at each checkpoint.</p>
+        <p>This time the organizer signs after each update. The shop still requires the organizer’s signature.</p>
+        <p data-narration="skip">The writer uses <code>SigningSchedule::EACH</code>. The handle <code>sent</code> refers to the entity with the assignment.</p>
+        <pre id="open-stream"><code><b>let</b> assignment = <span id="open-entry">reader.entry_point::&lt;Assignment&gt;()<wbr>.<b>await</b>?</span>;
+println!(
+    <span class="str">"Open stream: has a deadline yet? {}"</span>,
+    <span id="open-has">assignment.has::&lt;Deadline&gt;()?</span>
+);
+
+// 4 p.m. UTC on December 24, 2026, as a Unix timestamp in seconds.
+<span id="open-add">sent.add_components(Deadline { deadline: 1_798_128_000 }).<b>await</b>?</span>;
+<b>let</b> deadline = <span id="open-wait">reader.wait_for::&lt;Deadline&gt;(<wbr>&amp;assignment)<wbr>.<b>await</b>?</span>;
+println!(
+    <span class="str">"Open stream: due at {}, still open? {}"</span>,
+    deadline.deadline()?,
+    <span id="open-status">!reader.is_complete()</span>
+);</code></pre>
+        <aside hidden data-narration="explainer" data-for="open-stream" data-title="Two reads on an open stream">
+          <p data-point="open-entry">The first checkpoint covers Alice’s record. The second covers both records, so we can read the assignment.</p>
+          <p data-point="open-has">Is there a deadline yet? This check returns false.</p>
+          <p data-point="open-add">Now the organizer adds a deadline to the same entity. The next signature covers all three writes.</p>
+          <p data-point="open-wait">Here we wait for the deadline component to arrive.</p>
+          <p data-point="open-status">We can read the deadline, and the stream is still open.</p>
+        </aside>
+        <p data-narration="skip">The first check returns false. Then the organizer adds a deadline to the same entity. The shop can read it at the next checkpoint, while the stream is still open.</p>
+        <p>If the organizer moves the deadline, the shop can read the new time through the same view once the reader processes the update.</p>
+
+        <h2 id="complete">Who signed the whole order?</h2>
+        <p>Imagine the connection breaks right after the deadline comes through. The shop has a valid signature on the contents so far. That checkpoint can’t tell the shop whether there was more to come.</p>
+        <p>Even if the organizer signs every batch, a different key can sign the end. If the shop needs the organizer’s signature on the whole message, it has to check the final signature.</p>
+        <p data-narration="skip">Here the shop reads the original two-record response to the end, then checks the final signature against the organizer’s public key.</p>
+        <pre id="complete-check"><code><b>let</b> (graph, _) = Reader::new(bytes)<wbr>.<span id="read-all">read_all().<b>await</b>?</span>;
+graph.<span id="final-key">require_final_signature(<wbr>foo_corp_key)</span>?;</code></pre>
+        <aside hidden data-narration="explainer" data-for="complete-check" data-title="Check the complete message">
+          <p data-point="read-all">Here we’re reading the original two-record response again. We can use a default reader because we wait until the next check succeeds before acting.</p>
+          <p data-point="final-key">Does the final signature match the organizer’s public key? If it doesn’t, the function returns an error here.</p>
+        </aside>
+        <p>Your app still has to decide whether the signer can place an order and check whether you’ve already filled it. Ankurah Streams doesn’t encrypt the contents.</p>
+
+        <h2 id="stream-shapes">What can the reader forget?</h2>
+        <p>When the organizer signs after each write, the shop can verify one record at a time. How long does it need to keep each one?</p>
+        <p>By default the reader keeps every entity it reads. You can <em>take</em> an entity to mark it for release. The reader lets it go once the last view and any pending deliveries are gone.</p>
+        <p>In the diagram, one app sees each write as it arrives. Each entity arrives once. There are no extra views or pending deliveries. The orange ring shows what we’re looking for. Green circles show what’s in memory.</p>
+        <p data-narration="skip">In the tree, turn on <strong>Take and drop each entity</strong>. Select <strong>Leaves first</strong> and press <strong>Play</strong>. Watch the peak at the top right as the records arrive, or select step <strong>4</strong> to pause the diagram. Repeat with <strong>Root first</strong>.</p>
+        <iframe id="stream" class="digest-figure" src="/guides/stream/traversal.html" title="Compare tree, diamond and list streams" loading="lazy" data-fit-figure></iframe>
+        <aside hidden data-narration="explainer" data-for="stream" data-title="When can we let a record go?">
+          <p data-state="tree-leaves-1" data-point="node-a">We ask for record A, the root of the tree. <span data-point="node-d">The sender starts with the leaves. Here comes D.</span></p>
+          <p data-state="tree-leaves-2" data-point="node-c">Here’s C. <span data-point="node-a">We’re still waiting for A.</span></p>
+          <p data-state="tree-leaves-3" data-point="node-b">Now B arrives. We have three records in memory and our first call is still waiting.</p>
+          <p data-state="tree-leaves-4" data-point="node-a">A arrives last. The call returns with all four records in memory.</p>
+          <p data-state="tree-leaves-5" data-point="node-b">Now follow the reference to B. The reader already has it, so the lookup needs no more bytes.</p>
+          <p data-state="tree-leaves-take-4" data-point="node-a">Let’s go back one step and turn on “Take and drop each entity.” We still had to read past three records to get to A.</p>
+          <p data-state="tree-leaves-take-5" data-point="node-a">Now A is gone. <span data-point="node-b">We’re looking at B with three records left in memory.</span></p>
+          <p data-state="tree-root-take-1" data-point="node-a">Let’s leave that box checked and send the root first. We’ll save both references and let A go.</p>
+          <p data-state="tree-root-take-2" data-point="node-b">B comes next. We’ll save its reference to D.</p>
+          <p data-state="tree-root-take-3" data-point="node-c">When C arrives, B is gone.</p>
+          <p data-state="tree-root-take-4" data-point="node-d">We follow the reference we saved from B. There’s D. Our peak dropped from four records to one. If we’d kept every record, either order would have left us with all four.</p>
+          <p data-state="diamond-first-take-4" data-point="node-d">In the diamond, two paths lead to D. Think of D as Alice. <span data-point="node-b">We’ve just followed the first assignment to her.</span> Can we drop her record?</p>
+          <p data-state="diamond-first-take-5" data-point="node-c">Here’s the reference we saved from the second assignment. <span data-point="node-d">Alice’s record is gone. The stream ends without another write for her, so the lookup fails.</span></p>
+        </aside>
+        <p class="links" data-narration="skip"><a href="/guides/stream/traversal.html">Open the diagram</a> · <a href="/guides/streams.html#choose-what-to-keep">Choose what to keep</a></p>
+        <p data-narration="skip">With the leaves first, the reader holds three records while it waits for the root. The peak is four. With the root first, the peak drops to one. To do that, save each parent’s references before you let it go. Uncheck the box and both orders peak at four.</p>
+        <p data-narration="skip">Now try the diamond with the box checked. Imagine B and C are two assignments and D is Alice. Drop D after the first visit and the second lookup fails when the stream ends.</p>
+        <p>A lookup can wait for a record farther along in the stream. It can’t rewind. After you release a record, a new write for the same ID brings back only the fields it contains.</p>
+        <p>If the organizer sends Alice’s record just once, keep it until you’ve followed both assignments to her.</p>
+
+        <details id="run" data-narration="skip">
+          <summary>Run the Rust example</summary>
+          <p>The <a href="main.rs" download>program</a> runs the signing examples in one process. It also shows how to edit a stored name on an Ankurah node. The diagram is a separate simulation.</p>
+          <p>In a new Cargo binary project, add <code>ankurah</code> and <code>ankurah-storage-sled</code> at version 0.10.2, <code>anyhow</code> at version 1, <code>tokio</code> at version 1 with <code>io-util</code>, <code>macros</code> and <code>rt</code>, and <code>tokio-util</code> at version 0.7 with <code>compat</code>.</p>
+          <p>Replace the generated <code>src/main.rs</code> with the program. Put <a href="/blog/ankurah-0-10/person.evpack" download>person.evpack</a>, <a href="/blog/ankurah-0-10/assignment.evpack" download>assignment.evpack</a> and <a href="deadline.evpack" download>deadline.evpack</a> beside it, then run the project with Cargo.</p>
+          <p>For a project that only uses streams, the <a href="/guides/streams.html">Streams guide</a> covers how to build without the database.</p>
+        </details>
+      </div>
+    </article>
+  </main>
+  <footer><a href="/blog/">← Ankurah Blog</a><a href="https://github.com/ankurah/ankurah">GitHub ↗</a></footer>
+  <script type="module" src="/blog/fit-figures.js"></script>
+  <script type="module" src="/blog/narrator/narrator.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entity-Component Graphs · Ankurah Blog</title>
+  <meta name="description" content="Follow two IDs from a job card to a person and a component definition. See why one query finds two assignments and another finds only one.">
+  <link rel="icon" href="/images/logo-128.png">
+  <link rel="stylesheet" href="/blog/post.css">
+  <link rel="stylesheet" href="/blog/narrator/narrator.css">
+</head>
+<body>
+  <a class="skip" href="#post">Skip to article</a>
+  <nav aria-label="Primary">
+    <a class="brand" href="/"><img width="38" height="38" src="/images/logo-128.png" alt="">Ankurah</a>
+    <a href="/blog/">Blog</a>
+    <a href="/ecosystem/">Ecosystem</a>
+    <a href="/what-is-ankurah.html">Documentation</a>
+    <a href="/getting-started/quick-start.html">Quick start</a>
+  </nav>
+
+  <main id="post">
+    <article>
+      <header data-narration="skip">
+        <div class="cover components-cover">
+          <p class="date">Concepts <span>·</span> <time datetime="2026-12-25">December 25, 2026</time></p>
+          <h1>Entity-Component <span>Graphs</span></h1>
+          <p>How much of a schema do two apps need to share?</p>
+          <img src="/blog/cover.svg" alt="">
+        </div>
+      </header>
+
+      <div class="story">
+        <figure data-narration="player">
+          <audio controls preload="none" src="narration.mp3" data-timing="narration.json"></audio>
+          <figcaption>Listen to this post</figcaption>
+        </figure>
+
+        <p class="thesis">Two apps can agree on how to assign work without having to agree on every detail of a job.</p>
+        <p>Ankurah is a database for apps that share data. Here’s a job on a conference checklist. It’s one <em>entity</em> with its own ID. Three <a href="/models.html">components</a> describe what needs doing, who’s doing it and when it’s due.</p>
+
+        <iframe id="entity" class="components-demo" src="/blog/entity-component-graphs/badge-job.html" title="The badge job and its three components" data-narration="skip" data-fit-figure></iframe>
+        <aside hidden data-narration="explainer" data-for="entity" data-title="Where do the two names come from?">
+          <p data-state="job" data-point="deadline">We need two hundred badges by four this afternoon.</p>
+          <p data-state="job" data-point="pair">Look at the middle row. Where do those two words come from? <span data-point="alice">Let’s start with Alice.</span></p>
+          <p data-state="rust" data-point="structs">Here are the three components as Rust structs. <span data-point="fields">Each field defines a property.</span></p>
+          <p data-state="rust" data-point="ref">The assignee field holds a reference to a person.</p>
+          <p data-state="reference" data-point="person">Follow it and we find a second entity. That’s where we read Alice’s name.</p>
+          <p data-state="reference" data-point="word">What about the word “Assignment”?</p>
+          <p data-state="reference" data-point="member">The job stores an ID for this component. <span data-point="call">What if we give it to the same lookup we just used for Alice?</span></p>
+          <p data-state="ids" data-point="definition">We get a third entity. This one defines the component.</p>
+          <p data-state="ids" data-point="names">Read the names across the bottom. Assignment. Alice. We’ve put the row back together.</p>
+          <p data-state="ids" data-point="stable">The job gives us the component ID. The definition gives us the name “Assignment.”</p>
+        </aside>
+
+        <p data-narration="skip">Where do the words in the middle row come from? In <strong>Rust structs</strong>, look at the <code>assignee</code> field. It holds a reference to a person.</p>
+        <p data-narration="skip">Choose <strong>Follow&nbsp;IDs</strong> to see how that reference leads to Alice’s name. Then choose <strong>Look&nbsp;up&nbsp;ID</strong>. Given the component ID, the same lookup finds the entity that defines <code>Assignment</code>. That’s where the label comes from.</p>
+        <p>Hand the job to someone else and the reference changes. The component ID stays the same.</p>
+        <p>Those links form an <em>entity-component graph</em>. An app that knows none of our Rust structs can still read the whole job, including its IDs and values. To look up a component or property name, it needs access to a node that has the definition.</p>
+
+        <h2 id="sharing">Counting jobs across two apps</h2>
+        <p>Alice takes on a second job, printing the conference programs. The conference app tracks the badge job. The print shop’s app tracks the print run.</p>
+        <p>Can the conference app count both jobs without knowing anything about paper or ink?</p>
+        <p>Ankurah matches components by ID. By default, a durable node can reuse one definition for two Rust structs named <code>Assignment</code> if their fields match. On independent systems, the same Rust code can give us different IDs.</p>
+        <p>To avoid that, we can <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/evpack-cli/README.md">mint the component</a> once and share <a href="/blog/ankurah-0-10/assignment.evpack" download>the resulting file</a>. Both developers compile against it and get the same IDs for the component and its properties.</p>
+        <p>Open the file and you’ll find three entries. One creates the entity that defines <code>Assignment</code>. Another defines the assignee property. The third links the two.</p>
+        <p>Suppose both apps use the same durable node and the conference app has permission to read both jobs. Each job has our shared <code>Assignment</code>, and both point to the same entity for Alice.</p>
+        <p>A <a href="/queries/index.html">query for that one component</a>, filtered by Alice’s ID, finds both jobs. That gives us a count of two for Alice.</p>
+
+        <h2 id="querying">From a count to a checklist</h2>
+        <p>Now Alice wants a checklist with a description and a deadline for each job.</p>
+        <p>Suppose both apps use the same definition of <code>Deadline</code> and both jobs are due this afternoon. Why does this Rust query find only the badge job?</p>
+        <pre id="query" class="query-line"><code><b>let</b> items = ctx.fetch::&lt;<wbr><span id="q-views">(<span id="q-outcome">Outcome</span>, Assignment, Deadline)</span>&gt;(<wbr>(<span id="q-filter" class="str">"assignee = ? AND deadline &lt; ?"</span>, <span id="q-values">alice, tomorrow</span>)).<b>await</b>?;
+
+println!(<span class="str">"{} by {}"</span>, <span id="q-summary">items[0].0.summary()?</span>, <span id="q-time">items[0].2.deadline()?</span>);</code></pre>
+        <aside hidden data-narration="explainer" data-for="query" data-title="Which jobs make the checklist?">
+          <p data-point="q-filter">The filter checks the assignee and the deadline. <span data-point="q-values">The first question mark stands for Alice’s ID. The second stands for the start of tomorrow.</span></p>
+          <p data-point="q-views">Both jobs pass that test. But we’ve also asked for three components.</p>
+          <p data-point="q-outcome">Look at the first one. Even though the filter never mentions an outcome, every match has to have one.</p>
+          <p data-point="q-summary">The query gives us one view per component. We read the summary from the first view <span data-point="q-time">and the deadline from the third.</span></p>
+        </aside>
+        <p data-narration="skip">The two question marks stand for Alice’s ID and the start of tomorrow. Both jobs pass that filter. But a match also needs all three components in the tuple. We get one view of each, in that order.</p>
+        <p>The shop keeps its description in a field of its own. The print run has no <code>Outcome</code>, so it counts as an assignment but stays off the checklist.</p>
+        <p>The shop can use the conference app’s definition of <code>Outcome</code>. With permission to edit the print run, the shop’s app can add that component in a later transaction. Give it the summary “Print the conference programs” and both jobs make the list.</p>
+        <p>For a count, the apps needed one shared component. For the checklist they needed three. The print shop can change how it tracks paper and ink without asking the conference team to change its software.</p>
+        <p class="links" data-narration="skip"><a href="/blog/ankurah-0-10/">Ankurah 0.10</a> · <a href="/blog/ankurah-streams/">Ankurah Streams</a></p>
+
+        <details id="run" data-narration="skip">
+          <summary>Run the badge example in Rust</summary>
+          <p>The <a href="/blog/ankurah-0-10/main.rs" download>example program</a> creates Alice and the badge job, runs the query and prints the summary and deadline. The deadline is a Unix timestamp in seconds. The query uses midnight UTC as the start of tomorrow. The print run is a thought experiment.</p>
+          <p>In a new Cargo binary project, add <code>ankurah</code> and <code>ankurah-storage-sled</code> at version 0.10.2, <code>anyhow</code> at version 1 and <code>tokio</code> at version 1 with the <code>macros</code> and <code>rt</code> features.</p>
+          <p>Replace the generated <code>src/main.rs</code> with the program. Put <a href="/blog/ankurah-0-10/assignment.evpack" download>assignment.evpack</a> and <a href="/blog/ankurah-0-10/person.evpack" download>person.evpack</a> beside it, then run the project with Cargo. The program also signs a stream containing the assignment and Alice’s record. Use the fixed signing key for this example only.</p>
+        </details>
+      </div>
+    </article>
+  </main>
+  <footer><a href="/blog/">← Ankurah Blog</a><a href="https://github.com/ankurah/ankurah">GitHub ↗</a></footer>
+  <script type="module" src="/blog/fit-figures.js"></script>
+  <script type="module" src="/blog/narrator/narrator.js"></script>
+</body>
+</html>

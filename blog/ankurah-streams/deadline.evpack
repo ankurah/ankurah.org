@@ -1,0 +1,23 @@
+[P5DZY9ELfNybZW93_wSKGnxCzVMmLwx-FYkTwePxRPk]
+nonce: DblL7oTi_uDlYE8B8AagIfy8g34xOxXh2_LE7Q_Dud8, timestamp: 2026-12-24T23:01:35.288Z
+lww: { label: "org.example.deadline", name: "Deadline" }, member: system:model
+
+[5XLabDCACvEDS2rwPtafPR45VfoXhdVdhAv3LpPOE6M]
+nonce: vBrX0S7dCt7d1ifegu-cGagg1Gj5pqwB2cwZHA-ue8E, timestamp: 2026-12-24T23:01:35.288Z
+lww: {
+    name: "deadline"
+    backend: "lww"
+    value_type: "i64"
+    minted_for: $org.example.deadline
+    target_model: none
+}
+member: system:property
+
+[PQCrX4bPMQqhhI6P92C8pK_Qtcek0B0u_Un45L14bQs]
+nonce: WW0XQrEeRPCPeZr1MPXJTJpNlAPyR2Bt7oIROh6j1d8, timestamp: 2026-12-24T23:01:35.288Z
+lww: {
+    model: $org.example.deadline
+    property: $deadline
+    optional: false
+}
+member: system:model-property

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Announcing Ankurah 0.10 · Ankurah Blog</title>
-  <meta name="description" content="Ankurah 0.10 changes how nodes identify entities, compare histories and commit edits. Both the wire and storage formats have changed.">
+  <meta name="description" content="Ankurah 0.10 changes how nodes identify entities, compare histories and commit edits. Check the new query rules and plan your upgrade from 0.9.">
   <link rel="icon" href="/images/logo-128.png">
   <link rel="stylesheet" href="/blog/post.css">
   <link rel="stylesheet" href="/blog/narrator/narrator.css">
@@ -36,49 +36,47 @@
           <figcaption>Listen to this post</figcaption>
         </figure>
 
-        <p class="thesis">Ankurah 0.10 lays the groundwork for local-first apps. We’ve changed how nodes identify entities, compare histories and commit edits.</p>
-        <p>Even with data in its cache, a client node <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/README.md#quick-example">still needs a durable peer to start</a>. Ankurah isn’t fully local-first yet, but it will be in 0.11.</p>
-
-        <h2 id="histories">How we compare two histories</h2>
-        <p>Two nodes that receive the same creation event now use its ID as the entity’s ID.</p>
-        <p>An event’s <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/docs/internals/event-dag.md">generation</a> measures its depth in the entity’s history. When we compare two branches, we read the deepest events first.</p>
-        <p>Even if two branches had just split, 0.9 read their entire shared history. In 0.10, when the branches meet at a single event, we read only that event and the ones since the split.</p>
-        <p>In a <a href="/performance/">benchmark</a> with 64 successive forks and merges, the number of events read fell from 192 to 3. Local commits and catch-up over 1,000 events took longer in the same study.</p>
-        <p>For <a href="/models/merge-strategy.html">last-write-wins fields</a>, we now keep the value from the higher generation. Event IDs break ties.</p>
-
-        <h2 id="nodes">Storage and connections</h2>
-        <dl class="changes">
-          <dt><a href="/transactions.html">Atomic writes</a></dt>
-          <dd>All four storage engines now commit a node’s events, entity states and query indexes in one transaction. Sled reads can overlap a commit, and a client node sends events to its peer before committing locally.</dd>
-          <dt><a href="/digest-tree/index.html">Digest trees</a></dt>
-          <dd>Storage engines can now store summaries for comparing two sets without sending everything in them. Nodes don’t use these trees in 0.10.</dd>
-          <dt><a href="/guides/connecting.html">Connecting nodes</a></dt>
-          <dd>Independently created nodes can now connect without a shared System root. Peers reject connections if their protocol versions differ.</dd>
-          <dt>Node lifecycle</dt>
-          <dd>A node reports whether it’s starting, running or halted. Calling <code>reset</code> erases its store and halts that node permanently.</dd>
-          <dt>Failure testing</dt>
-          <dd>Our simulations drop, duplicate and reorder messages between nodes. Our crash tests kill a process just before or just after a storage commit, then reopen the store.</dd>
-        </dl>
-
-        <h2 id="changes">What changes in your code</h2>
-        <p><a href="/models.html"><code>Component</code></a> replaces <code>Model</code>. An entity can carry several components, and you can add more in a later transaction.</p>
-        <p>When you <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/evpack-cli/README.md">mint a component</a>, every app that uses that definition gets the same component and property IDs.</p>
-        <dl class="changes">
-          <dt><a href="/queries/index.html">Queries</a></dt>
-          <dd>In Rust, when you call <code>get</code>, <code>fetch</code> or <code>query</code>, specify a component type or <code>Entity</code>. You still get views back.</dd>
-          <dt>Rust tuples</dt>
-          <dd>Request a tuple of components to get one view of each. You can also pass up to twelve positional values to <code>fetch</code> and <code>query</code> in a flat tuple.</dd>
-          <dt>Query results</dt>
-          <dd>On Sled and IndexedDB, queries now check every condition on an indexed column. <code>AND</code> now takes precedence over <code>OR</code>. <code>IS NULL</code> now matches a missing property, including in read policies.</dd>
-          <dt>Ankurah Streams</dt>
-          <dd>You can send related entities in a signed stream. Neither side needs a database.</dd>
-          <dt>Swift</dt>
-          <dd>With the generated UniFFI bindings, Swift apps can await commits and reference lookups on their own threads.</dd>
-        </dl>
+        <p class="thesis">Ankurah 0.10 is out. We’ve changed how nodes identify entities, compare histories and commit edits to storage.</p>
+        <p>This release lays the groundwork for fully local-first software in 0.11.</p>
+        <p>In 0.10, a client still <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/README.md#quick-example">needs a durable peer to start</a>, even with data in its cache. When you reconnect, our connectors don’t automatically <a href="/concurrency/guarantees.html">replay writes made offline</a>.</p>
 
         <h2 id="upgrading">Upgrading from 0.9</h2>
-        <p>Both the wire and storage formats have changed. Nodes running 0.9 and 0.10 can’t talk to each other.</p>
-        <p>There’s no migration tool. Use the <a href="/guides/upgrading.html">upgrade guide</a> to plan and test your import into a fresh store, and expect entity IDs to change.</p>
+        <p><strong>Both the wire and storage formats have changed.</strong> Nodes running 0.9 and 0.10 can’t talk to each other.</p>
+        <p>There’s no migration tool. Use the <a href="/guides/upgrading.html">upgrade guide</a> to plan and test your import into a fresh store. Expect entity IDs to change.</p>
+        <p>Review your queries and read policies. <code>AND</code> now takes precedence over <code>OR</code>. A missing property matches <code>IS NULL</code>, even in a read policy.</p>
+        <p>On Sled and IndexedDB, 0.9 could skip a second condition on a column the index already restricted. A query for people over twenty-five could still return thirty-year-olds you’d explicitly excluded. In 0.10 both conditions apply.</p>
+
+        <h2 id="nodes">What changes on a node</h2>
+        <dl class="changes">
+          <dt>Entity IDs</dt>
+          <dd>An entity now takes its ID from the event that created it.</dd>
+          <dt><a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/docs/internals/event-dag.md">Comparing histories</a></dt>
+          <dd>When two branches of an entity’s history meet at a single event, the comparison can stop there. In 0.9 a node might have to read all the way back to the first event.</dd>
+          <dt><a href="/models/merge-strategy.html">Last write wins</a></dt>
+          <dd>An event’s generation measures its depth in the history. For fields that use this rule, we keep the value from the higher generation. Event IDs break ties.</dd>
+          <dt><a href="/transactions.html">Local commits</a></dt>
+          <dd>All four storage engines now commit a node’s events, entity states and query indexes in one transaction. A read on Sled can still overlap a commit. A client sends events to its peer before committing locally.</dd>
+          <dt><a href="/digest-tree/index.html">Digest trees</a></dt>
+          <dd>The new library can compare two sets without sending everything in them. All four storage engines can store digest trees. Nodes don’t use them in 0.10.</dd>
+          <dt>Connections</dt>
+          <dd>Independently created nodes can connect without a shared System root. Peers reject connections if their protocol versions differ.</dd>
+          <dt>Reset</dt>
+          <dd>Resetting a node erases its store and halts that node permanently.</dd>
+          <dt>Failure tests</dt>
+          <dd>Our simulations drop, duplicate and reorder messages. Separate tests check what survives a crash just before or just after a storage commit.</dd>
+        </dl>
+
+        <h2 id="changes">What changes in your app</h2>
+        <dl class="changes">
+          <dt><a href="/models.html">Components</a></dt>
+          <dd><code>Component</code> replaces <code>Model</code>. An entity can now carry several components. See how two apps can <a href="/blog/entity-component-graphs/">share one component definition</a>.</dd>
+          <dt><a href="/queries/index.html">Rust queries</a></dt>
+          <dd>In <code>get</code>, <code>fetch</code> and <code>query</code>, specify a component type, a tuple of components or <code>Entity</code>. You still get views back. As of 0.10.2, <code>fetch</code> and <code>query</code> accept up to twelve positional values in a flat tuple.</dd>
+          <dt>Swift</dt>
+          <dd>With the generated UniFFI bindings, Swift apps can await commits and reference lookups on their own threads.</dd>
+          <dt><a href="/blog/ankurah-streams/">Ankurah Streams</a></dt>
+          <dd>The new stream library lets you send related entities in a signed message. Neither side needs a database.</dd>
+        </dl>
       </div>
     </article>
   </main>
