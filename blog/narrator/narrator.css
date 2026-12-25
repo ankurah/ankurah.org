@@ -1,0 +1,436 @@
+/* The narrator's colours, one property for each use. A site sets its own on :root; :where() lets any such rule win,
+   wherever it stands. */
+:where(:root) {
+  --narration-paper: #fff;           /* behind the bar */
+  --narration-ink: #101e38;
+  --narration-muted: #455f82;        /* secondary text, and the switch when off */
+  --narration-rule: #d5dfeb;         /* the hairline under the bar */
+  --narration-accent: #16695f;       /* the play button, the time played, the switch when on */
+  --narration-action: #235f9c;       /* the way back to the voice, and the focus outline */
+  --narration-on-fill: #fff;         /* on the accent, action and muted colours */
+  --narration-tint: #edf3fa;         /* behind a control under the pointer, and the way back to the voice */
+  --narration-rail: #7d91a9;         /* the time still to play */
+  --narration-sentence: #dff6ed;     /* behind the sentence being spoken */
+  --narration-word: #a2dfcc;         /* behind the word being spoken */
+  --narration-word-tint: #bae7dc;    /* makes the word's colour out of the sentence's, where the word has rounded corners */
+  --narration-element-point: var(--narration-sentence); /* behind an element pointed at, such as a row of a card */
+  --narration-code-point: #86d6be;   /* behind code pointed at, whose characters are marked */
+  --narration-marked-text: #101e38;  /* on all marks */
+  --narration-explainer: #e5f5ee;    /* behind the controls of an explainer while it is spoken */
+  --narration-explainer-hover: #d1ede3;
+  --narration-explainer-rule: #a2cfc1; /* between those controls */
+  --narration-shadow: #101e3826;     /* under a caption */
+}
+
+/* The player figure, for pages without scripts; the bar takes its place. */
+figure[data-narration="player"] { font-size: 1rem; line-height: 1.4; }
+figure[data-narration="player"] audio { display: block; width: 100%; }
+figure[data-narration="player"] figcaption { margin-top: .6rem; font-size: .9rem; color: var(--narration-muted); }
+.narration-bar + figure[data-narration="player"] { display: none; }
+
+/* An in-page link lands below the bar at the top. */
+:root { --narration-height: 4.5rem; }
+:root:has(.narration-bar[data-open]) { scroll-padding-top: var(--narration-height); }
+
+/* A card or code that has an explainer can be clicked. */
+:root[data-narration-over-subject]:has(.narration-bar[data-open]) { cursor: pointer; }
+
+.narration-bar {
+  display: grid;
+  grid-template-areas: "play back time explainer speed follow close";
+  grid-template-columns: 2.75rem 2.75rem minmax(0, 1fr) 9.25rem 4.25rem 7.875rem 2.75rem;
+  gap: 0 .375rem;
+  align-items: center;
+  min-block-size: var(--narration-height);
+  padding-block: .75rem;
+  background: var(--narration-paper);
+  box-shadow: inset 0 -1px var(--narration-rule);
+  color: var(--narration-ink);
+  font-size: 1rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.narration-bar, .narration-bar * { box-sizing: border-box; }
+
+/* Once open, the bar stays at the top while the visitor reads. The shadows, cut off above and
+   below, carry its background and a hairline under it across the whole viewport. They stand
+   behind it, so that the cut leaves out the focus outlines. */
+.narration-bar[data-open] {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: none;
+}
+.narration-bar[data-open]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-shadow: 0 -100vmax 0 100vmax var(--narration-paper), 0 0 0 100vmax var(--narration-rule);
+  clip-path: inset(0 -100vmax -1px);
+}
+/* The scroll padding is meant for the article: without this, a control of the bar that takes the keyboard focus
+   scrolls the page. */
+.narration-bar[data-open] :is(button, select, input) {
+  scroll-margin-top: calc(-1 * var(--narration-height));
+}
+
+.narration-bar :is(button, select, input) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: .5rem;
+  min-width: 0;
+}
+.narration-bar :is(button, select) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  font-size: .9375rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.narration-bar [hidden] { display: none; }
+.narration-bar :focus-visible { outline: 3px solid var(--narration-action); outline-offset: 1px; }
+.narration-bar svg { display: block; width: 1.5rem; height: 1.5rem; }
+
+/* Closed, the play button is an invitation that fills the bar. */
+.narration-bar:not([data-open]) > :not(.narration-play),
+.narration-bar[data-open] .narration-invitation { display: none; }
+.narration-bar .narration-play { grid-area: play; border-radius: 50%; }
+.narration-bar:not([data-open]) .narration-play {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: .875rem;
+  text-align: left;
+  white-space: normal;
+  border-radius: .5rem;
+}
+.narration-disc {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--narration-accent);
+  color: var(--narration-on-fill);
+}
+.narration-disc svg { fill: currentColor; }
+.narration-play:is([data-playback="playing"], [data-playback="ended"]) .play-icon,
+.narration-play:not([data-playback="playing"]) .pause-icon,
+.narration-play:not([data-playback="ended"]) .replay-icon { display: none; }
+.narration-invitation { display: block; font-weight: 400; color: var(--narration-muted); }
+.narration-title { color: var(--narration-ink); font-size: 1.125rem; font-weight: 650; letter-spacing: -.02em; }
+.narration-duration { white-space: nowrap; }
+.narration-duration::before { content: "·"; padding-inline: .5em; }
+.narration-hint { display: block; margin-top: .125rem; font-size: .9375rem; }
+.narration-hint > span { display: inline-block; }
+.narration-tap { display: none; }
+@media (pointer: coarse) {
+  .narration-click { display: none; }
+  .narration-tap { display: inline; }
+}
+
+.narration-skip-back { grid-area: back; }
+.narration-skip-back svg { width: 2rem; height: 2rem; }
+.narration-skip-back:disabled { opacity: .35; cursor: default; }
+.narration-close { grid-area: close; }
+.narration-close svg { width: 1.25rem; height: 1.25rem; }
+.narration-time {
+  grid-area: time;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  font-size: .875rem;
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+.narration-elapsed { display: grid; }
+/* The hidden total keeps the elapsed time as wide, so that the slider does not shrink as its digits grow. */
+.narration-elapsed::after { content: attr(data-total); visibility: hidden; }
+.narration-elapsed::after, .narration-elapsed > span { grid-area: 1 / 1; }
+.narration-total { color: var(--narration-muted); }
+.narration-bar input[type="range"] {
+  width: 100%;
+  height: 2.75rem;
+  appearance: none;
+  background: linear-gradient(to right, var(--narration-accent) var(--played, 0%), var(--narration-rail) 0) center / 100% .25rem no-repeat;
+}
+/* With forced colours the browser draws the slider, and its thumb. */
+@media (forced-colors: none) {
+  .narration-time input::-webkit-slider-thumb {
+    appearance: none;
+    width: .9375rem;
+    height: .9375rem;
+    border-radius: 50%;
+    background: var(--narration-accent);
+  }
+  .narration-time input::-moz-range-thumb {
+    width: .9375rem;
+    height: .9375rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--narration-accent);
+  }
+}
+
+/* Loading and failure are told in the slider's place, so that the bar keeps its height, and a press on them does not
+   reach the slider. The loading notice clears the way for a slider in use. */
+.narration-time :is([role="status"], [role="alert"]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+}
+.narration-time [role]:not(:empty) { background: var(--narration-paper); pointer-events: auto; }
+.narration-time:focus-within [role="status"] { opacity: 0; pointer-events: none; }
+.narration-time:has([role="alert"]:not(:empty)) > :not([role]) { visibility: hidden; }
+
+.narration-speed { grid-area: speed; position: relative; min-width: 0; }
+/* The value stands by its chevron; the space for a longer one is on its left. */
+.narration-speed select {
+  display: block;
+  width: 100%;
+  appearance: none;
+  text-align: right;
+  text-align-last: right;
+  padding-right: 1.625rem;
+}
+.narration-speed::after {
+  content: "";
+  position: absolute;
+  right: .75rem;
+  top: calc(50% - .3rem);
+  width: .36rem;
+  height: .36rem;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  pointer-events: none;
+}
+
+/* The switch and the way back to the voice share one place, so the bar never changes its layout. */
+.narration-following { grid-area: follow; display: grid; }
+.narration-following > button { grid-area: 1 / 1; gap: .5rem; }
+.narration-following [role="switch"]::after {
+  content: "";
+  width: 1.875rem;
+  height: 1.125rem;
+  border-radius: 1rem;
+  background: radial-gradient(circle at .5625rem 50%, var(--narration-on-fill) .375rem, transparent .42rem) var(--narration-muted);
+}
+.narration-following [aria-checked="true"]::after {
+  background: radial-gradient(circle at 1.3125rem 50%, var(--narration-on-fill) .375rem, transparent .42rem) var(--narration-accent);
+}
+.narration-bar .narration-show-current {
+  color: var(--narration-action);
+  background: var(--narration-tint);
+  font-weight: 600;
+}
+
+/* Captions and Skip have a space of their own, so nothing else in the bar moves when an explainer begins. */
+.narration-explainer {
+  grid-area: explainer;
+  display: flex;
+  align-items: center;
+  border-radius: .5rem;
+}
+.narration-explainer:has(.narration-skip:not([hidden])) { background: var(--narration-explainer); }
+.narration-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.narration-bar .narration-explainer button {
+  min-height: 2.375rem;
+  gap: .375rem;
+  color: var(--narration-accent);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.narration-bar .narration-captions { padding-inline: .5rem; }
+.narration-cc {
+  inline-size: 1.4375rem;
+  border: 1.5px solid currentColor;
+  border-radius: .25rem;
+  font-size: .6875rem;
+  font-weight: 700;
+  line-height: .9375rem;
+  letter-spacing: .02em;
+  text-align: center;
+}
+[aria-pressed="true"] > .narration-cc {
+  color: var(--narration-on-fill);
+  background: var(--narration-accent);
+  border-color: var(--narration-accent);
+}
+.narration-skip { position: relative; margin-inline-start: auto; inline-size: 2.375rem; }
+.narration-skip::before { content: ""; position: absolute; left: 0; height: 1.125rem; border-left: 1px solid var(--narration-explainer-rule); }
+.narration-bar .narration-skip svg { width: 1.125rem; height: 1.125rem; }
+
+/* While the visitor has a demo, the way back to its explainer takes the place of the speed and of auto-scroll. */
+.narration-bar .narration-resume {
+  grid-area: 1 / speed-start / 2 / follow-end;
+  display: block;
+  height: 2.75rem;
+  padding-inline: .1875rem;
+  overflow: hidden;
+  color: var(--narration-muted);
+  font-size: .8rem;
+  font-weight: 450;
+  line-height: 1.15;
+  letter-spacing: -.015em;
+  text-align: left;
+  white-space: normal;
+}
+.narration-bar .narration-resume[hidden] { display: none; }
+.narration-resume span { display: block; color: var(--narration-action); font-weight: 600; text-decoration: underline; text-underline-offset: .15em; }
+.narration-bar:has(.narration-resume:not([hidden])) :is(.narration-speed, .narration-following) { visibility: hidden; }
+
+/* A caption floats beside what is being explained. The narrator sets its place on the page. */
+.narration-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(32rem, 100% - 24px);
+  padding: 8px 12px;
+  border: 1px solid var(--narration-accent);
+  border-radius: 10px;
+  background: var(--narration-ink);
+  color: var(--narration-on-fill);
+  box-shadow: 0 2px 8px var(--narration-shadow);
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  user-select: none;
+}
+.narration-caption[hidden] { display: none; }
+
+@media (hover: hover) {
+  .narration-play:hover .narration-disc { background: var(--narration-ink); }
+  .narration-play:hover .narration-title { color: var(--narration-accent); }
+  .narration-bar :is(button:not(.narration-play), select):hover { background: var(--narration-tint); }
+  .narration-bar .narration-skip-back:disabled:hover { background: none; }
+  .narration-bar .narration-explainer:has(.narration-skip:not([hidden])) button:hover { background: var(--narration-explainer-hover); }
+  .narration-bar .narration-show-current:hover { color: var(--narration-on-fill); background: var(--narration-action); }
+}
+
+@media (max-width: 44rem) {
+  :root { --narration-height: 5.5rem; }
+  .narration-bar {
+    grid-template-areas: "play back speed follow close" "time time time time time";
+    /* What is left over goes between the controls. */
+    grid-template-columns: 2.75rem 2.75rem 4.125rem minmax(7.125rem, 8rem) 2.75rem;
+    grid-template-rows: 2.75rem 2rem;
+    align-content: center;
+    justify-content: space-between;
+    gap: 0;
+    padding-block: .5rem .25rem;
+  }
+  .narration-bar:not([data-open]) .narration-play {
+    grid-row: 1 / -1;
+    align-self: start;
+    align-items: flex-start;
+    gap: .75rem;
+  }
+  .narration-bar .narration-time, .narration-bar input[type="range"] { min-height: 2rem; height: 2rem; }
+  .narration-bar :is(button, select), .narration-hint { font-size: .875rem; }
+  /* Three lines in the narrowest viewport, in the height that the bar keeps when it opens. */
+  .narration-hint { line-height: 1.2; }
+  /* The failure takes two lines of this low row. */
+  .narration-failure { font-size: .8125rem; line-height: 1.15; text-wrap: balance; }
+  .narration-title { font-size: 1.0625rem; }
+  .narration-following > button { gap: .375rem; }
+  /* At the end of the time's row, whose slider then has more room than with the word. */
+  .narration-bar .narration-time { margin-right: 4.75rem; gap: .5rem; font-size: .8125rem; }
+  .narration-explainer { grid-area: 2 / 1 / 3 / -1; justify-self: end; inline-size: 4.25rem; }
+  .narration-captions-word { display: none; }
+  .narration-bar .narration-explainer button { min-height: 2rem; padding: 0; inline-size: 2.125rem; }
+  .narration-caption { font-size: .9375rem; }
+}
+/* The controls take 280px at least, the text column of a viewport of 320px; the close button reaches past it. */
+@media (width < 22rem) {
+  .narration-bar {
+    grid-template-columns: 2.75rem 2.75rem minmax(3.5rem, 4.125rem) minmax(6.75rem, 8rem) minmax(1.75rem, 2.75rem);
+  }
+  .narration-bar .narration-close { inline-size: 2.75rem; justify-self: start; }
+  .narration-speed select, .narration-following > button { font-size: .8125rem; }
+  .narration-speed select { padding-right: 1.125rem; }
+  .narration-speed::after { right: .4375rem; }
+  .narration-following > button { gap: .25rem; }
+  .narration-bar .narration-resume { font-size: .78rem; }
+}
+
+@media (forced-colors: active) {
+  /* The shadows, which draw the edges elsewhere, are dropped. */
+  .narration-bar { border-bottom: 1px solid; }
+  .narration-bar input[type="range"], .narration-speed select { appearance: auto; background: revert; }
+  .narration-speed select { padding-right: 0; text-align-last: center; }
+  .narration-speed::after { display: none; }
+  .narration-disc, .narration-following [role="switch"]::after { border: 1px solid ButtonText; }
+  .narration-following [role="switch"]::after { content: "Off"; width: auto; height: auto; padding-inline: .25rem; }
+  .narration-following [aria-checked="true"]::after { content: "On"; }
+  .narration-explainer:has(.narration-skip:not([hidden])) { outline: 2px solid Highlight; }
+  [aria-pressed="true"] > .narration-cc {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+    outline: 2px solid ButtonText;
+  }
+  .narration-caption { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
+}
+
+/* What is being spoken, and what the narration points at. On paper there is no voice, so nothing is marked. */
+@media screen {
+  ::highlight(narration-sentence) { color: var(--narration-marked-text); background-color: var(--narration-sentence); }
+  ::highlight(narration-word) { color: var(--narration-marked-text); background-color: var(--narration-word); }
+  ::highlight(narration-point) { color: var(--narration-marked-text); background-color: var(--narration-code-point); }
+  [data-pointed] {
+    background-color: var(--narration-element-point);
+    box-shadow: inset 4px 0 var(--narration-accent);
+  }
+  /* Code is pointed at this way only in a browser that cannot mark its characters. */
+  :is(pre, code)[data-pointed], :is(pre, code) [data-pointed] {
+    background-color: transparent;
+    box-shadow: none;
+    text-decoration: underline double;
+  }
+}
+/* The word with rounded corners, drawn over the page. The narrator sets its place. */
+.narration-word-boxes { position: absolute; top: 0; left: 0; pointer-events: none; }
+.narration-word-box {
+  position: absolute;
+  z-index: 4;
+  border-radius: 2px;
+  background: var(--narration-word-tint);
+  mix-blend-mode: multiply;
+}
+@media screen and (prefers-contrast: more) {
+  ::highlight(narration-word) { color: var(--narration-on-fill); background-color: var(--narration-accent); }
+}
+@media screen and (forced-colors: active) {
+  /* The system has one colour for all marks, so lines under the text set the word off from its sentence. */
+  ::highlight(narration-sentence), ::highlight(narration-word), ::highlight(narration-point) {
+    color: HighlightText;
+    background-color: Highlight;
+  }
+  ::highlight(narration-word), ::highlight(narration-point) { text-decoration: underline double; }
+  [data-pointed] { outline: 3px double CanvasText; outline-offset: -3px; }
+}
+
+@media print {
+  .narration-bar[data-open], .narration-caption, .narration-word-boxes { display: none; }
+}
