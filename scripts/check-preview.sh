@@ -15,7 +15,9 @@ for preview_example in node_identity node_lifecycle query_sync durable_replicati
     cargo run --locked --manifest-path example/digest-tree/Cargo.toml --example "$preview_example"
 done
 
-node --test src/digest-tree/figures/model.test.mjs
+# The stream figure's test needs a document to draw in.
+bun install --frozen-lockfile
+node --test src/digest-tree/figures/model.test.mjs src/guides/stream/*.test.mjs
 
 trace_file=$(mktemp "${TMPDIR:-/tmp}/ankurah-docs-trace.XXXXXX")
 trap 'rm -f "$trace_file"' EXIT

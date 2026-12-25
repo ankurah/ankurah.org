@@ -41,7 +41,8 @@ export function setup() {
         type: "digest-figure-height",
         height: document.body.getBoundingClientRect().height,
       },
-      location.origin,
+      // A parent of another origin needs the height as well, and it is no secret.
+      "*",
     );
   new ResizeObserver(resize).observe(document.body);
   window.addEventListener("load", resize);

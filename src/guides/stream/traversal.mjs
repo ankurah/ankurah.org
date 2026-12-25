@@ -1,15 +1,27 @@
 import { $, setup } from "../../digest-tree/figures/shared.mjs";
-import { shapes, walk } from "./walk.mjs";
+import { answerNarrator } from "./narration.mjs";
+import {
+  narrationPoints,
+  narrationStates,
+  pointOf,
+  shapes,
+  walk,
+} from "./walk.mjs";
 
 setup();
 const graph = $("#graph");
 const steps = $("#steps");
 const order = $("#order");
 const take = $("#take");
+// Two brackets beside a node, clear of its ring, its number and its edges.
+const pointBrackets = `<path class="point-brackets" aria-hidden="true" d="M-33 -8H-35Q-38 -8 -38 -5V5Q-38 8 -35 8H-33 M33 -8H35Q38 -8 38 -5V5Q38 8 35 8H33"/>`;
 let shape = "tree";
 let step = 0;
 let timer;
 let frames;
+let pointed = null;
+let preview; // the observer that starts it by itself, until it has or must not
+let previewing = false;
 
 function showCalls({ visit }, status) {
   const list = shape === "list";
@@ -112,7 +124,7 @@ function drawGraph({ visit, target, live, cursor }, writes, status) {
   badge.textContent = status;
   badge.className = status.toLowerCase();
   const [x, y] = points[target];
-  badge.style.left = `${x + 35}px`;
+  badge.style.left = `${x + 46}px`;
   badge.style.top = `${y}px`;
   const route = edges[visit - 1];
   $("#edges").innerHTML = edges
@@ -126,6 +138,7 @@ function drawGraph({ visit, target, live, cursor }, writes, status) {
     })
     .join("");
   const states = [];
+  let pointing = "";
   $("#nodes").innerHTML = Object.entries(points)
     .map(([name, [x, y]]) => {
       const status = live.has(name)
@@ -144,37 +157,57 @@ function drawGraph({ visit, target, live, cursor }, writes, status) {
       const ring = name === target ? '<circle class="ring" r="26"/>' : "";
       const side = shape !== "list" && name === "B" ? -19 : 19;
       const top = shape !== "list" && name === "D" ? 18 : -18;
-      return `<g class="node ${status}" transform="translate(${x} ${y})">
+      const point = pointOf(name);
+      const isPointed = point === pointed;
+      if (isPointed) pointing = `Pointing at ${name}. `;
+      return `<g id="${point}" class="node ${status}" transform="translate(${x} ${y})">
           <circle r="21"/>${ring}<text>${name}</text>
           <g class="ordinal" transform="translate(${side} ${top})">
             <rect x="-10" y="-10" width="20" height="20" rx="5"/>
             <text>${number}</text>
-          </g>
+          </g>${isPointed ? pointBrackets : ""}
         </g>`;
     })
     .join("");
   $("#description").textContent =
-    description + ` Lookup target ${target}. ` + states.join(", ") + ".";
+    description +
+    ` Lookup target ${target}. ` +
+    pointing +
+    states.join(", ") +
+    ".";
 }
 
 function streamOrder() {
   return shape === "list" ? "ABCD" : order.value;
 }
 
-function buildSteps() {
+function buildSteps(openAt = 0) {
   frames = walk(shape, streamOrder(), take.checked);
-  steps.replaceChildren(
-    ...frames.map((frame, index) => {
-      const button = document.createElement("button");
-      const [action] = describe(frame);
-      button.textContent = index + 1;
-      button.title = `Step ${index + 1} · ${action}`;
-      button.setAttribute("aria-label", button.title);
-      button.onclick = () => go(index);
-      return button;
-    }),
-  );
-  go(0);
+  // A button that stays keeps the keyboard focus.
+  while (steps.children.length < frames.length) addStep();
+  while (steps.children.length > frames.length) removeLastStep();
+  for (const [index, button] of Array.from(steps.children).entries()) {
+    const [action] = describe(frames[index]);
+    button.title = `Step ${index + 1} · ${action}`;
+    button.setAttribute("aria-label", button.title);
+  }
+  go(openAt);
+}
+
+function addStep() {
+  const index = steps.children.length;
+  const button = document.createElement("button");
+  button.textContent = index + 1;
+  button.onclick = () => go(index);
+  steps.append(button);
+}
+
+function removeLastStep() {
+  const last = steps.lastElementChild;
+  // Without the check, a page that embeds the figure would lose the focus to it.
+  if (last === document.activeElement && document.hasFocus())
+    last.previousElementSibling.focus({ preventScroll: true });
+  last.remove();
 }
 
 function render() {
@@ -205,6 +238,7 @@ function render() {
 function pause() {
   clearInterval(timer);
   timer = undefined;
+  previewing = false;
   $("#play").textContent = "Play";
   $("#play").setAttribute("aria-pressed", "false");
 }
@@ -223,21 +257,22 @@ function play() {
     render();
   }, 2000);
 }
+function selectShape(name) {
+  shape = name;
+  for (const button of document.querySelectorAll("[data-shape]"))
+    button.setAttribute("aria-pressed", button.dataset.shape === shape);
+  $("#orders").hidden = shape === "list";
+  const diamond = shape === "diamond";
+  order.options[0].textContent = diamond ? "Entry point first" : "Root first";
+  order.options[1].textContent = diamond ? "Entry point last" : "Leaves first";
+}
 for (const button of document.querySelectorAll("[data-shape]")) {
   button.onclick = () => {
-    shape = button.dataset.shape;
-    for (const b of document.querySelectorAll("[data-shape]"))
-      b.setAttribute("aria-pressed", b === button);
-    $("#orders").hidden = shape === "list";
-    const diamond = shape === "diamond";
-    order.options[0].textContent = diamond ? "Entry point first" : "Root first";
-    order.options[1].textContent = diamond
-      ? "Entry point last"
-      : "Leaves first";
+    selectShape(button.dataset.shape);
     buildSteps();
   };
 }
-order.onchange = take.onchange = buildSteps;
+order.onchange = take.onchange = () => buildSteps();
 $("#next").onclick = () => go(step + 1);
 $("#back").onclick = () => go(step - 1);
 $("#restart").onclick = () => go(0);
@@ -249,20 +284,65 @@ document.addEventListener("visibilitychange", () => {
 buildSteps();
 new ResizeObserver(render).observe(graph);
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const preview = new IntersectionObserver(
+  preview = new IntersectionObserver(
     ([entry]) => {
-      if (entry.intersectionRatio >= 0.65 && !document.hidden) {
-        preview.disconnect();
+      if (preview && entry.intersectionRatio >= 0.65 && !document.hidden) {
+        cancelPreview();
         play();
+        previewing = true;
       }
     },
     { threshold: 0.65 },
   );
-  document.addEventListener("pointerdown", () => preview.disconnect(), {
-    once: true,
-  });
-  document.addEventListener("keydown", () => preview.disconnect(), {
-    once: true,
-  });
+  document.addEventListener("pointerdown", cancelPreview, { once: true });
+  document.addEventListener("keydown", cancelPreview, { once: true });
   preview.observe($("main"));
 }
+
+/** The observer may still tell of what it saw before it was disconnected. */
+function cancelPreview() {
+  preview?.disconnect();
+  preview = undefined;
+}
+
+function view() {
+  return { shape, order: order.value, take: take.checked, step: step + 1 };
+}
+function show(next) {
+  const current = view();
+  if (["shape", "order", "take"].every((key) => current[key] === next[key]))
+    return go(next.step - 1);
+  selectShape(next.shape);
+  order.value = next.order;
+  take.checked = next.take;
+  buildSteps(next.step - 1);
+}
+
+answerNarrator(
+  {
+    root: $("main"),
+    plot: $(".plot"),
+    view,
+    show,
+    stopPreview() {
+      cancelPreview();
+      if (previewing) pause();
+    },
+    narrate(state, point) {
+      // The narrator's voice takes the place of the figure's own commentary.
+      $("#explanation").setAttribute("aria-live", "off");
+      pointed = point;
+      show(state);
+    },
+    endNarration() {
+      pointed = null;
+      render();
+      $("#explanation").setAttribute("aria-live", "polite");
+    },
+    pointedNode: () => pointed && $(`#${pointed}`),
+    label: () =>
+      `“${order.selectedOptions[0].textContent}” at step ${step + 1}`,
+  },
+  narrationStates,
+  narrationPoints,
+);

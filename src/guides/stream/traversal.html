@@ -173,6 +173,23 @@
         stroke-dasharray: none !important;
         stroke-width: 2;
       }
+      .point-brackets {
+        fill: none;
+        stroke: var(--teal);
+        stroke-width: 3;
+        stroke-linecap: round;
+        pointer-events: none;
+      }
+      @media (forced-colors: active) {
+        .point-brackets {
+          stroke: CanvasText;
+        }
+      }
+      @media print {
+        .point-brackets {
+          display: none;
+        }
+      }
       .detail {
         display: flex;
         align-items: center;

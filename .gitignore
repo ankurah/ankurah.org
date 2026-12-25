@@ -1,6 +1,13 @@
 # mdBook build output
 book/
 
+# JavaScript dependencies
+node_modules/
+
+# Local environment, which can hold keys
+.env
+.env.*
+
 # Backup files
 *~
 *.swp

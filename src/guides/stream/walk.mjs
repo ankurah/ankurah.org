@@ -57,3 +57,21 @@ export function walk(shape, order, take) {
   }
   return frames;
 }
+
+export const pointOf = (name) => `node-${name.toLowerCase()}`;
+
+const narratedWalks = [
+  ["tree-leaves", "tree", "DCBA", false, [1, 2, 3, 4, 5]],
+  ["tree-leaves-take", "tree", "DCBA", true, [4, 5]],
+  ["tree-root-take", "tree", "ABCD", true, [1, 2, 3, 4]],
+  ["diamond-first-take", "diamond", "ABCD", true, [4, 5]],
+];
+
+// What a narration can name: complete configurations of the figure, whose step
+// counts from 1, and the nodes it can point at.
+export const narrationStates = new Map(
+  narratedWalks.flatMap(([name, shape, order, take, steps]) =>
+    steps.map((step) => [`${name}-${step}`, { shape, order, take, step }]),
+  ),
+);
+export const narrationPoints = new Set([..."ABCD"].map(pointOf));
