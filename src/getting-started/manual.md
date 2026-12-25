@@ -7,7 +7,7 @@ in separate terminals. For a single-process example, start with
 ## Get the source
 
 ```bash
-git clone --branch ankurah-v0.10.0 https://github.com/ankurah/ankurah
+git clone --branch ankurah-v0.10.2 https://github.com/ankurah/ankurah
 cd ankurah
 ```
 

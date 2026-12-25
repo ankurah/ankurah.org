@@ -69,4 +69,4 @@ Use a derived value for a calculation and an observer for an effect such
 as rendering. When you also use the database, [a live query](reactivity/index.md)
 can participate in the same observer as the local selection.
 
-[Ankurah Signals API](https://docs.rs/ankurah-signals/0.10.0/ankurah_signals/)
+[Ankurah Signals API](https://docs.rs/ankurah-signals/0.10.2/ankurah_signals/)

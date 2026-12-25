@@ -40,8 +40,7 @@ Check its [Cargo manifest](https://github.com/ankurah/commons/blob/main/Cargo.to
 before adding it. The `identity` feature is enabled by default. Enable other
 namespaces such as `work` or `messaging` as needed.
 
-> **Version compatibility.** The [Commons revision used here](https://github.com/ankurah/commons/tree/e8f86e6fda39e10e4b52ac07f2a4e99a7a66f204)
-> requires [its pinned Ankurah revision](https://github.com/ankurah/ankurah/tree/98627f862e0f913711ad2431077bcb8836bcbb00).
-> Ankurah 0.10.0 rejects the bundled definition IDs in that revision.
-> For an application using 0.10.0, choose a Commons revision whose
+> **Version compatibility.** The [Commons revision used here](https://github.com/ankurah/commons/tree/0732e34541c92c75e4de57b12e08daff29c9cfd4)
+> depends on [Ankurah 0.10.2](https://github.com/ankurah/ankurah/tree/ankurah-v0.10.2).
+> If you use another Ankurah release, choose a Commons revision whose
 > definitions have been validated with that release.
