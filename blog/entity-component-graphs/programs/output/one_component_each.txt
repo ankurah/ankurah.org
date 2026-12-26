@@ -1,0 +1,20 @@
+1. Three entities, each with one component
+  entity VJveiL
+    Artist { name: "Black Sabbath", origin: "Birmingham" }
+  entity ZOAoUS
+    Album { artist: entity VJveiL, label: "Vertigo", title: "Paranoid", year: 1970 }
+  entity VYNSqN
+    Track { album: entity ZOAoUS, number: 4, title: "Iron Man" }
+
+2. Album.title and Track.title are two different properties
+  Album.title: property tc_uob
+  Track.title: property VtFwOg
+  same property: false
+
+3. A query for everything with a title must name each kind
+  album::title IS NOT NULL
+    found 1: "Paranoid"
+  track::title IS NOT NULL
+    found 1: "Iron Man"
+  album::title IS NOT NULL OR track::title IS NOT NULL
+    found 2: "Iron Man", "Paranoid"

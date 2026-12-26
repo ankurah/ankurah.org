@@ -2,7 +2,6 @@
 
 import { type Explainer, statesAndPointsOf } from '../../blog/narrator/explainer/markup.js';
 import type { Section } from '../../blog/narrator/spoken.js';
-import * as badgeJob from '../../blog/entity-component-graphs/badge-job-states.mjs';
 import * as stream from '../../src/guides/stream/walk.mjs';
 import { NarrationError } from './narration-error.ts';
 
@@ -16,7 +15,6 @@ export type Demos = ReadonlyMap<string, DemoNames>;
 
 export const DEMOS: Demos = new Map([
   ['/guides/stream/traversal.html', { states: stream.narrationStates, points: stream.narrationPoints }],
-  ['/blog/entity-component-graphs/badge-job.html', { states: badgeJob.narrationStates, points: badgeJob.narrationPoints }],
 ]);
 
 export class UnknownDemoNameError extends NarrationError {

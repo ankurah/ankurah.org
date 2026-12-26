@@ -39,14 +39,11 @@ test.each([
   expect(() => read(paragraphs, src)).toThrow(`blog/post, section "shapes": ${problem}`);
 });
 
-test.each([
-  ['ankurah-streams', '/guides/stream/traversal.html'],
-  ['entity-component-graphs', '/blog/entity-component-graphs/badge-job.html'],
-])('the site lists the demo in %s under the address and with the names that the post uses', (name, address) => {
-  const post = readNarratedPost(SITE_DIR, name)!;
+test('the site lists the demo in ankurah-streams under the address and with the names that the post uses', () => {
+  const post = readNarratedPost(SITE_DIR, 'ankurah-streams')!;
   const explained = readPostSections(post).flatMap(({ blocks }) => blocks.filter(({ explainer }) => explainer?.operatesDemo));
 
-  expect(new Set(explained.map(({ explainer }) => explainer!.subject.getAttribute('src')))).toEqual(new Set([address]));
+  expect(new Set(explained.map(({ explainer }) => explainer!.subject.getAttribute('src')))).toEqual(new Set(['/guides/stream/traversal.html']));
 
   explained[0].explainer!.subject.setAttribute('src', '/moved.html');
   expect(() => readPostSections(post)).toThrow('an explainer operates "/moved.html"');

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Entity-Component Graphs · Ankurah Blog</title>
-  <meta name="description" content="Follow two IDs from a job card to a person and a component definition. See why one query finds two assignments and another finds only one.">
+  <title>Ankurah supports entity-component graphs · Ankurah Blog</title>
+  <meta name="description" content="Model an artist, an album and a track in Ankurah 0.10. See how applications can share a title without agreeing on the rest of a music catalog.">
   <link rel="icon" href="/images/logo-128.png">
   <link rel="stylesheet" href="/blog/post.css">
   <link rel="stylesheet" href="/blog/narrator/narrator.css">
@@ -24,8 +24,9 @@
       <header data-narration="skip">
         <div class="cover components-cover">
           <p class="date">Concepts <span>·</span> <time datetime="2026-12-25">December 25, 2026</time></p>
-          <h1>Entity-Component <span>Graphs</span></h1>
-          <p>How much of a schema do two apps need to share?</p>
+          <h1>Ankurah supports <span>entity-component graphs</span></h1>
+          <p>How applications can share data one component at a time</p>
+          <a href="#jumbo">See a music catalog built two ways <span aria-hidden="true">↓</span></a>
           <img src="/blog/cover.svg" alt="">
         </div>
       </header>
@@ -36,66 +37,265 @@
           <figcaption>Listen to this post</figcaption>
         </figure>
 
-        <p class="thesis">Two apps can agree on how to assign work without having to agree on every detail of a job.</p>
-        <p>Ankurah is a database for apps that share data. Here’s a job on a conference checklist. It’s one <em>entity</em> with its own ID. Three <a href="/models.html">components</a> describe what needs doing, who’s doing it and when it’s due.</p>
+        <p class="thesis">I’ll show you how applications can use the same data even when they agree on only part of what it means.</p>
+        <p>We’ll build an entity-component graph that links a band, an album and a track. Groups of properties called components describe each one. Then I’ll explain why I want Ankurah to connect applications, why so many are islands and what I think AI agents will change. Finally, we’ll look at how to store the data and make sense of it a little at a time.</p>
+        <p>As of <a href="/blog/ankurah-0-10/">0.10</a>, Ankurah supports entity-component graphs. Ankurah is a library for storing and querying data. It keeps data in sync in real time between a server and the client programs connected to it.</p>
 
-        <iframe id="entity" class="components-demo" src="/blog/entity-component-graphs/badge-job.html" title="The badge job and its three components" data-narration="skip" data-fit-figure></iframe>
-        <aside hidden data-narration="explainer" data-for="entity" data-title="Where do the two names come from?">
-          <p data-state="job" data-point="deadline">We need two hundred badges by four this afternoon.</p>
-          <p data-state="job" data-point="pair">Look at the middle row. Where do those two words come from? <span data-point="alice">Let’s start with Alice.</span></p>
-          <p data-state="rust" data-point="structs">Here are the three components as Rust structs. <span data-point="fields">Each field defines a property.</span></p>
-          <p data-state="rust" data-point="ref">The assignee field holds a reference to a person.</p>
-          <p data-state="reference" data-point="person">Follow it and we find a second entity. That’s where we read Alice’s name.</p>
-          <p data-state="reference" data-point="word">What about the word “Assignment”?</p>
-          <p data-state="reference" data-point="member">The job stores an ID for this component. <span data-point="call">What if we give it to the same lookup we just used for Alice?</span></p>
-          <p data-state="ids" data-point="definition">We get a third entity. This one defines the component.</p>
-          <p data-state="ids" data-point="names">Read the names across the bottom. Assignment. Alice. We’ve put the row back together.</p>
-          <p data-state="ids" data-point="stable">The job gives us the component ID. The definition gives us the name “Assignment.”</p>
+        <h2 id="jumbo">What is an entity-component graph?</h2>
+        <p>Black Sabbath formed in Birmingham, England. In 1970, Vertigo released the band’s album <em>Paranoid</em> in the United Kingdom. “Iron Man” is the fourth track.</p>
+        <p>In our music catalog, each is an <em>entity</em> with its own ID. The track points to the album, and the album points to the band. Those links are called <em>references</em>.</p>
+        <p>A <em>component</em> groups related properties, like the band’s name and city of origin. An <em>entity-component graph</em> is a set of entities that can be linked by references, each described by the components it carries.</p>
+        <p>In Ankurah the data always forms a graph. You choose how to group the properties. Let’s start with one jumbo component per kind of thing, holding everything we know about it.</p>
+
+        <figure class="catalog" id="jumbo-cards" data-narration="skip">
+          <figcaption>One card per entity. Each arrow shows a reference.</figcaption>
+          <div class="entities">
+            <div class="entity" id="jumbo-band">
+              <p>Black Sabbath</p>
+              <div class="component" id="jumbo-artist">
+                <strong>Artist</strong>
+                <dl>
+                  <dt>name</dt><dd>Black Sabbath</dd>
+                  <dt>origin</dt><dd>Birmingham</dd>
+                </dl>
+              </div>
+            </div>
+            <div class="entity" id="jumbo-paranoid">
+              <p><em>Paranoid</em> <span class="edition">UK album</span></p>
+              <div class="component" id="jumbo-album">
+                <strong>Album</strong>
+                <dl>
+                  <dt>title</dt><dd>Paranoid</dd>
+                  <dt>artist</dt><dd id="jumbo-artist-ref">→ Black Sabbath</dd>
+                  <dt>year</dt><dd>1970</dd>
+                  <dt>label</dt><dd>Vertigo</dd>
+                </dl>
+              </div>
+            </div>
+            <div class="entity" id="jumbo-iron-man">
+              <p>“Iron Man”</p>
+              <div class="component" id="jumbo-track">
+                <strong>Track</strong>
+                <dl>
+                  <dt>title</dt><dd>Iron Man</dd>
+                  <dt>album</dt><dd id="jumbo-album-ref">→ Paranoid</dd>
+                  <dt>number</dt><dd>4</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </figure>
+        <aside hidden data-narration="explainer" data-for="jumbo-cards" data-title="How the three entities are linked">
+          <p data-point="jumbo-artist">Here’s the band’s name, together with the city where it formed.</p>
+          <p data-point="jumbo-artist-ref">This arrow on the album stands for the band’s ID.</p>
+          <p data-point="jumbo-album-ref">The track holds the album’s ID. Follow those links from “Iron Man” to “Paranoid” and on to Black Sabbath.</p>
         </aside>
 
-        <p data-narration="skip">Where do the words in the middle row come from? In <strong>Rust structs</strong>, look at the <code>assignee</code> field. It holds a reference to a person.</p>
-        <p data-narration="skip">Choose <strong>Follow&nbsp;IDs</strong> to see how that reference leads to Alice’s name. Then choose <strong>Look&nbsp;up&nbsp;ID</strong>. Given the component ID, the same lookup finds the entity that defines <code>Assignment</code>. That’s where the label comes from.</p>
-        <p>Hand the job to someone else and the reference changes. The component ID stays the same.</p>
-        <p>Those links form an <em>entity-component graph</em>. An app that knows none of our Rust structs can still read the whole job, including its IDs and values. To look up a component or property name, it needs access to a node that has the definition.</p>
+        <details data-narration="skip">
+          <summary>The three jumbo components in Rust</summary>
+          <pre id="jumbo-rust"><code>#[derive(Component)]
+<b>pub struct</b> Artist {
+    <b>pub</b> name: String,
+    <b>pub</b> origin: String,
+}
 
-        <h2 id="sharing">Counting jobs across two apps</h2>
-        <p>Alice takes on a second job, printing the conference programs. The conference app tracks the badge job. The print shop’s app tracks the print run.</p>
-        <p>Can the conference app count both jobs without knowing anything about paper or ink?</p>
-        <p>Ankurah matches components by ID. By default, a durable node can reuse one definition for two Rust structs named <code>Assignment</code> if their fields match. On independent systems, the same Rust code can give us different IDs.</p>
-        <p>To avoid that, we can <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/evpack-cli/README.md">mint the component</a> once and share <a href="/blog/ankurah-0-10/assignment.evpack" download>the resulting file</a>. Both developers compile against it and get the same IDs for the component and its properties.</p>
-        <p>Open the file and you’ll find three entries. One creates the entity that defines <code>Assignment</code>. Another defines the assignee property. The third links the two.</p>
-        <p>Suppose both apps use the same durable node and the conference app has permission to read both jobs. Each job has our shared <code>Assignment</code>, and both point to the same entity for Alice.</p>
-        <p>A <a href="/queries/index.html">query for that one component</a>, filtered by Alice’s ID, finds both jobs. That gives us a count of two for Alice.</p>
+#[derive(Component)]
+<b>pub struct</b> Album {
+    <b>pub</b> title: String,
+    <b>pub</b> artist: Ref&lt;Artist&gt;,
+    <b>pub</b> year: i32,
+    <b>pub</b> label: String,
+}
 
-        <h2 id="querying">From a count to a checklist</h2>
-        <p>Now Alice wants a checklist with a description and a deadline for each job.</p>
-        <p>Suppose both apps use the same definition of <code>Deadline</code> and both jobs are due this afternoon. Why does this Rust query find only the badge job?</p>
-        <pre id="query" class="query-line"><code><b>let</b> items = ctx.fetch::&lt;<wbr><span id="q-views">(<span id="q-outcome">Outcome</span>, Assignment, Deadline)</span>&gt;(<wbr>(<span id="q-filter" class="str">"assignee = ? AND deadline &lt; ?"</span>, <span id="q-values">alice, tomorrow</span>)).<b>await</b>?;
-
-println!(<span class="str">"{} by {}"</span>, <span id="q-summary">items[0].0.summary()?</span>, <span id="q-time">items[0].2.deadline()?</span>);</code></pre>
-        <aside hidden data-narration="explainer" data-for="query" data-title="Which jobs make the checklist?">
-          <p data-point="q-filter">The filter checks the assignee and the deadline. <span data-point="q-values">The first question mark stands for Alice’s ID. The second stands for the start of tomorrow.</span></p>
-          <p data-point="q-views">Both jobs pass that test. But we’ve also asked for three components.</p>
-          <p data-point="q-outcome">Look at the first one. Even though the filter never mentions an outcome, every match has to have one.</p>
-          <p data-point="q-summary">The query gives us one view per component. We read the summary from the first view <span data-point="q-time">and the deadline from the third.</span></p>
-        </aside>
-        <p data-narration="skip">The two question marks stand for Alice’s ID and the start of tomorrow. Both jobs pass that filter. But a match also needs all three components in the tuple. We get one view of each, in that order.</p>
-        <p>The shop keeps its description in a field of its own. The print run has no <code>Outcome</code>, so it counts as an assignment but stays off the checklist.</p>
-        <p>The shop can use the conference app’s definition of <code>Outcome</code>. With permission to edit the print run, the shop’s app can add that component in a later transaction. Give it the summary “Print the conference programs” and both jobs make the list.</p>
-        <p>For a count, the apps needed one shared component. For the checklist they needed three. The print shop can change how it tracks paper and ink without asking the conference team to change its software.</p>
-        <p class="links" data-narration="skip"><a href="/blog/ankurah-0-10/">Ankurah 0.10</a> · <a href="/blog/ankurah-streams/">Ankurah Streams</a></p>
-
-        <details id="run" data-narration="skip">
-          <summary>Run the badge example in Rust</summary>
-          <p>The <a href="/blog/ankurah-0-10/main.rs" download>example program</a> creates Alice and the badge job, runs the query and prints the summary and deadline. The deadline is a Unix timestamp in seconds. The query uses midnight UTC as the start of tomorrow. The print run is a thought experiment.</p>
-          <p>In a new Cargo binary project, add <code>ankurah</code> and <code>ankurah-storage-sled</code> at version 0.10.2, <code>anyhow</code> at version 1 and <code>tokio</code> at version 1 with the <code>macros</code> and <code>rt</code> features.</p>
-          <p>Replace the generated <code>src/main.rs</code> with the program. Put <a href="/blog/ankurah-0-10/assignment.evpack" download>assignment.evpack</a> and <a href="/blog/ankurah-0-10/person.evpack" download>person.evpack</a> beside it, then run the project with Cargo. The program also signs a stream containing the assignment and Alice’s record. Use the fixed signing key for this example only.</p>
+#[derive(Component)]
+<b>pub struct</b> Track {
+    <b>pub</b> title: String,
+    <b>pub</b> album: Ref&lt;Album&gt;,
+    <b>pub</b> number: i32,
+}</code></pre>
+          <p>Each field is a property. A property one program declares as required can still be missing on an entity written by another program.</p>
+          <p>To filter albums by artist, use the artist’s entity ID. Following the reference to get the artist’s name takes a separate read.</p>
         </details>
+
+        <p>One jumbo component per entity comes close to a traditional record type. Look at the card for “Iron Man”. The word <code>Track</code> names a component the entity <em>has</em>. We can add another component without changing the entity’s ID. In 0.10 we can’t remove a component once we’ve added it.</p>
+        <p>In 1971, Warner Bros. released “Iron Man” as a single in the United States. Where do we put the artist, year and label for the single?</p>
+        <p>I could add three fields to <code>Track</code> and leave them empty for most tracks. Or I could make a separate record for the single.</p>
+
+        <h2 id="composition">How composition lets us share a title</h2>
+        <p>We can also build up an entity from several components. That’s <em>component composition</em>.</p>
+        <p>Give the album and the track a common <code>Title</code> component. Group the artist, year and label in a <code>Release</code> component on the album. Now we can add <code>Release</code> to “Iron Man” without changing any other track.</p>
+
+        <figure class="catalog" id="composed-cards" data-narration="skip">
+          <figcaption>The UK album and the US single share the definitions of Title and Release.</figcaption>
+          <div class="entities">
+            <div class="entity" id="composed-band">
+              <p>Black Sabbath</p>
+              <div class="component" id="composed-artist">
+                <strong>Artist</strong>
+                <dl>
+                  <dt>name</dt><dd>Black Sabbath</dd>
+                  <dt>origin</dt><dd>Birmingham</dd>
+                </dl>
+              </div>
+            </div>
+            <div class="entity" id="composed-paranoid">
+              <p><em>Paranoid</em> <span class="edition">UK album</span></p>
+              <div class="component title-part" id="album-title">
+                <strong>Title</strong>
+                <dl>
+                  <dt>title</dt><dd>Paranoid</dd>
+                </dl>
+              </div>
+              <div class="component release-part" id="album-release">
+                <strong>Release</strong>
+                <dl>
+                  <dt>artist</dt><dd id="album-artist-ref">→ Black Sabbath</dd>
+                  <dt>year</dt><dd>1970</dd>
+                  <dt>label</dt><dd>Vertigo</dd>
+                </dl>
+              </div>
+            </div>
+            <div class="entity" id="composed-iron-man">
+              <p>“Iron Man” <span class="edition">US single</span></p>
+              <div class="component title-part" id="track-title">
+                <strong>Title</strong>
+                <dl>
+                  <dt>title</dt><dd>Iron Man</dd>
+                </dl>
+              </div>
+              <div class="component release-part" id="single-release">
+                <strong>Release</strong> <span class="added">Added later</span>
+                <dl>
+                  <dt>artist</dt><dd id="single-artist-ref">→ Black Sabbath</dd>
+                  <dt>year</dt><dd>1971</dd>
+                  <dt>label</dt><dd>Warner Bros.</dd>
+                </dl>
+              </div>
+              <div class="component" id="composed-track">
+                <strong>Track</strong>
+                <dl>
+                  <dt>album</dt><dd id="track-album-ref">→ Paranoid</dd>
+                  <dt>number</dt><dd>4</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </figure>
+        <aside hidden data-narration="explainer" data-for="composed-cards" data-title="What the album and track share">
+          <p><span data-point="album-title">Here’s the album title.</span> <span data-point="track-title">The track uses the same Title component.</span></p>
+          <p data-point="album-release">The UK album points to Black Sabbath and gives us 1970 and Vertigo.</p>
+          <p data-point="single-release">The US single points to the same band and gives us 1971 and Warner Bros.</p>
+          <p data-point="composed-track">“Iron Man” is still track four on “Paranoid”.</p>
+        </aside>
+
+        <details data-narration="skip">
+          <summary>The four components in Rust</summary>
+          <pre id="composed-rust"><code>#[derive(Component)]
+<b>pub struct</b> Title {
+    <b>pub</b> title: String,
+}
+
+#[derive(Component)]
+<b>pub struct</b> Release {
+    <b>pub</b> artist: Ref&lt;Artist&gt;,
+    <b>pub</b> year: i32,
+    <b>pub</b> label: String,
+}
+
+#[derive(Component)]
+<b>pub struct</b> Track {
+    <b>pub</b> album: Ref&lt;Release&gt;,
+    <b>pub</b> number: i32,
+}
+
+#[derive(Component)]
+<b>pub struct</b> Artist {
+    <b>pub</b> name: String,
+    <b>pub</b> origin: String,
+}</code></pre>
+          <p>Following <code>Track.album</code> gives a view of the target’s <code>Release</code> component. To get the album title, read its <code>Title</code> component. A <code>Ref&lt;Release&gt;</code> can also point to a single. If the target is missing or lacks <code>Release</code>, the lookup fails when you follow the reference.</p>
+        </details>
+
+        <p>The track number and the link to the album stay together in <code>Track</code>. I left <code>Artist</code> whole because I have no use for its parts separately here. You can mix the approaches.</p>
+        <p>Game engines such as Unity and Bevy use composition for objects in a running game. In the Alfresco document repository, you can add the same group of properties, called an <em>aspect</em>, to a legal document and an engineering drawing.</p>
+        <p>What does it take to list all the titles? In the jumbo model we defined <code>title</code> separately on <code>Album</code> and <code>Track</code>, so each property got its own ID. One query can find both, but it has to list each title property. Each new title field means editing the query.</p>
+        <p>With a shared <code>Title</code>, one query finds every entity that has it. Give a concert film a <code>Title</code> tomorrow and it shows up in the same list.</p>
+
+        <details class="runs" id="results" data-narration="skip">
+          <summary>Compare the title queries and see what changed on “Iron Man”</summary>
+          <p>These <a href="https://github.com/ankurah/ankurah.org/tree/main/blog/entity-component-graphs/programs">Rust programs</a> each ran on one durable node with Ankurah 0.10.2 and temporary storage. They print the first six characters of each ID. IDs change from run to run. The programs sort the results for display. Ankurah promises no particular order here.</p>
+          <p><strong>One component per entity.</strong> The first program prints the IDs of the title properties.</p>
+          <pre id="jumbo-properties"><code>  Album.title: property tc_uob
+  Track.title: property VtFwOg
+  same property: false</code></pre>
+          <p>Here’s the query that lists both of them by name.</p>
+          <pre id="jumbo-query"><code>  album::title IS NOT NULL OR track::title IS NOT NULL
+    found 2: "Iron Man", "Paranoid"</code></pre>
+          <p><strong>Shared components.</strong> The second program includes another track, “War Pigs”. One query for <code>Title</code> finds the album and both tracks. All three use the same property ID.</p>
+          <pre id="shared-query"><code>  Iron Man: title is property OvD1sv
+  Paranoid: title is property OvD1sv
+  War Pigs: title is property OvD1sv</code></pre>
+          <p><strong>Adding the US single.</strong> Compare the ID, album link and number on “Iron Man” before and after it gets <code>Release</code>. “War Pigs” stays as it was.</p>
+          <pre id="before-release"><code>  before:
+  entity RGRZql
+    Title { title: "Iron Man" }
+    Track { album: entity pxMXkE, number: 4 }
+  entity LrxXFL
+    Title { title: "War Pigs" }
+    Track { album: entity pxMXkE, number: 1 }</code></pre>
+          <pre id="after-release"><code>  after:
+  entity RGRZql
+    Release { artist: entity 3lfCju, label: "Warner Bros.", year: 1971 }
+    Title { title: "Iron Man" }
+    Track { album: entity pxMXkE, number: 4 }
+  entity LrxXFL
+    Title { title: "War Pigs" }
+    Track { album: entity pxMXkE, number: 1 }</code></pre>
+        </details>
+
+        <h2 id="applications">Ankurah’s goal is to connect applications</h2>
+        <p>That concert film could come from an application that didn’t exist when I wrote the title query. That’s why the size of a component matters to me.</p>
+        <p>I want to pick a new music player and point it at my collection. We’ll come back to how much the player can do with just <code>Title</code>. First, why should changing players mean moving my collection at all?</p>
+
+        <h2 id="islands">Why applications became islands</h2>
+        <p>I think it paid, for a while, to treat software as a winner-take-all game. If switching players costs me a weekend of rebuilding playlists and checking what got lost, I’ll probably stay put. That gives the company behind my player a business reason to keep my data to itself.</p>
+
+        <h2 id="switching">What happens when agents make switching easy?</h2>
+        <p>If an AI agent can rebuild those playlists and check them for me, I get my weekend back. I expect agents to drive the effort it takes to switch applications down to zero. That makes room for a lot of small, specialized applications. Where I have half a dozen viable choices today, I think I’ll have fifty to a hundred.</p>
+        <p>My data could end up scattered across more places than ever. I don’t think people will put up with that, if only because their agents need the data. An agent looking for concerts I’d like on nights I’m free needs my listening history and my calendar.</p>
+        <p>Does the company behind the agent end up holding it all? Maybe. But I might want to switch agents, too. I expect more people to insist on keeping their data together, choosing where it lives and having applications work on it there.</p>
+
+        <h2 id="storage">Store the data before deciding how to use it</h2>
+        <p>A <em>schema</em> describes how data is organized. When I bring in data from all those applications, I want to store it faithfully before I decide how it fits into my own schema. If I get my interpretation wrong, I can go back to the original as often as I like.</p>
+        <p>For this job I think conventional databases often get the order backwards. Take PostgreSQL, where logical replication can send changed rows to another server. The receiving table has to exist before those rows arrive. You can copy the table definition separately, but logical replication doesn’t carry it. If new rows no longer fit, replication reports errors until you update the receiving table.</p>
+        <p>In Ankurah the writer always has a definition for each component it writes. For components like <code>Title</code>, the program registers the definition as data with the server, or <em>durable node</em>, before the first write. Nobody has to prepare tables in advance.</p>
+        <p>A client program can also have a definition compiled into it. In this case, the client imports the definition locally on first use instead of sending it to the server for registration. The server may not have the definition, but it can still store the values by property ID and send the data to its clients. If code on the server later imports the definition, the server can read those values by name without rewriting them.</p>
+
+        <h2 id="schema">Why this isn’t schemaless</h2>
+        <p>All that data has a schema. What we can put off is getting other applications to agree on it.</p>
+        <p>In untyped JSON, a field name like <code>title</code> is just a string. It might mean the name of a song or somebody’s job title.</p>
+        <p>In Ankurah the schema itself is data. The definition of <code>Title</code> is an entity with its own ID. The album and the track both carry that ID. Applications can share that one definition without adopting the rest of a music catalog’s schema.</p>
+        <p>You can even write a rule for a durable node that accepts registration of <code>Title</code> and refuses <code>Release</code>. The decision covers the whole declaration.</p>
+
+        <h2 id="agreement">How applications can agree a little at a time</h2>
+        <p>I stored the record label as text. Another application might give Vertigo an entity of its own and link to it from a separate component. To display the label either way, we need a mapping between the text field and the name at the other end of that link.</p>
+        <p>We plan to support mappings like this through what we call <em>lenses</em>. We haven’t built them yet.</p>
+        <p>Meanwhile, our new player can list everything with a <code>Title</code>. It can show “Iron Man” and <em>Paranoid</em> without knowing anything about record labels. That’s a foothold.</p>
+        <p>Now I’d like a year beside “Iron Man”. Do I mean the UK album or the US single?</p>
+        <p>For the UK album, follow the album reference on <code>Track</code>. The <a href="#album-release"><code>Release</code> on <em>Paranoid</em></a> gives us 1970. For the US single, the <a href="#single-release"><code>Release</code> on “Iron Man”</a> gives us 1971. Had we picked the US album, both years would be 1971.</p>
+        <p>In both places the year is an integer. Ankurah can reject an attempt to register that same property as text. It can’t tell us which year we meant. That takes another agreement, this time about which path to follow.</p>
+        <p>The player can contribute, too. With permission, it could add a rating component to the entity another application created for “Iron Man”. That application could then correct the title without disturbing the rating.</p>
+        <p>The album and single versions of “Iron Man” run to different lengths. Someone cataloging recordings might want an entity for each. There’s no one true ontology, no single way to divide the world into things and say how they relate.</p>
+
+        <h2 id="recap">What we can share today</h2>
+        <p>Ankurah 0.10 lets us describe each entity in a graph with one component or several. One shared component got us a list of titles. Agreeing on which link to follow got us the year we wanted.</p>
+        <p>I think switching costs helped keep applications on separate islands. As agents drive those costs down, I expect people to insist that applications work on data they control.</p>
+        <p>That’s why I want to connect applications through Ankurah. Store the data faithfully first. The schema is data too, so applications can share one definition at a time.</p>
+        <p>We still have to build support for mapping between different models. A player that understands just <code>Title</code> can already put “Iron Man” on your screen.</p>
       </div>
     </article>
   </main>
   <footer><a href="/blog/">← Ankurah Blog</a><a href="https://github.com/ankurah/ankurah">GitHub ↗</a></footer>
-  <script type="module" src="/blog/fit-figures.js"></script>
   <script type="module" src="/blog/narrator/narrator.js"></script>
 </body>
 </html>

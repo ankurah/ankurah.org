@@ -8,9 +8,6 @@ import { NarrationError, runCommand } from './narration-error.ts';
 // How long a process of its own may take, on a machine that has much else to do.
 const PROCESS_LIMIT_MS = 30_000;
 
-// What the list of demos imports from a post.
-const BADGE_JOB_STATES_PATH = 'blog/entity-component-graphs/badge-job-states.mjs';
-
 let errorSpy: Mock<typeof console.error>;
 let exitSpy: Mock<typeof process.exit>;
 
@@ -52,7 +49,6 @@ test.each([['narrate.ts', 'blog/post'], ['build.ts', 'book']])('%s says of a pag
 
   try {
     for (const folder of ['scripts/narration', 'blog/narrator']) cpSync(join(repository, folder), join(siteDir, folder), { recursive: true });
-    cpSync(join(repository, BADGE_JOB_STATES_PATH), join(siteDir, BADGE_JOB_STATES_PATH));
     for (const imported of ['node_modules', 'src']) symlinkSync(join(repository, imported), join(siteDir, imported));
     mkdirSync(join(siteDir, 'blog/post'));
     writeFileSync(

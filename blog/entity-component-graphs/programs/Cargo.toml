@@ -1,0 +1,14 @@
+[package]
+name = "artist-album-track"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ankurah = "=0.10.2"
+ankurah-storage-sled = "=0.10.2"
+anyhow = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+# Lets the project build even when it sits inside another Cargo workspace.
+[workspace]
