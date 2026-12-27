@@ -1,0 +1,11 @@
+4. Whose signature
+  the first title, with a key required:
+    the sender's key: Iron Man
+    another key: error: the stream ended with data not covered by the required signer
+  who signed the complete stream:
+    the sender's key: final signature: true
+    another key: error: missing final signature for the complete stream
+  one letter altered on the way:
+    the sender's key required: error: signature is invalid
+    no key required, first title: Iron Men
+    no key required, to the end: error: signature is invalid

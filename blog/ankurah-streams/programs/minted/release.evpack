@@ -1,0 +1,63 @@
+[Hy7KfgqTaj5qidFhSqTTjlcKqVRgnhRzvjxtfC0Lg50]
+nonce: 7V-sW-vuZ7wi3ZN49-NVajjoOhyQs1YJRceZIV47rq4, timestamp: 2026-12-26T06:04:59.251Z
+lww: { label: "release", name: "Release" }, member: system:model
+
+[3JjnxH2vdcoMYqJJ5NZxZUmUcIdjIOOn6E7qJapizIQ]
+nonce: bmb0mgNYB7FqK-q64Gj0jO2aZfkyGNRwJUrapBaLtVQ, timestamp: 2026-12-26T06:04:59.252Z
+lww: {
+    name: "artist"
+    backend: "lww"
+    value_type: "entityid"
+    minted_for: $release
+    target_model: none
+}
+member: system:property
+
+[tvSRUFnnbDb4aGWxrMjz9cbi6OAmXLQnDd8TJglZME0]
+nonce: ej5lg2L80AHLcm0EkyX__JE_6T7SEW8gcETa8500kXI, timestamp: 2026-12-26T06:04:59.252Z
+lww: {
+    model: $release
+    property: $artist
+    optional: false
+}
+member: system:model-property
+
+[E20rctCqhsiN8Lx6m_d7EA7hgeF8UEtEWQjC8JcsI-Q]
+nonce: kB3LdwmIxVJROHQ-YXbroXLPsPdqKQzpZoh6SgwIIhA, timestamp: 2026-12-26T06:04:59.252Z
+lww: {
+    name: "year"
+    backend: "lww"
+    value_type: "i32"
+    minted_for: $release
+    target_model: none
+}
+member: system:property
+
+[7ji7Tmx464mjljHLMdY2Styd3qw3dTtz4cdeccfkQBI]
+nonce: PXWXUXBxAtJlTQ1Potgc8sEBw0XrKrSjW_VnD6S8jJE, timestamp: 2026-12-26T06:04:59.252Z
+lww: {
+    model: $release
+    property: $year
+    optional: false
+}
+member: system:model-property
+
+[qgwfSIvv7IA9QYGBcFIRJpzFUNykmBIQ-oVqd_si7-g]
+nonce: iPNadqx7fG5NjJPnRfKBiR2LsoFiuqDxDYOf98kY6rQ, timestamp: 2026-12-26T06:04:59.252Z
+lww: {
+    name: "label"
+    backend: "yrs"
+    value_type: "string"
+    minted_for: $release
+    target_model: none
+}
+member: system:property
+
+[wX4gfd1y_9T8iawyMMrFfkTa1d8rIU8CeQNyN_u3i0M]
+nonce: rDS9qec9yipzwc039U0wDwIND0aiVdN3IOJgso6QFI8, timestamp: 2026-12-26T06:04:59.252Z
+lww: {
+    model: $release
+    property: $label
+    optional: false
+}
+member: system:model-property

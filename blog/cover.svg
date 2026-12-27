@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" fill="none">
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="174" y1="280" x2="213" y2="48">
+      <stop stop-color="#79afff"/>
+      <stop offset=".36" stop-color="#c2beff"/>
+      <stop offset=".72" stop-color="#77f7dc"/>
+      <stop offset="1" stop-color="#b1f6c6"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#8afbef" stop-opacity=".7"/>
+      <stop offset=".33" stop-color="#73eddc" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#77f7dc" stop-opacity="0"/>
+    </radialGradient>
+    <g id="star">
+      <circle r="23" fill="url(#light)"/>
+      <circle r="5.9" fill="#a3ffe1"/>
+      <circle r="3.3" fill="#e2ffed"/>
+    </g>
+    <g id="joint">
+      <circle r="6.5" fill="#102349" stroke="currentColor" stroke-width="2"/>
+      <circle r="2.4" fill="currentColor"/>
+    </g>
+  </defs>
+  <g transform="translate(10 8) scale(.95)">
+    <g stroke="url(#sky)" stroke-linejoin="round" stroke-linecap="round">
+      <path stroke-width="1.1" opacity=".17" d="M73 103 46 114M91 246 123 189 87 163M293 175 330 198M330 89 348 133M330 89 373 83M149 73 177 52 201 73"/>
+      <path stroke-width="1.4" opacity=".26" d="M107 56 102 86 149 73 146 114 105 134M180 104 198 157M215 96 245 63 294 65 286 38M249 146 293 126 294 65M142 230 130 276 187 255M130 276 91 246M256 226 240 282 298 275 306 237M91 246 73 208 36 225M306 237 330 198 366 201"/>
+      <path stroke-width="1.9" opacity=".76" d="M73 103 105 134 148 149 146 114 180 104 149 73 107 56 60 63M73 103 102 86M215 96 246 101 245 63 286 38 346 44M246 101 249 146 198 157M246 101 293 126 330 89 294 65M40 261 91 246 142 230 187 255 256 226 306 237 357 261M187 255 240 282M256 226 298 275"/>
+      <path stroke-width="2.85" d="M60 63 102 86 146 114 198 157 246 101 294 65 346 44M198 157 198 206 142 230M198 206 256 226"/>
+    </g>
+    <g fill="url(#sky)">
+      <circle cx="107" cy="56" r="3.8"/><circle cx="149" cy="73" r="4.7"/>
+      <circle cx="180" cy="104" r="3.3"/>
+      <circle cx="73" cy="103" r="3.3"/><circle cx="105" cy="134" r="4.4"/>
+      <circle cx="148" cy="149" r="3.6"/><circle cx="215" cy="96" r="3.5"/>
+      <circle cx="245" cy="63" r="4.4"/><circle cx="286" cy="38" r="3.1"/>
+      <circle cx="330" cy="89" r="4.4"/>
+      <circle cx="293" cy="126" r="3.7"/><circle cx="249" cy="146" r="4.6"/>
+      <circle cx="91" cy="246" r="4"/><circle cx="187" cy="255" r="4.7"/>
+      <circle cx="306" cy="237" r="4.7"/><circle cx="240" cy="282" r="3.4"/>
+      <circle cx="357" cy="261" r="3.5"/><circle cx="40" cy="261" r="3.4"/>
+      <circle cx="298" cy="275" r="3.2"/><circle cx="130" cy="276" r="2.9"/>
+      <circle cx="73" cy="208" r="2.3"/><circle cx="330" cy="198" r="2.2"/>
+    </g>
+    <g color="#95f7da">
+      <use href="#joint" x="102" y="86"/>
+      <use href="#joint" x="294" y="65"/>
+    </g>
+    <g fill="#92c9ff" opacity=".62">
+      <circle cx="36" cy="225" r="1.8"/><circle cx="366" cy="201" r="1.9"/>
+    </g>
+    <use href="#star" x="60" y="63"/><use href="#star" x="146" y="114"/>
+    <use href="#star" x="246" y="101"/><use href="#star" x="346" y="44"/>
+    <g color="#b7ccff">
+      <use href="#joint" x="142" y="230"/><use href="#joint" x="256" y="226"/>
+    </g>
+    <circle cx="198" cy="206" r="6" fill="#c2beff"/>
+    <g fill="#bad8ff" opacity=".58">
+      <circle cx="87" cy="163" r="1.8"/><circle cx="123" cy="189" r="1.6"/>
+      <circle cx="348" cy="133" r="1.6"/><circle cx="293" cy="175" r="2"/>
+      <circle cx="177" cy="52" r="1.8"/><circle cx="201" cy="73" r="1.4"/>
+      <circle cx="46" cy="114" r="1.5"/><circle cx="373" cy="83" r="1.5"/>
+    </g>
+    <circle cx="198" cy="157" r="45" fill="url(#light)"/>
+    <circle cx="198" cy="157" r="11.5" fill="#15395c" stroke="#a8fbed" stroke-width="2.3"/>
+    <circle cx="198" cy="157" r="5.8" fill="#b3fff0"/>
+  </g>
+</svg>

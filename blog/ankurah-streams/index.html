@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ankurah Stream · Ankurah Blog</title>
+  <meta name="description" content="Send a music catalog as signed bytes with Ankurah Stream. Follow links from a track to an artist, or list every title with just one shared component definition.">
+  <link rel="icon" href="/images/logo-128.png">
+  <link rel="stylesheet" href="/blog/post.css">
+  <link rel="stylesheet" href="/blog/narrator/narrator.css">
+</head>
+<body>
+  <a class="skip" href="#post">Skip to article</a>
+  <nav aria-label="Primary">
+    <a class="brand" href="/"><img width="38" height="38" src="/images/logo-128.png" alt="">Ankurah</a>
+    <a href="/blog/">Blog</a>
+    <a href="/ecosystem/">Ecosystem</a>
+    <a href="/what-is-ankurah.html">Documentation</a>
+    <a href="/getting-started/quick-start.html">Quick start</a>
+  </nav>
+
+  <main id="post">
+    <article>
+      <header data-narration="skip">
+        <div class="cover">
+          <p class="date">Concepts <span>·</span> <time datetime="2026-12-25">December 25, 2026</time></p>
+          <h1>Ankurah <span>Stream</span></h1>
+          <p>Entity-Component serialization and deserialization for an interconnected world</p>
+          <a href="#memory">See what the reader keeps <span aria-hidden="true">↓</span></a>
+          <img src="/blog/cover.svg" alt="">
+        </div>
+      </header>
+
+      <div class="story">
+        <figure data-narration="player">
+          <audio controls preload="none" src="narration.mp3" data-timing="narration.json"></audio>
+          <figcaption>Listen to this post</figcaption>
+        </figure>
+
+        <p class="thesis">Ankurah Stream lets programs exchange facts about things and the links between them. It turns that data into bytes and reads it back. I want you to choose where to keep your data and which applications to use with it.</p>
+        <p>We’ll see what’s in those bytes and why the links matter. We’ll follow them through a music catalog and list every title with just one shared definition. We’ll check signatures on updates, catch an altered title and see how to use less memory. Finally, what can we save, and what can’t a stream do?</p>
+
+        <h2 id="library">Ankurah 0.10 introduces Ankurah Stream</h2>
+        <p>Ankurah lets you store and query data. In <a href="/blog/ankurah-0-10/">0.10</a> we added Ankurah Stream, a library for sending related data between programs even when neither uses a database.</p>
+
+        <h2 id="bytes">A stream carries entities, components and references</h2>
+        <p>Black Sabbath formed in Birmingham, England. In 1970, Vertigo issued the band’s album <em>Paranoid</em> in the United Kingdom. “War Pigs” is track one and “Iron Man” is track four.</p>
+        <p>In our catalog the band, the album and each track are separate <em>entities</em>. The band’s name and origin are two of its <em>properties</em>. We group them in a <em>component</em> called <code>Artist</code>.</p>
+        <p>On “Iron Man”, the <code>Track</code> component groups the track number with a link to <em>Paranoid</em>. We call that link a <em>reference</em>.</p>
+        <p>I choose which components to send. Turning those entities, components and references into a sequence of bytes is <em>serialization</em>. Reading those bytes back into usable data is <em>deserialization</em>.</p>
+        <p>Those bytes are the stream. They carry values and omit the edit history. You supply the connection.</p>
+        <p>As bytes arrive, we can read “Iron Man” through a <em>typed view</em> of <code>Track</code>. If we ask for the number, we get the integer 4. If we ask for the album, we get a reference we can follow.</p>
+        <p>How do we recognize a property? In JSON, a format for exchanging data, a field name is just text. Does <code>title</code> mean a song title or a job title?</p>
+        <p>Ankurah Stream carries an identifier, or ID, for each component and property definition. Give the two meanings of <code>title</code> different IDs and the reader can tell them apart.</p>
+        <details data-narration="skip">
+          <summary>How other formats identify fields</summary>
+          <p>A binary Protocol Buffers message uses field numbers. The matching <code>.proto</code> definition tells the reader what they mean.</p>
+          <p>Binary Avro data omits field names and types. The reader needs the writer’s schema, the description of how the data is laid out. An Avro container file includes it in the header.</p>
+          <p>JSON-LD can map names to globally unique identifiers and express links between things. The mapping can be in the document or at a separate URL.</p>
+        </details>
+
+        <h2 id="agreement">Applications can agree one component at a time</h2>
+        <p>My goal for Ankurah is to connect the applications you use. If I have to rebuild my playlists to switch music players, I’ll probably stay put. That gives the company behind my player a reason to keep my data to itself.</p>
+        <p>I expect <a href="/blog/entity-component-graphs/#switching">AI agents to make switching easier</a>. That makes room for more specialized applications, which could scatter my data even further. I want to keep it together where I choose and let programs outside the original system use it.</p>
+        <p>What has to survive the trip? An entity can keep its ID so another program can recognize it. Without an ID, the album gets a number within the stream. Both tracks can still point to it.</p>
+        <p>For a typed view, programs must agree on the IDs of the component and its properties. We can agree one component at a time.</p>
+        <p>Every finished stream carries a digital signature. If you know the sender’s public key, you can use it to check that the sender signed the bytes and that they haven’t changed. An open stream or one cut short may have no signature yet.</p>
+
+        <h2 id="references">The reader can follow links from an entry point</h2>
+        <p>Let’s read the catalog with four definitions, then just one. In 0.10.2 the library is available only in Rust. The fixed signing keys in the <a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs">programs</a> are for these examples only.</p>
+        <p>The album and track both have a <code>Title</code>. On the album, <code>Release</code> gives the year, record label and a reference to the band.</p>
+        <p>I write the band, then the album, then “Iron Man”. I make that last entity the <em>entry point</em>, where the reader starts.</p>
+        <pre aria-label="Writing the track in Rust"><code>writer
+    .insert_entry_point((
+        Title { title: <span class="str">"<span class="title-text">Iron Man</span>"</span>.into() },
+        Track { album: paranoid.r(), number: 4 },
+    ))
+    .await?;</code></pre>
+        <p>We can read back from track to album to band because I included all three. Sending a reference alone leaves out the entity it points to.</p>
+        <pre id="read-track" aria-label="Reading the track, album and artist in Rust"><code><b>let</b> reader = Reader::new(bytes).<span id="check-key">with_required_signer(&amp;sender_key().verifying_key())?</span>;
+
+<b>let</b> iron_man = <span id="start-track">reader.entry_point::&lt;Track&gt;().await?</span>;
+println!(<span class="str">"  track: {}"</span>, <span id="track-title">iron_man.cast::&lt;Title&gt;()?.title()?</span>);
+
+<b>let</b> album = <span id="follow-album">iron_man.album()?.await?</span>;
+println!(<span class="str">"  album: {}, {}"</span>, album.cast::&lt;Title&gt;()?.title()?, <span id="album-year">album.year()?</span>);
+
+<b>let</b> artist = <span id="follow-artist">album.artist()?.await?</span>;
+println!(<span class="str">"  artist: {}"</span>, artist.name()?);</code></pre>
+        <aside hidden data-narration="explainer" data-for="read-track" data-title="Reading a component and following a reference">
+          <p data-point="check-key">This reader waits for the sender’s signature. We’ll see why shortly.</p>
+          <p><span data-point="start-track">We start with Track.</span> <span data-point="track-title">We switch to Title on the same entity.</span></p>
+          <p><span data-point="follow-album">The album reference takes us to another entity.</span> <span data-point="album-year">The year belongs to the album.</span></p>
+          <p data-point="follow-artist">One more reference takes us from the album to the band.</p>
+        </aside>
+        <pre class="output" aria-label="Program output"><code>track: <span class="title-text">Iron Man</span>
+album: Paranoid, 1970
+artist: Black Sabbath</code></pre>
+
+        <h2 id="selection">The sender can include more than the reader understands</h2>
+        <p>In 1971, Warner Bros. issued “Iron Man” as a single in the United States. I use <code>Release</code> again for the single, this time on the track itself.</p>
+        <p>If I send just <code>Title</code> and <code>Release</code>, the reader sees that <code>Track</code> is absent. It can’t tell whether I omitted it or the track never had that component.</p>
+        <p>Now I send the full catalog, with all four components, to a separate program written for this post. It shares no code with the sender and declares only <code>Title</code>.</p>
+        <p>To <em>mint</em> a definition is to create it, which fixes the IDs of the component and its properties. We keep it in a file, and both programs are compiled with the same file for <code>Title</code>.</p>
+        <pre aria-label="The receiving program’s one component definition"><code>#[derive(Component)]
+#[component(mint = <span class="str">"../../minted/title.evpack"</span>)]
+<b>pub struct</b> Title {
+    <b>pub</b> title: String,
+}</code></pre>
+        <p>That’s enough to list all three titles.</p>
+        <pre aria-label="Listing titles in Rust"><code><b>for</b> entity in graph.entities() {
+    <b>if let</b> Some(title) = entity.get_opt::&lt;Title&gt;()? {
+        println!(<span class="str">"    {}"</span>, title.title);
+    }
+}</code></pre>
+        <pre class="output" id="titles" aria-label="Output of the program that knows only Title"><code><span id="four-entities">4 entities in the stream</span>
+titles:
+  <span id="three-titles">Paranoid
+  War Pigs
+  <span class="title-text">Iron Man</span></span>
+without a Title:
+  an entity with the values <span id="band-values">"Birmingham", "Black Sabbath"</span></code></pre>
+        <aside hidden data-narration="explainer" data-for="titles" data-title="What arrived with the titles">
+          <p><span data-point="four-entities">Four entities came through.</span> <span data-point="three-titles">We found a title on the album and on both tracks.</span></p>
+          <p data-point="band-values">That leaves one entity with two values, Birmingham and Black Sabbath.</p>
+        </aside>
+        <p>The band and city are still in memory. The bytes carry property IDs and omit property names. Without <code>Artist</code>, the program can’t tell which is which.</p>
+        <details data-narration="skip">
+          <summary>How the programs share IDs in Rust</summary>
+          <p>The sender uses a file for each component. To mint your own, run <code>evpack</code> from a checkout of the Ankurah repository. The command isn’t published on crates.io, Rust’s package registry. You can also specify the component and property IDs directly in Rust.</p>
+        </details>
+
+        <h2 id="updates">The reader can verify updates before the stream ends</h2>
+        <p>What if the single’s details arrive later?</p>
+        <p>I send “Iron Man” with <code>Title</code> and <code>Track</code> and leave the stream open. The reader checks for a <code>Release</code>, finds none and waits. When I add it, the reader gets 1971 and Warner Bros. before the stream ends. The original view sees the new component too.</p>
+        <pre class="output" aria-label="The same view before and after the update"><code><span class="title-text">Iron Man</span> has a Release: false
+its Release arrived: 1971, Warner Bros.
+<span class="title-text">Iron Man</span> has a Release: true
+the reader is at the end: false</code></pre>
+        <p>I sign after each update, covering everything written so far. This reader requires my key and holds back each update until it verifies my signature.</p>
+        <p>Signing doesn’t encrypt the data. In a separate test I changed one letter in the bytes, turning “Iron Man” into “Iron Men”.</p>
+        <pre class="output" aria-label="Reading altered bytes with and without a required key"><code>one letter altered on the way:
+  the sender's key required: error: signature is invalid
+  no key required, first title: <span class="title-text">Iron Men</span>
+  no key required, to the end: error: signature is invalid</code></pre>
+        <p>The reader that requires my key reports an error without showing a title. The default reader accepts any signer and can show data before checking a signature. It shows “Iron Men”, then reports the error at the end.</p>
+        <p>A stream can have several signers. I might sign an update and someone else might sign the finished stream. To check whether I signed the whole stream, verify the final signature with my public key.</p>
+
+        <h2 id="memory">Arrival order matters when the reader lets go of entities</h2>
+        <p>If I’m reading a long catalog, why keep the first track in memory once I’m done with it? A stream of updates can stay open for a long time. By default the reader keeps every entity.</p>
+        <p>I can <em>take</em> a track to tell the reader to let go of it when it’s no longer in use. I keep the album reference and drop my view of the track.</p>
+        <p>This time I send the track, album and band in the order I visit them. The reader holds one, then two, then three. If I take each and drop its view before reading the next, it holds one at a time.</p>
+        <p>That depends on seeing each arrival. If the reader requires my key and I sign only at the end, all three become available together.</p>
+        <p>How does arrival order affect the peak number in memory? Picture four circles for four entities, with arrows for references. In the tree, A is the root, where we start. A points to B and C. B points to D. C and D point nowhere. They’re the leaves.</p>
+        <p>We visit A, B, C and D in order. Root first means they arrive in that order. Leaves first means D, C, B, A. Add a link from C to D and the tree becomes a diamond.</p>
+        <iframe id="stream" class="digest-figure" src="/guides/stream/traversal.html" title="Follow references and count the entities held in memory in a tree, a diamond or a list" loading="lazy" data-fit-figure></iframe>
+        <aside hidden data-narration="explainer" data-for="stream" data-title="How arrival order and taking affect the peak">
+          <p data-state="tree-leaves-1"><span data-point="node-a">The ring marks A, the entry point we’re waiting for.</span> <span data-point="node-d">The number beside D tells us it arrived first.</span></p>
+          <p data-state="tree-leaves-4" data-point="node-a">When A arrives, the reader holds all four.</p>
+          <p data-state="tree-leaves-5" data-point="node-b">We follow A’s link to B. B is already in memory.</p>
+          <p data-state="tree-leaves-take-5" data-point="node-a">If we take each entity and drop its view, A is gone by now. Three remain. The peak was four.</p>
+          <p data-state="tree-root-take-1" data-point="node-a">Send A first and we can keep both references.</p>
+          <p data-state="tree-root-take-2" data-point="node-b">By the time B arrives, we’ve let go of A.</p>
+          <p data-state="tree-root-take-4" data-point="node-d">D arrives last. The reader never held more than one entity.</p>
+          <p data-state="diamond-first-take-4" data-point="node-d">In the diamond we follow B’s link to D and take D.</p>
+          <p data-state="diamond-first-take-5"><span data-point="node-c">Now we follow the link from C.</span> <span data-point="node-d">We’ve let go of D and the stream ends without another copy.</span></p>
+        </aside>
+        <p>Keep every entity in the tree and the peak is four either way. Take each one and drop its view, and we still need room for four if A comes last. With A first, we can let go of each entity before the next arrives. The peak drops to one.</p>
+        <p>In the diamond, D is written once and needed twice. Let go of D on the first visit and the second lookup fails. That’s why I’d keep <em>Paranoid</em> until I’d followed the links from both “War Pigs” and “Iron Man”.</p>
+
+        <h2 id="storage">Saving data doesn’t synchronize databases</h2>
+        <p>Can I keep what I receive? Yes. In Ankurah, a <em>node</em> stores data. Send “Iron Man” without its ID and the node can save it as a new entity with a new ID. The album reference survives, though we can’t follow it if the node can’t find the album.</p>
+        <p>Send the track with its ID and saving fails if the node can’t find an entity with that ID. If it finds one that already has the components being saved, saving returns the stored entity unchanged. The program must specify an edit to change it.</p>
+        <details data-narration="skip">
+          <summary>What it takes to correct “War pigs”</summary>
+          <p>I deliberately stored “War pigs” with a lowercase p. The incoming title has a capital P. Calling <code>save</code> gives me the stored entity. With <code>save_with</code> I supply an edit that sets its title to the incoming value.</p>
+          <pre class="output" aria-label="Saving an existing entity before and after specifying the edit"><code>stored: War pigs, incoming: War Pigs
+after save: War pigs
+after save_with: War Pigs</code></pre>
+        </details>
+        <p>In 0.10.2, nodes don’t use streams to talk to each other. A stream can’t merge concurrent edits, clear a property, remove a component or delete an entity.</p>
+
+        <h2 id="recap">One shared definition can be enough</h2>
+        <p>We sent the catalog as bytes, followed its links, verified updates and saw when to let go of an entity. Signing didn’t encrypt the data. Saving is a separate step. A stream can’t merge concurrent edits or keep databases in sync.</p>
+        <p>A separate program listed all three titles with just the definition of <code>Title</code>. You and I could agree on that much and still disagree about whether a single needs its own entity. That’s why I want applications to share data this way. You decide where it lives.</p>
+        <p class="links" data-narration="skip"><a href="/guides/streams.html">Read the guide to Ankurah Stream →</a></p>
+      </div>
+    </article>
+  </main>
+  <footer><a href="/blog/">← Ankurah Blog</a><a href="https://github.com/ankurah/ankurah">GitHub ↗</a></footer>
+  <script type="module" src="/blog/fit-figures.js"></script>
+  <script type="module" src="/blog/narrator/narrator.js"></script>
+</body>
+</html>

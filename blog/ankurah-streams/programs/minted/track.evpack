@@ -1,0 +1,43 @@
+[vFhVYbXGUH91Kj24R6BTAsbi2_G4rfrlDf-lwtFyjXE]
+nonce: xlEm9wyYr93XEGf7MSmzJqRnP5e6IAS560EDZbob-l0, timestamp: 2026-12-26T06:04:59.261Z
+lww: { label: "track", name: "Track" }, member: system:model
+
+[uviSY3t9poCiIJ2IPOIcTUn16ptRUl9x_r6EDa8XAxM]
+nonce: Kms74Xvfm9cwdbCh4LlHsD4ZtQi2_9SKo5grtUlWo5k, timestamp: 2026-12-26T06:04:59.261Z
+lww: {
+    name: "album"
+    backend: "lww"
+    value_type: "entityid"
+    minted_for: $track
+    target_model: none
+}
+member: system:property
+
+[U-fXbb5i8As8vnu3orCvyCAIIf--OYx6u0f9B_6sqwU]
+nonce: 7Y5NjhrcyJzLoDFUUHEC6J9q7Ko1MH3T8p4HX3KDncY, timestamp: 2026-12-26T06:04:59.261Z
+lww: {
+    model: $track
+    property: $album
+    optional: false
+}
+member: system:model-property
+
+[3uz7VQI1C9WQJTS8YHr6L1VwNyzBNHJmkKEZJpOZBiA]
+nonce: fHnreAewvCX2--PTzMAyEIVSUGm6SkeUxQ1GkvZueAk, timestamp: 2026-12-26T06:04:59.261Z
+lww: {
+    name: "number"
+    backend: "lww"
+    value_type: "i32"
+    minted_for: $track
+    target_model: none
+}
+member: system:property
+
+[m1Dvj4IMutcmy-JBSyhLMrzQMpWRwC6VAXRl3DAgNRg]
+nonce: _GOshPIXP4P3CA-GMU9pCBDQ-mvQjsjGS5TTlIJ0xRE, timestamp: 2026-12-26T06:04:59.261Z
+lww: {
+    model: $track
+    property: $number
+    optional: false
+}
+member: system:model-property

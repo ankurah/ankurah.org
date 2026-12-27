@@ -289,6 +289,16 @@ copy_landing_assets() {
     bash scripts/build-assets.sh
 }
 
+# For the watchers: a build that fails must not end them, since the next save may mend it.
+refresh_landing_assets() {
+    local success_message=$1
+    if copy_landing_assets; then
+        echo -e "${GREEN}[WATCHER]${NC} $success_message"
+    else
+        echo -e "${RED}[WATCHER]${NC} Copying the site's assets failed"
+    fi
+}
+
 # Keep every displayed example synchronized, not only the landing page. Using
 # an array preserves each path as one argument and works with macOS's Bash 3.2.
 run_liaison() {
@@ -316,7 +326,7 @@ refresh_transclusions() {
             return 1
         fi
         update_status mdbook "ready"
-        copy_landing_assets
+        copy_landing_assets || return 1
         echo -e "${GREEN}[WATCHER]${NC} Examples transcluded and site rebuilt"
     else
         echo -e "${YELLOW}[WATCHER]${NC} No transclusion changes needed"
@@ -426,8 +436,7 @@ if command -v fswatch &> /dev/null; then
         echo -e "${BLUE}[WATCHER]${NC} Markdown files changed, rebuilding mdBook..."
         update_status mdbook "building: mdbook"
         mdbook build > /dev/null 2>&1 && update_status mdbook "ready" || update_status mdbook "failed: build error"
-        copy_landing_assets
-        echo -e "${GREEN}[WATCHER]${NC} Site rebuilt"
+        refresh_landing_assets "Site rebuilt"
     done &
     PIDS+=("$!")
 elif command -v inotifywait &> /dev/null; then
@@ -435,8 +444,7 @@ elif command -v inotifywait &> /dev/null; then
         echo -e "${BLUE}[WATCHER]${NC} Markdown files changed, rebuilding mdBook..."
         update_status mdbook "building: mdbook"
         mdbook build > /dev/null 2>&1 && update_status mdbook "ready" || update_status mdbook "failed: build error"
-        copy_landing_assets
-        echo -e "${GREEN}[WATCHER]${NC} Site rebuilt"
+        refresh_landing_assets "Site rebuilt"
     done &
     PIDS+=("$!")
 else
@@ -449,15 +457,13 @@ echo -e "${YELLOW}Starting landing page watcher...${NC}"
 if command -v fswatch &> /dev/null; then
     fswatch -o index.html styles.css images/ blog/ performance/ ecosystem/ 2>/dev/null | while read -r _; do
         echo -e "${BLUE}[WATCHER]${NC} Landing page files changed, copying..."
-        copy_landing_assets
-        echo -e "${GREEN}[WATCHER]${NC} Landing page updated"
+        refresh_landing_assets "Landing page updated"
     done &
     PIDS+=("$!")
 elif command -v inotifywait &> /dev/null; then
     while inotifywait -q -r -e modify,create,delete index.html styles.css images/ blog/ performance/ ecosystem/ 2>/dev/null; do
         echo -e "${BLUE}[WATCHER]${NC} Landing page files changed, copying..."
-        copy_landing_assets
-        echo -e "${GREEN}[WATCHER]${NC} Landing page updated"
+        refresh_landing_assets "Landing page updated"
     done &
     PIDS+=("$!")
 else

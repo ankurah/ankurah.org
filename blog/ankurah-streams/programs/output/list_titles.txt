@@ -1,0 +1,8 @@
+3. A reader that knows only Title
+  4 entities in the stream
+  titles:
+    Paranoid
+    War Pigs
+    Iron Man
+  without a Title:
+    an entity with the values "Birmingham", "Black Sabbath"

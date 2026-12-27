@@ -96,7 +96,8 @@ cp styles.css book/
 cp -r images book/
 ```
 
-Then open `http://localhost:3000` in your browser.
+Then open `http://localhost:3000` in your browser. `mdbook serve` serves the book alone;
+to see the interactive figures working, use `./dev.sh`.
 
 ## File Structure
 

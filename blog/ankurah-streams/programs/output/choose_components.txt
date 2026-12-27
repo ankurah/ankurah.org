@@ -1,0 +1,11 @@
+2. Send some components and not others
+  sent with Title, Track and Release:
+    Title: Iron Man
+    has Track: true
+    Track: number 4
+    Release: 1971, Warner Bros.
+  sent with Title and Release:
+    Title: Iron Man
+    has Track: false
+    Track: error: component vFhVYbXGUH91Kj24R6BTAsbi2_G4rfrlDf-lwtFyjXE is absent
+    Release: 1971, Warner Bros.

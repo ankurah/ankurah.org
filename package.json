@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "devDependencies": {
+    "linkedom": "^0.18.15"
+  }
+}

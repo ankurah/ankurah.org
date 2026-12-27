@@ -1,0 +1,42 @@
+1. Four entities, each created with its components
+  entity 3lfCju
+    Artist { name: "Black Sabbath", origin: "Birmingham" }
+  entity pxMXkE
+    Release { artist: entity 3lfCju, label: "Vertigo", year: 1970 }
+    Title { title: "Paranoid" }
+  entity LrxXFL
+    Title { title: "War Pigs" }
+    Track { album: entity pxMXkE, number: 1 }
+  entity RGRZql
+    Title { title: "Iron Man" }
+    Track { album: entity pxMXkE, number: 4 }
+
+2. One query for Title finds the album and both tracks
+  Iron Man: title is property OvD1sv
+  Paranoid: title is property OvD1sv
+  War Pigs: title is property OvD1sv
+
+3. Iron Man gets a Release of its own, in a later transaction
+  before:
+  entity RGRZql
+    Title { title: "Iron Man" }
+    Track { album: entity pxMXkE, number: 4 }
+  entity LrxXFL
+    Title { title: "War Pigs" }
+    Track { album: entity pxMXkE, number: 1 }
+  after:
+  entity RGRZql
+    Release { artist: entity 3lfCju, label: "Warner Bros.", year: 1971 }
+    Title { title: "Iron Man" }
+    Track { album: entity pxMXkE, number: 4 }
+  entity LrxXFL
+    Title { title: "War Pigs" }
+    Track { album: entity pxMXkE, number: 1 }
+
+4. One query for Release finds an album and a single
+  Iron Man, 1971, Warner Bros.
+  Paranoid, 1970, Vertigo
+
+5. Following references from Iron Man
+  Track.album, then its Title: Paranoid
+  that album's Release.artist: Black Sabbath

@@ -1,0 +1,11 @@
+7. What the reader keeps in memory
+  keeping each entity:
+    Iron Man: 1 in memory
+    Paranoid: 2 in memory
+    Black Sabbath: 3 in memory
+  taking each entity:
+    Iron Man: 1 in memory
+    Paranoid: 1 in memory
+    Black Sabbath: 1 in memory
+    after the last view: 0 in memory
+    asking for the track again: error: the reference target is absent from this stream

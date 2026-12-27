@@ -1,0 +1,70 @@
+# A record catalog in streams: the programs
+
+Small Rust programs behind the post about Ankurah Stream at <https://ankurah.org/blog/ankurah-streams/>,
+for Ankurah 0.10.2. They use the records of its companion post at
+<https://ankurah.org/blog/entity-component-graphs/>: Black Sabbath, the album *Paranoid*, and its
+tracks "War Pigs" and "Iron Man". Each program does its sending and its reading in one process,
+except the third, which is two programs joined by a pipe.
+
+| Program | What it shows |
+| --- | --- |
+| `write_and_read` | 1. Three entities written into bytes, then read by following references from the track to the album to the artist. |
+| `choose_components` | 2. "Iron Man" sent with all three of its components, then without its `Track`. |
+| `send_catalog`, `list_titles` | 3. A sender with four components, and a separate program that declares only `Title`. |
+| `check_the_signer` | 4. The same bytes with the sender's key required, with another key required, and altered on the way. |
+| `open_stream` | 5. A reader that waits for a `Release` while the sender is still adding to the stream. |
+| `nodes_and_bytes` | 6. Two nodes with no connection between them. What a stream can carry from one to the other, and what the second refuses to save. |
+| `take_and_release` | 7. How many entities the reader holds, with and without `take`. |
+
+The programs were built with Rust 1.100.0. The locked dependencies need at least 1.89, which `uuid`
+1.30.0 declares. Run them from this folder:
+
+```sh
+cargo run --bin write_and_read
+cargo run --bin choose_components
+cargo run --bin send_catalog | cargo run --bin list_titles
+cargo run --bin check_the_signer
+cargo run --bin open_stream
+cargo run --bin nodes_and_bytes
+cargo run --bin take_and_release
+```
+
+`output/` holds the output of one run of each. `send_catalog` writes bytes, not text, so it has no
+file there. Only the IDs that `nodes_and_bytes` prints differ from run to run.
+
+`list_titles` prints entities in the order in which they arrived, which is how the library lists
+them. Here that is the order in which `send_catalog` wrote them. It sorts the values of the entity
+without a `Title`, because the library keeps them in the order of their property IDs.
+
+## The keys
+
+The signing keys are fixed bytes in `src/lib.rs`, for these examples only. Never use them for
+anything else. A real sender keeps its signing key secret, and a reader needs the sender's public
+key from a source that it trusts. `list_titles` and `take_and_release` check no particular signer.
+
+The nodes' policy permits everything and authenticates no one. Don't copy it into an application.
+
+## The files in `minted/`
+
+A sender and a reader must agree on the ID of each component and of each of its properties. Each
+`.evpack` file fixes those IDs for one component, and `#[component(mint = "...")]` names the file,
+relative to the Rust source file.
+
+The files were made with the `evpack` command, built from the Ankurah repository at the tag
+`ankurah-v0.10.2`. From a checkout of that tag:
+
+```sh
+cargo run -p ankurah-evpack-cli -- mint --label title --name Title \
+  --property title:yrs:string --out title.evpack
+cargo run -p ankurah-evpack-cli -- mint --label release --name Release \
+  --property artist:lww:entityid --property year:lww:i32 --property label:yrs:string \
+  --out release.evpack
+cargo run -p ankurah-evpack-cli -- mint --label track --name Track \
+  --property album:lww:entityid --property number:lww:i32 --out track.evpack
+cargo run -p ankurah-evpack-cli -- mint --label artist --name Artist \
+  --property name:yrs:string --property origin:yrs:string --out artist.evpack
+```
+
+Each run creates new IDs, so mint a component once and keep its file. The `evpack` command is not
+published on crates.io. Without the repository, give the IDs in the struct instead, with
+`#[component(id = "...")]` and `#[property(id = "...")]`.
