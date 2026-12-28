@@ -6,6 +6,7 @@
  * @typedef {{ first: Word, last: Word }} Sentence
  *
  * @typedef {object} SpokenNow
+ * @property {Element} [diagram] a figure to keep in view in place of the printed words
  * @property {Word | null} word the word to mark, null once a silence follows it
  * @property {Sentence | null} sentence
  * @property {Word | null} lastWord the last word begun, the voice's place in the script through a silence; null only

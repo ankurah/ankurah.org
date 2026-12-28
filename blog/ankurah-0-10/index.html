@@ -197,7 +197,7 @@
             </div>
             <div id="schema-ankurah" data-narration-card>
               <strong data-narration="skip">Ankurah</strong>
-              <div class="title-graph" data-narration="skip" role="img" aria-label="Track entity 5Z9G is a member of the Title component bDKY. Its property h3Ts holds Bohemian Rhapsody. Link entity YncN points to bDKY through its model field and to the name property h3Ts through its property field.">
+              <div class="title-graph" data-narration="skip" data-narration-diagram role="img" aria-label="Track entity 5Z9G is a member of the Title component bDKY. Its property h3Ts holds Bohemian Rhapsody. Link entity YncN points to bDKY through its model field and to the name property h3Ts through its property field.">
                 <div class="entity-card track-data">
                   <div class="entity-id">Entity <b>5Z9G</b></div>
                   <strong>Track</strong>
@@ -231,8 +231,8 @@
                   <path data-edge="model"/><path data-edge="property"/>
                 </svg>
               </div>
-              <p data-narration-prefix="In Ankurah,">The track entity on the left is a member of the <code>Title</code> component. It stores “Bohemian Rhapsody” under the ID of the <code>name</code> property.</p>
-              <p>On the right, a link connects <code>Title</code> to <code>name</code>. The component definition, the property definition and the link are all entities, each with its own globally unique ID.</p>
+              <p data-narration-prefix="In Ankurah," data-narration-cue="track">The track entity on the left <span data-narration-cue="member title">is a member of the <code>Title</code> component.</span> <span data-narration-cue="value">It stores “Bohemian Rhapsody”</span> <span data-narration-cue="key name">under the ID of the <code>name</code> property.</span></p>
+              <p><span data-narration-cue="link">On the right, a link</span> <span data-narration-cue="link model title">connects <code>Title</code></span> <span data-narration-cue="link model title property name">to <code>name</code>.</span> <span data-narration-cue="title">The component definition,</span> <span data-narration-cue="name">the property definition</span> <span data-narration-cue="link">and the link</span> <span data-narration-cue="title link name">are all entities,</span> <span data-narration-cue="ids">each with its own globally unique ID.</span></p>
             </div>
           </figure>
           <p>With those IDs, another application can use <code>Title</code> to read “Bohemian Rhapsody” from the track and “Greatest Hits” from the album.</p>

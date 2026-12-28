@@ -16,6 +16,10 @@ export function watchedNow(spokenNow, { area, demoRects, laterPoints }) {
   const { explainer, lastWord, point } = spokenNow;
 
   if (lastWord === null) return null;
+  if (spokenNow.diagram) {
+    const rect = spokenNow.diagram.getBoundingClientRect();
+    return { rect, context: rect, later: [], leftBehind: null };
+  }
   if (explainer === null) return watchedWord(spokenNow);
   if (explainer.operatesDemo) return demoRects && watchedPlot(demoRects, area);
 

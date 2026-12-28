@@ -52,6 +52,7 @@ for (const element of article.querySelectorAll('*')) {
 
 const marks = new SpokenMarks();
 let activeCard = null;
+let diagram = null;
 let cardLabel = null;
 const sound = new Sound(audio, { url: new URL(timing.sound, timingUrl).href, durationMs: timing.duration_ms });
 const caption = new Caption({ readingArea, demoRects: () => presenter.demoRects });
@@ -125,6 +126,8 @@ function present(spoken) {
   const origin = subject ?? spoken.lastWord?.start.node.parentElement;
   const card = origin?.closest('[data-narration-card]') ?? null;
   if (card !== activeCard) {
+    diagram?.removeAttribute('data-cue');
+    diagram = card?.querySelector('[data-narration-diagram]') ?? null;
     activeCard?.removeAttribute('data-narration-active');
     card?.setAttribute('data-narration-active', '');
     activeCard = card;
@@ -134,8 +137,17 @@ function present(spoken) {
   bar.showHeading(card ? cardLabel : headingFor.get(subject) ?? null);
   const { marked, followed } = presenter.show(spoken);
 
-  marks.show(marked);
-  follower.setSpokenNow(followed);
+  // A printed phrase can direct attention to its diagram while remaining a sentence jump target.
+  const cue = diagram && origin?.closest('[data-narration-cue]')?.getAttribute('data-narration-cue');
+  if (cue) {
+    if (diagram.getAttribute('data-cue') !== cue) diagram.setAttribute('data-cue', cue);
+    marks.show(NOTHING_SPOKEN);
+    follower.setSpokenNow({ ...followed, diagram });
+  } else {
+    diagram?.removeAttribute('data-cue');
+    marks.show(marked);
+    follower.setSpokenNow(followed);
+  }
 }
 
 /** Moves the voice for as long as the visitor drags it along; the page follows once they let go. */

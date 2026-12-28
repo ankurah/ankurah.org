@@ -372,6 +372,26 @@ describe('a click on a sentence', () => {
   });
 });
 
+test('a printed cue follows the diagram instead of marking the words and clears on exit', () => {
+  const prose = document.getElementById('prose');
+  const diagram = document.createElement('span');
+  diagram.setAttribute('data-narration-diagram', '');
+  diagram.getBoundingClientRect = () => ({ top: 400 - page.scrollY, bottom: 600 - page.scrollY });
+  prose.prepend(diagram);
+  prose.setAttribute('data-narration-card', '');
+  prose.setAttribute('data-narration-cue', 'member title');
+  wordTops.Three = 2000;
+  press('play');
+  playOnTo(4);
+  run(500);
+  expect(marked()).toEqual({});
+  expect(diagram.getAttribute('data-cue')).toBe('member title');
+  expect(page.scrollY).toBe(0);
+  playOnTo(7);
+  expect(diagram.hasAttribute('data-cue')).toBe(false);
+  expect(marked()).toEqual({ point: 'x' });
+});
+
 describe('the marks', () => {
   beforeEach(() => {
     press('play');

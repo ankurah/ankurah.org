@@ -148,6 +148,44 @@ h2 {
 .title-graph .schema-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .schema-arrows marker path { fill: var(--green); }
 .schema-arrows > path { fill: none; stroke: var(--green); stroke-width: 1.65; marker-end: url(#schema-tip); }
+/* The spoken phrases follow each reference from its field to the matching definition. */
+@media screen {
+  .title-graph[data-cue~="track"] .track-data,
+  .title-graph[data-cue~="title"] #title-component,
+  .title-graph[data-cue~="link"] .schema-link,
+  .title-graph[data-cue~="name"] #name-property,
+  .title-graph[data-cue~="value"] .track-data {
+    outline: 2px solid var(--narration-accent);
+    background: #f5fffb;
+    box-shadow: inset 4px 0 var(--narration-accent);
+  }
+  .title-graph[data-cue~="member"] .membership,
+  .title-graph[data-cue~="value"] .track-value > span:last-child {
+    width: fit-content;
+    border-radius: .15em;
+    background: var(--narration-word);
+    box-shadow: 0 0 0 .16em var(--narration-word);
+  }
+  #schema-ankurah [data-cue~="member"] [data-ref="member"],
+  #schema-ankurah [data-cue~="key"] [data-ref="key"],
+  #schema-ankurah [data-cue~="model"] [data-ref="model"],
+  #schema-ankurah [data-cue~="property"] [data-ref="property"],
+  #schema-ankurah [data-cue~="title"] #title-component mark,
+  #schema-ankurah [data-cue~="name"] #name-property mark,
+  #schema-ankurah [data-cue~="ids"] .definition mark:not([data-ref]) {
+    background: var(--narration-accent);
+    color: var(--narration-on-fill);
+    outline: 1px solid var(--narration-accent);
+  }
+  .title-graph[data-cue] [data-edge] { opacity: .38; }
+  .title-graph[data-cue~="member"] [data-edge="member"],
+  .title-graph[data-cue~="key"] [data-edge="key"],
+  .title-graph[data-cue~="model"] [data-edge="model"],
+  .title-graph[data-cue~="property"] [data-edge="property"] {
+    opacity: 1;
+    stroke-width: 3;
+  }
+}
 @media (max-width: 49rem) {
   #schema-examples.title-comparison { grid-template-columns: 1fr; }
   #schema-examples.title-comparison pre { font-size: .86rem; }
