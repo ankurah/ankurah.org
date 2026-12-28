@@ -2,13 +2,13 @@
 
 Two small Rust programs behind the post at <https://ankurah.org/blog/entity-component-graphs/>, for
 Ankurah 0.10.2. They model the same records in two ways: Queen, the album *Greatest Hits* and its
-track "Bohemian Rhapsody". The second program adds the track "Another One Bites the Dust". Each program starts one durable node
+track "Bohemian Rhapsody". The second adds another track and a fictional podcast episode. Each program starts one durable node
 in its own process with temporary storage.
 
 | Program | What it shows |
 | --- | --- |
 | `one_component_each` | One component for each kind of thing. The titles of albums and tracks are two properties, so a query for both must name each kind. |
-| `built_of_components` | Kinds of thing built of components. The album and its tracks share `Title`, so one query finds them all. "Bohemian Rhapsody" becomes a single when it gets a `Release` of its own. |
+| `built_of_components` | The album and its tracks share `Title`. An explicit membership check finds playable titles. Adding audio to an existing track changes the filtered list. A podcast episode then appears in both lists. |
 
 The two are separate programs because components with the same label on one node share one
 definition, and both models have an `Artist` and a `Track`. A component's label is by default its
@@ -33,8 +33,24 @@ The test reads the track and album names using that definition. The three schema
 are the component, property and link IDs in this file. Use the supplied file to keep those IDs.
 The original mint command was `evpack mint --label title --name Title --property name:yrs:string --out title.evpack`.
 
-`output/` holds the output of one run of each. The programs print the first six characters of each
-ID. Entity IDs vary between runs. The shared Title definition keeps the same IDs as the stream example. The programs sort the lines of a query's result, because the library
-promises no order. They also sort an entity's components and properties.
+In `built_of_components`, `list_titles` asks Ankurah to sort the results. Both `Artist` and
+`Title` declare a property called `name`. The query requests `Title`, so `ORDER BY name`
+and `ORDER BY Title::name` resolve to the same property. The program checks the order and
+identity of the results.
+
+The catalog and audio player also share `tests/playable.evpack`. The original command was
+`evpack mint --label playable --name Playable --property url:yrs:string --out playable.evpack`.
+The URLs are example data. The program makes no audio requests.
+
+At each step, `check_search` compares three fetches.
+
+- `Title` lists every title in alphabetical order.
+- `Title` with `MEMBEROF('playable')` returns just the titles that have an audio source.
+- `(Title, Playable)` finds the same entities as the filtered query and returns both views.
+  The test checks the IDs, titles and audio URLs.
+
+`output/` holds one run of each program. The programs print the first six characters of each
+ID. Entity IDs vary between runs. The shared Title definition keeps the same IDs as the stream
+example. Both programs sort the fields of an individual entity for display.
 
 The policy here permits everything and authenticates no one. Don't copy it into an application.

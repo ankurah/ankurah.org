@@ -1,42 +1,57 @@
 1. Four entities, each created with its components
-  entity wNxSG4
+  entity BDwQJd
     Artist { name: "Queen", origin: "London" }
-  entity uuiTjy
-    Release { artist: entity wNxSG4, label: "EMI", year: 1981 }
+  entity ORuCir
+    Album { artist: entity BDwQJd, label: "EMI", year: 1981 }
     Title { name: "Greatest Hits" }
-  entity Z0ipkt
+  entity JUuuH6
+    Playable { url: "https://audio.example/another" }
     Title { name: "Another One Bites the Dust" }
-    Track { album: entity uuiTjy, number: 2 }
-  entity HPtui4
+    Track { album: entity ORuCir, number: 2 }
+  entity TrFH0s
     Title { name: "Bohemian Rhapsody" }
-    Track { album: entity uuiTjy, number: 1 }
+    Track { album: entity ORuCir, number: 1 }
 
 2. One query for Title finds the album and both tracks
+Another One Bites the Dust
+Bohemian Rhapsody
+Greatest Hits
   Another One Bites the Dust: Title.name is property h3Ts8d
   Bohemian Rhapsody: Title.name is property h3Ts8d
   Greatest Hits: Title.name is property h3Ts8d
 
-3. Bohemian Rhapsody gets a Release of its own, in a later transaction
-  before:
-  entity HPtui4
-    Title { name: "Bohemian Rhapsody" }
-    Track { album: entity uuiTjy, number: 1 }
-  entity Z0ipkt
-    Title { name: "Another One Bites the Dust" }
-    Track { album: entity uuiTjy, number: 2 }
-  after:
-  entity HPtui4
-    Release { artist: entity wNxSG4, label: "EMI", year: 1975 }
-    Title { name: "Bohemian Rhapsody" }
-    Track { album: entity uuiTjy, number: 1 }
-  entity Z0ipkt
-    Title { name: "Another One Bites the Dust" }
-    Track { album: entity uuiTjy, number: 2 }
+3. Only the second track has an audio source
+All titles
+Another One Bites the Dust
+Bohemian Rhapsody
+Greatest Hits
+Playable only
+Another One Bites the Dust
 
-4. One query for Release finds an album and a single
-  Bohemian Rhapsody, 1975, EMI
-  Greatest Hits, 1981, EMI
+4. Add an audio source to the existing first track
+  entity TrFH0s
+    Playable { url: "https://audio.example/bohemian" }
+    Title { name: "Bohemian Rhapsody" }
+    Track { album: entity ORuCir, number: 1 }
+All titles
+Another One Bites the Dust
+Bohemian Rhapsody
+Greatest Hits
+Playable only
+Another One Bites the Dust
+Bohemian Rhapsody
 
-5. Following references from Bohemian Rhapsody
-  Track.album, then its Title: Greatest Hits
-  that album's Release.artist: Queen
+5. Add a podcast episode to the catalog
+  entity 0_xFm-
+    Playable { url: "https://audio.example/backstage" }
+    PodcastEpisode { number: 7 }
+    Title { name: "Backstage" }
+All titles
+Another One Bites the Dust
+Backstage
+Bohemian Rhapsody
+Greatest Hits
+Playable only
+Another One Bites the Dust
+Backstage
+Bohemian Rhapsody

@@ -1,0 +1,23 @@
+[WeSji99AjbvlPS13xb0fxBOcZoGUlh0nGOEJ8DTyUFo]
+nonce: ZuoWE8iQCknRbFvh9QSNH0tvQKyj8Spjza5WyHfWOHY, timestamp: 2026-12-28T07:36:12.706Z
+lww: { label: "playable", name: "Playable" }, member: system:model
+
+[ATolOgfDVdp1bPdIZO52eGyPtWx9IRWGqxU4xGYfFww]
+nonce: qjMJf_kUOaMzOFkd2LSSrTdH-dO4I9E8hFZdEq3wKvg, timestamp: 2026-12-28T07:36:12.706Z
+lww: {
+    name: "url"
+    backend: "yrs"
+    value_type: "string"
+    minted_for: $playable
+    target_model: none
+}
+member: system:property
+
+[m0GpxlA7KvJJae5JFccDI1Dq4MVMBaidM4kS2UZwBtM]
+nonce: XosOAIn61nKxxFxBFZJd1QIkGT8NPmrhlYSh19t4slA, timestamp: 2026-12-28T07:36:12.706Z
+lww: {
+    model: $playable
+    property: $url
+    optional: false
+}
+member: system:model-property
