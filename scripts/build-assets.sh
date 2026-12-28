@@ -16,3 +16,14 @@ for recording in "$out"/blog/*/narration.mp3; do
 done
 bun build ecosystem/map.ts --target browser --outdir "$out/ecosystem"
 cp ecosystem/index.html ecosystem/map.css "$out/ecosystem/"
+
+# Keep the release's share URL and preview image independent of cached cards
+# for the earlier permalink. Both addresses use one article and recording.
+release="$out/blog/ankurah-0-10"
+share="$out/blog/announcing-ankurah-0-10"
+mkdir -p "$share"
+sed -e 's|https://ankurah.org/blog/ankurah-0-10/|https://ankurah.org/blog/announcing-ankurah-0-10/|g' \
+    -e 's|src="narration.mp3"|src="/blog/ankurah-0-10/narration.mp3"|' \
+    -e 's|data-timing="narration.json"|data-timing="/blog/ankurah-0-10/narration.json"|' \
+    "$release/index.html" > "$share/index.html"
+cp "$release/share.png" "$share/share.png"
