@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ankurah Stream · Ankurah Blog</title>
+  <title>Introducing Ankurah Stream · Ankurah Blog</title>
   <meta name="description" content="Ankurah Stream uses the same component definitions for stored entities and network messages. Send a single message, a list, or an evolving graph of related data.">
   <link rel="canonical" href="https://ankurah.org/blog/ankurah-streams/">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Ankurah Stream">
+  <meta property="og:title" content="Introducing Ankurah Stream">
   <meta property="og:description" content="Send a message, a list or an evolving graph. A receiver can read just the components it understands.">
   <meta property="og:url" content="https://ankurah.org/blog/ankurah-streams/">
   <meta property="og:site_name" content="Ankurah">
@@ -34,7 +34,7 @@
       <header>
         <div class="cover">
           <p class="date" data-narration="skip">Concepts <span>·</span> <time datetime="2026-12-25">December 25, 2026</time></p>
-          <h1>Ankurah <span>Stream</span></h1>
+          <h1>Introducing <span>Ankurah Stream</span></h1>
           <p data-narration="skip">Use the same components in storage and on the wire</p>
           <img src="/blog/cover.svg" alt="">
         </div>
@@ -46,14 +46,12 @@
           <figcaption>Listen to this post</figcaption>
         </figure>
 
-        <p id="library" data-narration="skip"><a href="/blog/ankurah-0-10/">Ankurah 0.10</a> introduces Ankurah Stream, a Rust library for sending data between applications.</p>
-        <p data-narration-prefix="With this new Rust library,">You can use the same component definitions for stored data, a single message, a list, or a graph that keeps changing as you read it.</p>
-
-        <p id="bytes">The sender chooses which <a href="/blog/entity-component-graphs/">entities and components</a> to include. An entity might represent a track, for instance, with a component for its title and another for its duration. Ankurah Stream turns their current values and references into bytes that you can send over an existing connection. The receiver can read the parts it understands, even if it knows only a fraction of the sender’s schema.</p>
+        <p id="library"><a href="/blog/ankurah-0-10/">Ankurah 0.10</a> includes a new Rust library for sending data between applications. You can use the same <a href="/blog/entity-component-graphs/">component definitions</a> in storage and on the wire, even if the receiver has no database of its own.</p>
+        <p id="bytes">The sender chooses which entities and components to include. A stream carries their current values and references without their edit history. You can send a single message, a list, or a graph that changes as the receiver reads it.</p>
 
         <h2 id="references" data-narration="section">Follow references in a single stream</h2>
-        <p>Take a track from Queen’s <em>Greatest Hits</em>. We’ll send the track, the album and the band together. The sender designates “Bohemian Rhapsody” as the <em>entry point</em>. That tells the receiver where to start.</p>
-        <p>The reader starts with a view of <code>Track</code>. It can switch to <code>Title</code> on that same entity to get the name of the song. Following the album reference takes it to a different entity.</p>
+        <p>We’ll send the same message to two programs. It contains four entities from a music catalog. There’s the band Queen, the album <em>Greatest Hits</em> and two tracks, “Bohemian Rhapsody” and “Another One Bites the Dust”.</p>
+        <p>The first program needs the album and artist for a particular track. The sender marks “Bohemian Rhapsody” as the <em>entry point</em>, so the reader knows where to start.</p>
         <pre id="read-track" aria-label="Follow links from the entry point to the album and artist in Rust"><code><b>let</b> track =
     <span id="start-track">reader.entry_point::&lt;Track&gt;().await?</span>;
 <b>let</b> title = <span id="track-title">track.cast::&lt;Title&gt;()?</span>;
@@ -67,53 +65,47 @@ println!(<span class="str">"  album: {}, {}"</span>,
 
 <b>let</b> artist = <span id="follow-artist">album.artist()?.await?</span>;
 println!(<span class="str">"  artist: {}"</span>, artist.name()?);</code></pre>
-        <aside hidden data-narration="explainer" data-for="read-track" data-title="Reading the track and following its references">
-          <p><span data-point="start-track">Here’s the entry point.</span> <span data-point="track-title">The title we get here is “Bohemian Rhapsody”.</span> <span data-point="follow-album">When we follow the album reference, we’re on Greatest Hits,</span> <span data-point="album-year">so the year we read is the album’s release year, 1981.</span></p>
-          <p data-point="follow-artist">One more reference takes us from the album to Queen. All three entities came through in the same stream.</p>
+        <aside hidden data-narration="explainer" data-for="read-track" data-title="From a track to its album and artist">
+          <p><span data-point="start-track">We start with a view of the Track component.</span> <span data-point="track-title">Switching to Title keeps us on the same entity. That gives us “Bohemian Rhapsody”.</span></p>
+          <p><span data-point="follow-album">Following the album reference takes us to a different entity, Greatest Hits.</span> <span data-point="album-year">We’re reading the album’s Release component now, so the year is 1981.</span> <span data-point="follow-artist">One more reference takes us to Queen.</span></p>
         </aside>
+        <p data-narration="skip">Switching from <code>Track</code> to <code>Title</code> gives another view of the same entity. Following <code>Track.album</code> takes us to the album’s <code>Release</code> component. That’s where the reader finds the year and the reference to the artist.</p>
         <pre class="output" aria-label="Output of the first reader"><code>track: Bohemian Rhapsody
 album: Greatest Hits, 1981
 artist: Queen</code></pre>
-        <p data-narration="skip">The album and artist are already in the stream, so neither lookup requires another network request.</p>
+        <p>The album and artist arrived in the same message, so neither lookup needs another network request.</p>
         <details data-narration="skip">
-          <summary>How the sender chooses the entry point</summary>
-          <p>The writer inserts the band and album first. The reader starts at the track even though it arrived last.</p>
-          <pre><code><b>let</b> writer = Writer::in_memory(&amp;sender_key());
-
-<b>let</b> queen = writer.insert(Artist { name: "Queen".into(), origin: "London".into() }).await?;
-<b>let</b> greatest_hits = writer
-    .insert((
-        Title { name: "Greatest Hits".into() },
-        Release { artist: queen.r(), year: 1981, label: "EMI".into() },
-    ))
-    .await?;
-writer
-    .insert_entry_point((
-        Title { name: "Bohemian Rhapsody".into() },
-        Track { album: greatest_hits.r(), number: 1 },
-    ))
-    .await?;
-
-Ok(writer.finish().await?)</code></pre>
-          <p>The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/write_and_read.rs">complete program</a> uses a fixed signing key for demonstration only.</p>
+          <summary>Send the same bytes to both Rust programs</summary>
+          <p>In the <a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs">example project</a>, the sender writes the band, the album and the second track before the entry point. The order in which entities arrive can differ from the order in which the reader visits them.</p>
+          <pre><code>cargo run --bin send_catalog &gt; catalog.bin
+cargo run --bin write_and_read -- --stdin &lt; catalog.bin
+cargo run --bin list_titles &lt; catalog.bin</code></pre>
+          <p>The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/lib.rs">sender</a> uses a fixed key for this demonstration.</p>
         </details>
 
-        <h2 id="selection" data-narration="section">Read a catalog with one shared definition</h2>
-        <p>A search application has a much simpler job. It just needs to list the titles. Let’s send the catalog, including a second track, to a program that only knows about <code>Title</code>.</p>
-        <p id="agreement">The two programs share <a href="programs/minted/title.evpack" download>one definition file</a>. It gives them the same IDs for the <code>Title</code> component and its <code>name</code> property. That’s enough to look for a title on each entity in the stream.</p>
-        <pre id="declare-title" aria-label="One shared component and the loop that reads it"><code>#[derive(Component)]
+        <h2 id="selection" data-narration="section">Read just the components you understand</h2>
+        <p>The second program collects titles for a search index. It needs every title in the message, but it doesn’t need to follow any references. The only definition it shares with the sender is <a href="programs/minted/title.evpack" download><code>Title</code></a>.</p>
+        <p id="agreement" data-narration="skip">Both programs use the same definition file for <code>Title</code>. The IDs in the file identify both the component and its <code>name</code> property.</p>
+        <pre id="declare-title" aria-label="Collect the message and read titles"><code>#[derive(Component)]
 #[component(mint = <span class="str">"../../minted/title.evpack"</span>)]
 <b>pub struct</b> Title {
     <b>pub</b> name: String,
 }
 
+<b>let</b> (graph, _) = Reader::new(bytes.as_slice())
+    .<span id="collect">read_all().await?</span>;
+
 <b>for</b> entity <b>in</b> graph.entities() {
     <b>if let</b> Some(title) =
-        entity.get_opt::&lt;Title&gt;()?
+        <span id="title-opt">entity.get_opt::&lt;Title&gt;()?</span>
     {
-        println!("    {}", title.name);
+        println!("    {}", <span id="name-value">title.name</span>);
     }
 }</code></pre>
+        <aside hidden data-narration="explainer" data-for="declare-title" data-title="Read a complete message">
+          <p><span data-point="collect">Here we collect the whole graph,</span> <span data-point="title-opt">then check each entity for a title.</span> <span data-point="name-value">If we find one, we have a Rust struct, so we can read its name directly.</span></p>
+        </aside>
+        <p data-narration="skip">The first program calls <code>name()?</code> on a view into an active stream. Here <code>get_opt</code> returns an optional <code>Title</code> value with a plain <code>name</code> field. The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/list_titles.rs">full example</a> also counts the entities and prints the values it can’t identify.</p>
         <pre class="output" id="titles" aria-label="Output from the program that knows only Title"><code><span id="four-entities">4 entities in the stream</span>
 titles:
     <span id="three-titles">Greatest Hits
@@ -131,51 +123,76 @@ without a Title:
           <p>An unfamiliar component and a missing one are different. In the example above, the reader receives the artist’s property IDs and values. In <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/choose_components.rs">a second example</a>, the sender leaves out <code>Track</code> entirely. The receiver can’t tell whether the sender omitted it or the entity never had it.</p>
         </details>
 
-        <h2 id="updates" data-narration="section">Read updates before the stream ends</h2>
-        <p>So far we’ve sent the whole catalog in one go. But “Bohemian Rhapsody” also came out as a single. Let’s keep the stream open and send the details of that release after the track arrives.</p>
-        <p>The reader can wait for a <code>Release</code> component on “Bohemian Rhapsody”. As soon as it arrives, the original view of the track can see it too.</p>
+        <h2 id="updates" data-narration="section">Receive updates while the stream is open</h2>
+        <p>So far both programs have read a complete message. What if the sender has more data to add? Let’s leave the stream open after “Bohemian Rhapsody” arrives.</p>
+        <p>We already know when the album came out. To get the year of the single, the reader can wait for a <code>Release</code> on the track itself.</p>
+        <pre id="wait-release" aria-label="Wait for the single while the sender adds it"><code><b>let</b> (release, added) = tokio::join!(
+    <span id="wait-call">reader.wait_for::&lt;Release&gt;(
+        &amp;bohemian_rhapsody
+    )</span>,
+    <span id="append-call">sent.add_components(single)</span>
+);</code></pre>
+        <aside hidden data-narration="explainer" data-for="wait-release" data-title="An update on the same track">
+          <p><span data-point="wait-call">Here’s the reader waiting on the track it already has.</span> <span data-point="append-call">And here’s the sender adding the single’s release details to that track.</span></p>
+        </aside>
+        <p data-narration="skip">The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/open_stream.rs">example</a> runs the two sides together. The sender’s handle to the track is <code>sent</code>. The reader’s original view sees the new component as soon as it arrives.</p>
         <pre class="output" id="open-release" aria-label="The same track before and after the update"><code><span id="no-release">Bohemian Rhapsody has a Release: false</span>
 <span id="incoming-release">its Release arrived: 1975, EMI</span>
 <span id="has-release">Bohemian Rhapsody has a Release: true</span>
 <span id="still-open">the reader is at the end: false</span></code></pre>
-        <aside hidden data-narration="explainer" data-for="open-release" data-title="An update to the same track">
-          <p><span data-point="no-release">At first the track has no release details of its own.</span> <span data-point="incoming-release">Here’s the single’s release date. It came out in 1975.</span> <span data-point="has-release">The track now has that component,</span> <span data-point="still-open">and the stream is still open.</span></p>
+        <aside hidden data-narration="explainer" data-for="open-release" data-title="The single’s release year">
+          <p><span data-point="incoming-release">There’s the year, 1975.</span> <span data-point="has-release">The original view can see the new component,</span> <span data-point="still-open">and the stream is still open.</span></p>
         </aside>
-        <p>When the receiver requires a particular sender’s signature, it waits for that signature before exposing the data it covers. In this example the sender signs each update, so the reader can use it right away.</p>
         <details data-narration="skip">
-          <summary>How often should the sender sign?</summary>
-          <p>If the sender signs only at the end, a reader that requires that signature waits until then. The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/open_stream.rs">open stream example</a> uses <code>SigningSchedule::EACH</code>. The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/check_the_signer.rs">signer example</a> shows what two reader configurations return when a byte changes.</p>
+          <summary>When does a signed update become visible?</summary>
+          <p>A reader that requires a sender’s signature waits for that signature before exposing the data it covers. This example uses <code>SigningSchedule::EACH</code> so the sender signs each update. The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/check_the_signer.rs">signer example</a> compares two reader configurations.</p>
         </details>
 
-        <h2 id="memory" data-narration="section">Choose when to release an entity</h2>
-        <p>For a long stream, how much of the graph do we need to keep in memory? By default, the reader keeps every entity. If we only need the track long enough to get its album reference, we can take the track from the reader and drop our view of it. We can still follow the reference.</p>
-        <p>In the diagram, four entities arrive one at a time. We start at A, which points to B and C. B points to D. Let’s see how the arrival order affects the number of entities we need to keep.</p>
-        <p data-narration="skip">With the leaves first, the reader holds all four entities by the time A arrives. Send A first and release each entity after its last use, and the peak drops to one. Try adding a second path to D by switching to the diamond.</p>
-        <iframe id="stream" class="digest-figure" src="/guides/stream/traversal.html" title="Follow references and count the entities held in memory in a tree, a diamond or a list" loading="lazy" data-fit-figure></iframe>
-        <aside hidden data-narration="explainer" data-for="stream" data-title="How arrival order and taking affect the peak">
-          <p data-state="tree-leaves-1"><span data-point="node-a">The ring marks A, the entry point we’re waiting for.</span> <span data-point="node-d">The number beside D tells us it arrived first.</span></p>
-          <p data-state="tree-leaves-4" data-point="node-a">When A arrives, the reader holds all four.</p>
-          <p data-state="tree-leaves-5" data-point="node-b">We follow A’s link to B. B is already in memory.</p>
-          <p data-state="tree-leaves-take-5" data-point="node-a">If we take each entity and drop its view, A is gone by now. Three remain. The peak was four.</p>
-          <p data-state="tree-root-take-1" data-point="node-a">Now let’s send A first. We can keep both references and let go of A.</p>
-          <p data-state="tree-root-take-2" data-point="node-b">When B arrives, it’s the only entity in memory.</p>
-          <p data-state="tree-root-take-4" data-point="node-d">D arrives last. The reader never held more than one entity.</p>
-          <p data-state="diamond-first-take-4" data-point="node-d">A shared reference changes things. We’ve added a second path to D. Here we reach D through B, and let go of it.</p>
-          <p data-state="diamond-first-take-5"><span data-point="node-c">Now we follow the reference from C.</span> <span data-point="node-d">We need D again, but we’ve already released it.</span></p>
+        <h2 id="memory" data-narration="section">Keep shared data in memory until its last use</h2>
+        <p>On a long stream, how much data does the reader need to keep? By default, it holds on to every entity. You can take an entity out of the reader and free its memory when you drop the last view.</p>
+        <figure id="stream" class="catalog" data-narration="skip">
+          <figcaption>Two tracks refer to one album</figcaption>
+          <div class="shared-album">
+            <span id="first-track">Bohemian Rhapsody</span>
+            <span id="second-track">Another One Bites the Dust</span>
+            <strong id="common-album">Greatest Hits</strong>
+          </div>
+        </figure>
+        <aside hidden data-narration="explainer" data-for="stream" data-title="Two references to one album">
+          <p><span data-point="first-track">If we’re done with the first track, we can let it go.</span> <span data-point="second-track">But we still need the album for the second track.</span> <span data-point="common-album">So we keep Greatest Hits until we’ve followed both references.</span></p>
         </aside>
-        <p>In our catalog, the album has two incoming references too. We need to keep it until we’ve followed the links from both tracks.</p>
-        <p data-narration="skip">In the diamond, both B and C point to D. Releasing D on the first visit makes the second lookup fail.</p>
+        <p data-narration="skip">Once you’ve read a track, you can keep its album reference and let the track go. If another track refers to the same album, keep the album until you’ve followed both links. <a href="/guides/streams.html#explore-stream-shapes">Explore how arrival order and shared references affect memory use →</a></p>
 
-        <h2 id="storage" data-narration="section">Save the values the application needs</h2>
-        <p>Reading a value from a stream is separate from saving it. Suppose the catalog sends a correction to the capitalization of “Another One Bites the Dust”. The receiving application already has that track under the same ID.</p>
-        <p>By default, saving the incoming title leaves the existing value alone. To apply the correction, the application can specify how to edit that value.</p>
+        <h2 id="storage" data-narration="section">Choose how to apply incoming changes</h2>
+        <p>What happens when a message contains a new value for a title we’ve already stored? Suppose the catalog sends a correction to the capitalization of “Another One Bites the Dust”. The message carries the corrected title without the history of how it changed. The receiving application decides whether to apply it.</p>
+        <pre id="apply-title" aria-label="Save a known entity and then explicitly replace the name"><code><b>let</b> title = incoming.name()?;
+
+<b>let</b> trx = second.begin();
+<span id="default-save">incoming.save(&amp;trx).await?</span>;
+trx.commit().await?;
+
+<b>let</b> trx = second.begin();
+incoming
+    .save_with::&lt;Title&gt;(
+        &amp;trx,
+        |stored| {
+            Ok(stored.edit(&amp;trx)?
+                .name()?
+                .<span id="save-edit">replace(&amp;title)?</span>)
+        },
+    )
+    .await?;
+trx.commit().await?;</code></pre>
+        <aside hidden data-narration="explainer" data-for="apply-title" data-title="Keep or replace the stored title">
+          <p><span data-point="default-save">On an entity we already have, the default save leaves our title alone.</span> <span data-point="save-edit">Here we explicitly replace the stored name with the one we received.</span></p>
+        </aside>
+        <p data-narration="skip">Here <code>second</code> is the receiving node’s context. The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/nodes_and_bytes.rs">storage example</a> tries both calls on the same known entity. <code>save</code> preserves the stored name. The callback in <code>save_with</code> replaces it.</p>
         <pre class="output" id="saved-titles" aria-label="Stored title before and after an explicit edit"><code><span id="original-case">after save: Another one Bites the Dust</span>
 <span id="corrected-case">after save_with: Another One Bites the Dust</span></code></pre>
         <aside hidden data-narration="explainer" data-for="saved-titles" data-title="Applying the correction">
           <p><span data-point="original-case">Look at the word “one”. It still starts with a lowercase O.</span> <span data-point="corrected-case">With the edit, we get the capital O from the incoming title.</span></p>
         </aside>
-        <p data-narration="skip">The <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/nodes_and_bytes.rs">storage example</a> shows both calls on the same entity. A stream carries values without their edit history.</p>
-        <p id="recap">The same catalog gave one application enough information to follow a track all the way to the artist. Another could build a search index with just the title definition. You can <a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs">run both examples</a> or start with the <a href="/guides/streams.html">Ankurah Stream guide</a>.</p>
+        <p id="recap">Both programs started with the same message. One followed a track to its album and artist. The other listed all three titles with just one shared definition. You can <a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs">run both programs</a> or explore the <a href="/guides/streams.html">Ankurah Stream guide</a>.</p>
         <aside hidden data-narration="explainer" data-for="recap" data-title="Closing" data-caption-only>
           <p>Thanks for listening.</p>
         </aside>
@@ -183,7 +200,6 @@ without a Title:
     </article>
   </main>
   <footer><a href="/blog/">← Ankurah Blog</a><a href="https://github.com/ankurah/ankurah">GitHub ↗</a></footer>
-  <script type="module" src="/blog/fit-figures.js"></script>
   <script type="module" src="/blog/narrator/narrator.js"></script>
 </body>
 </html>

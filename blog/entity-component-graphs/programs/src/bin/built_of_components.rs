@@ -82,6 +82,9 @@ async fn main() -> anyhow::Result<()> {
         println!("  {line}");
     }
 
+    let before = sorted_titles(&ctx).await?;
+    assert_eq!(before, ["Another One Bites the Dust", "Bohemian Rhapsody", "Greatest Hits"]);
+
     println!("\n3. Bohemian Rhapsody gets a Release of its own, in a later transaction");
     println!("  before:");
     print_entity(&ctx, bohemian_rhapsody).await?;
@@ -92,6 +95,7 @@ async fn main() -> anyhow::Result<()> {
     trx.get::<Track>(&bohemian_rhapsody).await?.add_components(single).await?;
     trx.commit().await?;
 
+    assert_eq!(sorted_titles(&ctx).await?, before);
     println!("  after:");
     print_entity(&ctx, bohemian_rhapsody).await?;
     print_entity(&ctx, another_one).await?;
@@ -115,4 +119,14 @@ async fn main() -> anyhow::Result<()> {
     println!("  that album's Release.artist: {}", artist.name()?);
 
     Ok(())
+}
+
+async fn sorted_titles(ctx: &ankurah::Context) -> anyhow::Result<Vec<String>> {
+    let titles = ctx.fetch::<Title>("true").await?;
+    let mut names = Vec::new();
+    for title in titles {
+        names.push(title.name()?);
+    }
+    names.sort();
+    Ok(names)
 }

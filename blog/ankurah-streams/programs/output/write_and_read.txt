@@ -1,5 +1,5 @@
-1. Write a stream and read it
-  the stream is 868 bytes
+1. Follow references in the catalog
+  the stream is 962 bytes
   track: Bohemian Rhapsody
   album: Greatest Hits, 1981
   artist: Queen

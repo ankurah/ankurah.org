@@ -482,16 +482,92 @@ iframe {
 .component dt { color: #455674; }
 .component dd { margin: 0; font-weight: 500; }
 .component dd[id] { margin-left: -.4rem; padding-left: .4rem; }
-.release-paths { display: grid; gap: .65rem; margin-block: 1rem; }
-.release-paths p { padding: .75rem 1rem; background: #e5f5f2; border-radius: .5rem; }
-.release-paths strong { color: #115e56; }
+/* Catalog examples in the two companion posts. */
 .title-part { background-color: #f1efff; }
 .title-part strong { color: #573ea1; }
-.release-part { background-color: #e5f5f2; scroll-margin-top: 2rem; }
-.release-part:target { box-shadow: 0 0 0 3px var(--link); }
-.release-part strong, .added { color: #115e56; }
-.added { margin-left: .4rem; font-size: .82rem; font-weight: 600; }
-#single-release { outline: 1px dashed var(--green); outline-offset: -1px; }
+.title-pair, .year-routes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.title-pair .component { display: block; }
+.title-pair .component dl { margin-top: .25rem; }
+.year-path {
+  display: flex;
+  flex-direction: column;
+  padding: .9rem;
+  background: #f0f5fb;
+  border-radius: .75rem;
+  text-align: center;
+}
+.year-path > :first-child {
+  color: #455f82;
+  font-size: .85rem;
+  font-weight: 650;
+  margin-bottom: .6rem;
+}
+.year-path .step, .shared-album > * {
+  display: grid;
+  align-content: center;
+  gap: .3rem;
+  padding: .65rem;
+  border: 1px solid #c7d6e7;
+  border-radius: .55rem;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.year-path .step b { font-weight: 600; }
+.year-path .step code { color: #47558b; background: transparent; }
+.year-path .step + .step, .year-path strong { margin-top: 1.6rem; position: relative; }
+.year-path .step + .step::before, .year-path strong::before {
+  content: "↓";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -1.6rem;
+  height: 1.6rem;
+  line-height: 1.6rem;
+  color: #47738c;
+  font-size: 1.15rem;
+}
+.year-path strong { display: block; font-size: 1.25rem; color: #115e56; }
+.shared-album {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  column-gap: 3.6rem;
+  row-gap: .75rem;
+  border-radius: .75rem;
+  background: #f0f5fb;
+  padding: 1rem;
+  text-align: center;
+}
+.shared-album > span { min-height: 4.25rem; position: relative; }
+.shared-album > span::after {
+  content: "↘";
+  position: absolute;
+  right: -2.5rem;
+  top: 48%;
+  color: #47738c;
+  font-size: 1.45rem;
+}
+.shared-album > span + span::after { content: "↗"; top: auto; bottom: 48%; }
+.shared-album strong {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  min-height: 4.25rem;
+  color: #115e56;
+  background: #e5f5f2;
+  border-color: #9accc4;
+}
+.catalog :is(.step, .shared-album > *, .title-part)[data-pointed] {
+  background: #fff1be;
+  box-shadow: 0 0 0 2px #c18419;
+}
+@media (max-width: 560px) {
+  .title-pair { grid-template-columns: 1fr; }
+  .year-routes { gap: .4rem; }
+  .year-path { padding: .45rem; font-size: .91rem; }
+  .year-path .step { font-size: .87rem; padding: .45rem .15rem; }
+  .shared-album { padding: .55rem; column-gap: 2rem; font-size: .9rem; }
+  .shared-album > span::after { right: -1.65rem; font-size: 1.15rem; }
+}
 .runs pre {
   font-size: clamp(.8rem, 1.6vw, .9rem);
   line-height: 1.55;
@@ -513,6 +589,7 @@ footer { justify-content: space-between; border-top: 1px solid var(--line); padd
 }
 @media (max-width: 48rem) {
   .entities { grid-template-columns: 1fr; }
+  .catalog .ref-arrow { display: inline-block; transform: rotate(90deg); }
   .component {
     display: grid;
     grid-template-columns: 31% minmax(0, 1fr);
@@ -520,7 +597,6 @@ footer { justify-content: space-between; border-top: 1px solid var(--line); padd
     row-gap: .1rem;
   }
   .component dl { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
-  .added { margin-left: 0; align-self: start; }
 }
 @media (max-width: 51rem) {
   #track-query .view-tuple { display: block; padding-left: 2ch; }

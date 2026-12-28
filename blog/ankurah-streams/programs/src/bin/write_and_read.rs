@@ -1,37 +1,23 @@
-//! Write three records into bytes, then read them back by following references.
-//!
-//! Run with: cargo run --bin write_and_read
-use ankurah::stream::{Reader, Writer};
-use catalog_streams::{Artist, Release, Title, Track, sender_key};
+//! Follow references from one entry point in the same catalog that list_titles reads.
+//! Run with cargo run --bin write_and_read, or pass -- --stdin to reuse captured bytes.
+use ankurah::stream::Reader;
+use catalog_streams::{Title, Track, catalog_stream, sender_key};
+use std::io::Read;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    println!("1. Write a stream and read it");
-    let bytes = write().await?;
+    let bytes = match std::env::args().nth(1).as_deref() {
+        None => catalog_stream().await?,
+        Some("--stdin") => {
+            let mut bytes = Vec::new();
+            std::io::stdin().read_to_end(&mut bytes)?;
+            bytes
+        }
+        Some(_) => anyhow::bail!("usage: write_and_read [--stdin]"),
+    };
+    println!("1. Follow references in the catalog");
     println!("  the stream is {} bytes", bytes.len());
-
     read(&bytes).await
-}
-
-/// The artist and the album go first, then the track to start from.
-async fn write() -> anyhow::Result<Vec<u8>> {
-    let writer = Writer::in_memory(&sender_key());
-
-    let queen = writer.insert(Artist { name: "Queen".into(), origin: "London".into() }).await?;
-    let greatest_hits = writer
-        .insert((
-            Title { name: "Greatest Hits".into() },
-            Release { artist: queen.r(), year: 1981, label: "EMI".into() },
-        ))
-        .await?;
-    writer
-        .insert_entry_point((
-            Title { name: "Bohemian Rhapsody".into() },
-            Track { album: greatest_hits.r(), number: 1 },
-        ))
-        .await?;
-
-    Ok(writer.finish().await?)
 }
 
 /// Start at the entry point and follow the references to the album and its artist.

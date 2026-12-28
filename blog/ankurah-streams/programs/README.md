@@ -3,12 +3,11 @@
 Small Rust programs behind the post about Ankurah Stream at <https://ankurah.org/blog/ankurah-streams/>,
 for Ankurah 0.10.2. They use the records of its companion post at
 <https://ankurah.org/blog/entity-component-graphs/>: Queen, the album *Greatest Hits*, and its
-tracks "Another One Bites the Dust" and "Bohemian Rhapsody". Each program does its sending and its reading in one process,
-except the third, which is two programs joined by a pipe.
+tracks "Another One Bites the Dust" and "Bohemian Rhapsody". The two readers below can consume the exact same bytes.
 
 | Program | What it shows |
 | --- | --- |
-| `write_and_read` | 1. Three entities written into bytes, then read by following references from the track to the album to the artist. |
+| `write_and_read` | 1. Start at the first track in a four-entity catalog and follow references to the album and artist. |
 | `choose_components` | 2. "Bohemian Rhapsody" sent with all three of its components, then without its `Track`. |
 | `send_catalog`, `list_titles` | 3. A sender with four components, and a separate program that declares only `Title`. |
 | `check_the_signer` | 4. The same bytes with the sender's key required, with another key required, and altered on the way. |
@@ -21,12 +20,13 @@ example. It sends a stored track and its album, then follows the album reference
 The example calls the catalog’s `Release` component `Album`.
 
 The programs were built with Rust 1.100.0. The locked dependencies need at least 1.89, which `uuid`
-1.30.0 declares. Run them from this folder:
+1.30.0 declares. Run them from this folder. The first command creates `catalog.bin` in the current directory. Without `--stdin`, `write_and_read` builds the catalog in memory.
 
 ```sh
-cargo run --bin write_and_read
+cargo run --bin send_catalog > catalog.bin
+cargo run --bin write_and_read -- --stdin < catalog.bin
+cargo run --bin list_titles < catalog.bin
 cargo run --bin choose_components
-cargo run --bin send_catalog | cargo run --bin list_titles
 cargo run --bin check_the_signer
 cargo run --bin open_stream
 cargo run --bin nodes_and_bytes

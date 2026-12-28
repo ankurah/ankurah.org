@@ -46,22 +46,23 @@
           <figcaption>Listen to this post</figcaption>
         </figure>
 
-        <p>With <a href="/blog/ankurah-0-10/">Ankurah 0.10</a>, applications can work with the same data by sharing just the parts of a schema they need. A search application, for example, can list every title in a music catalog without knowing how the catalog represents an album.</p>
+        <p>Ankurah is a Rust framework for building applications that share data. With <a href="/blog/ankurah-0-10/">version 0.10</a>, two applications can agree on just the parts of a schema they need. A search application, for example, can list the titles of albums and tracks without knowing how a music catalog organizes either one.</p>
 
-        <p>An entity represents one thing and has its own ID. Each <em>component</em> groups properties that describe one aspect of that entity. A property can also refer to another entity by ID. Those references form a graph.</p>
+        <p>An entity represents one thing and has its own ID. A component groups properties that describe one aspect of that entity. Component and property definitions have IDs of their own, so applications can tell when they’re using the same definition.</p>
 
-        <h2 id="jumbo" data-narration="section">References connect the track, album and artist</h2>
-        <p>Take the first track on Queen’s <em>Greatest Hits</em>. We can represent the track, the album and the band as three entities, each with a single component.</p>
+        <h2 id="jumbo" data-narration="section">Connect entities with references</h2>
+        <p>Take “Bohemian Rhapsody”, the first track on Queen’s <em>Greatest Hits</em>. The track, the album and the band are three entities. A property can hold the ID of another entity. Those references form a graph.</p>
         <figure class="catalog" id="jumbo-cards" data-narration="skip">
           <figcaption>Each card is an entity. The track points to the album, and the album points to the artist.</figcaption>
           <div class="entities">
-            <div class="entity" id="jumbo-band">
-              <p>Queen</p>
-              <div class="component" id="jumbo-artist">
-                <strong>Artist</strong>
+            <div class="entity" id="jumbo-song">
+              <p>“Bohemian Rhapsody”</p>
+              <div class="component" id="jumbo-track">
+                <strong>Track</strong>
                 <dl>
-                  <dt>name</dt><dd>Queen</dd>
-                  <dt>origin</dt><dd>London</dd>
+                  <dt>title</dt><dd>Bohemian Rhapsody</dd>
+                  <dt>album</dt><dd id="jumbo-album-ref"><span class="ref-arrow" aria-hidden="true">→</span> Greatest Hits</dd>
+                  <dt>number</dt><dd>1</dd>
                 </dl>
               </div>
             </div>
@@ -71,20 +72,19 @@
                 <strong>Album</strong>
                 <dl>
                   <dt>title</dt><dd>Greatest Hits</dd>
-                  <dt>artist</dt><dd id="jumbo-artist-ref">→ Queen</dd>
+                  <dt>artist</dt><dd id="jumbo-artist-ref"><span class="ref-arrow" aria-hidden="true">→</span> Queen</dd>
                   <dt>year</dt><dd>1981</dd>
                   <dt>label</dt><dd>EMI</dd>
                 </dl>
               </div>
             </div>
-            <div class="entity" id="jumbo-song">
-              <p>“Bohemian Rhapsody”</p>
-              <div class="component" id="jumbo-track">
-                <strong>Track</strong>
+            <div class="entity" id="jumbo-band">
+              <p>Queen</p>
+              <div class="component" id="jumbo-artist">
+                <strong>Artist</strong>
                 <dl>
-                  <dt>title</dt><dd>Bohemian Rhapsody</dd>
-                  <dt>album</dt><dd id="jumbo-album-ref">→ Greatest Hits</dd>
-                  <dt>number</dt><dd>1</dd>
+                  <dt>name</dt><dd>Queen</dd>
+                  <dt>origin</dt><dd>London</dd>
                 </dl>
               </div>
             </div>
@@ -116,81 +116,99 @@
     <b>pub</b> number: i32,
 }</code></pre>
         </details>
-        <p>Both the album and the track have a property called <code>title</code>. We defined those properties separately, so they have different IDs. To find all the titles, the search application would have to know about both <code>Album</code> and <code>Track</code>.</p>
+        <p>Both the album and the track have a property called <code>title</code>. We defined those properties separately, so they have different IDs. To find every title, the search application would have to know about <code>Album</code> and <code>Track</code>.</p>
 
-        <h2 id="composition" data-narration="section">Albums and tracks can share a title component</h2>
-        <p>We can give the album and the track a shared <code>Title</code> component instead. Each entity stores its own value for the <code>name</code> property. The album reference and track number stay together in <code>Track</code>.</p>
-
-        <p>The same track also came out as a single. We can group the artist, year and label in a <code>Release</code> component and add it to both the album and the track. The track keeps its ID and its place on the album.</p>
+        <h2 id="composition" data-narration="section">Share a component across entity types</h2>
+        <p>We can move the title into a component of its own. The album and the track now use the same <code>Title</code> component. Each stores its own value for the <code>name</code> property.</p>
         <figure class="catalog" id="composed-cards" data-narration="skip">
-          <figcaption>The UK album and the UK single share the definitions of Title and Release.</figcaption>
-          <div class="entities">
-            <div class="entity" id="composed-band">
-              <p>Queen</p>
-              <div class="component" id="composed-artist">
-                <strong>Artist</strong>
-                <dl>
-                  <dt>name</dt><dd>Queen</dd>
-                  <dt>origin</dt><dd>London</dd>
-                </dl>
-              </div>
-            </div>
+          <figcaption>The same property on two different entities</figcaption>
+          <div class="title-pair">
             <div class="entity" id="composed-album">
-              <p><em>Greatest Hits</em> <span class="edition">UK album</span></p>
+              <p>Album</p>
               <div class="component title-part" id="album-title">
                 <strong>Title</strong>
-                <dl>
-                  <dt>name</dt><dd>Greatest Hits</dd>
-                </dl>
-              </div>
-              <div class="component release-part" id="album-release">
-                <strong>Release</strong>
-                <dl>
-                  <dt>artist</dt><dd id="album-artist-ref">→ Queen</dd>
-                  <dt>year</dt><dd>1981</dd>
-                  <dt>label</dt><dd>EMI</dd>
-                </dl>
+                <dl><dt>name</dt><dd>Greatest Hits</dd></dl>
               </div>
             </div>
             <div class="entity" id="composed-song">
-              <p>“Bohemian Rhapsody”</p>
+              <p>Track</p>
               <div class="component title-part" id="track-title">
                 <strong>Title</strong>
-                <dl>
-                  <dt>name</dt><dd>Bohemian Rhapsody</dd>
-                </dl>
-              </div>
-              <div class="component release-part" id="single-release">
-                <strong>Release</strong> <span class="added">Single</span>
-                <dl>
-                  <dt>artist</dt><dd id="single-artist-ref">→ Queen</dd>
-                  <dt>year</dt><dd>1975</dd>
-                  <dt>label</dt><dd>EMI</dd>
-                </dl>
-              </div>
-              <div class="component" id="composed-track">
-                <strong>Track</strong>
-                <dl>
-                  <dt>album</dt><dd id="track-album-ref">→ Greatest Hits</dd>
-                  <dt>number</dt><dd>1</dd>
-                </dl>
+                <dl><dt>name</dt><dd>Bohemian Rhapsody</dd></dl>
               </div>
             </div>
           </div>
         </figure>
-        <aside hidden data-narration="explainer" data-for="composed-cards" data-title="Two titles and two releases">
-          <p><span data-point="album-title">Here’s the title of the album, Greatest Hits.</span> <span data-point="track-title">And here’s the same component on the track, this time with the name “Bohemian Rhapsody”.</span></p>
-          <p><span data-point="album-release">The album came out in 1981.</span> <span data-point="single-release">The single came out six years earlier, in 1975.</span> <span data-point="composed-track">And the track still has its reference to the album.</span></p>
+        <aside hidden data-narration="explainer" data-for="composed-cards" data-title="One shared property">
+          <p><span data-point="album-title">On the album, the name is “Greatest Hits”.</span> <span data-point="track-title">On the track, it’s “Bohemian Rhapsody”.</span></p>
         </aside>
+        <p id="schema">The catalog and the search application use <a href="programs/tests/title.evpack" download>the same definition file</a>. It gives both applications the ID of the <code>Title</code> component and the ID of its <code>name</code> property.</p>
         <details data-narration="skip">
-          <summary>The four component definitions in Rust</summary>
-          <pre id="composed-rust"><code>#[derive(Component)]
+          <summary>How both Rust programs use the definition</summary>
+          <p>The <code>mint</code> attribute points to the file that supplies those IDs at compile time.</p>
+          <pre id="title-rust"><code>#[derive(Component)]
 #[component(mint = <span class="str">"../../tests/title.evpack"</span>)]
 <b>pub struct</b> Title {
     <b>pub</b> name: String,
-}
+}</code></pre>
+        </details>
 
-#[derive(Component)]
+        <h2 id="applications" data-narration="section">Find entities by their components</h2>
+        <p>Our search application is ready to query the catalog. Let’s add a second track, “Another One Bites the Dust”, and fetch every entity with a <code>Title</code>.</p>
+        <pre id="fetch-titles" aria-label="Fetch entities with a Title and collect their names"><code><b>let</b> titles = ctx.fetch::&lt;<span id="want-title">Title</span>&gt;(<span id="no-filter" class="str">"true"</span>).await?;
+<b>let mut</b> names = Vec::new();
+<b>for</b> title <b>in</b> titles {
+    names.push(<span id="read-name">title.name()?</span>);
+}
+names.sort();</code></pre>
+        <aside hidden data-narration="explainer" data-for="fetch-titles" data-title="Selecting entities by component">
+          <p><span data-point="want-title">The component we request here determines which entities match.</span> <span data-point="no-filter">So “true” here means we have no other conditions.</span> <span data-point="read-name">We read each name and sort the list for display.</span></p>
+        </aside>
+        <p data-narration="skip">Here <code>ctx</code> is the application’s Ankurah context. The fetch returns a <code>Title</code> view for each matching entity. The filter <code>"true"</code> adds no other conditions.</p>
+        <pre class="output" id="title-list" aria-label="Titles sorted for display"><code><span id="list-songs">Another One Bites the Dust
+Bohemian Rhapsody</span>
+<span id="list-album">Greatest Hits</span></code></pre>
+        <aside hidden data-narration="explainer" data-for="title-list" data-title="Which entities matched?">
+          <p><span data-point="list-songs">We get both tracks</span> <span data-point="list-album">and the album.</span></p>
+        </aside>
+        <p>Queen has a name too, but the band’s name belongs to <code>Artist</code>. The band has no <code>Title</code>, so it stays out of the results.</p>
+        <details class="runs" id="results" data-narration="skip">
+          <summary>Compare the property IDs in the two Rust programs</summary>
+          <p>With one component per entity, the two title properties have different IDs.</p>
+          <pre id="jumbo-properties"><code>  Album.title: property 3fe14X
+  Track.title: property oDrQ4P
+  same property: false</code></pre>
+          <p>The first program needs a condition for each property.</p>
+          <pre id="jumbo-query"><code>album::title IS NOT NULL OR track::title IS NOT NULL
+    found 2: "Bohemian Rhapsody", "Greatest Hits"</code></pre>
+          <p>With a shared definition, all three values have the same property ID.</p>
+          <pre id="shared-properties"><code>  Another One Bites the Dust: Title.name is property h3Ts8d
+  Bohemian Rhapsody: Title.name is property h3Ts8d
+  Greatest Hits: Title.name is property h3Ts8d</code></pre>
+          <p>The <a href="https://github.com/ankurah/ankurah.org/tree/main/blog/entity-component-graphs/programs">example programs</a> show the first six characters of each ID and sort the results for display.</p>
+        </details>
+
+        <h2 id="extend" data-narration="section">Add a component to an existing entity</h2>
+        <p>What if we want to display the year a song came out? “Bohemian Rhapsody” was a single long before it appeared on <em>Greatest Hits</em>. We can group the album’s artist, year and label in a <code>Release</code> component, then give the track a <code>Release</code> of its own for the single.</p>
+        <pre id="add-release" aria-label="Add the single’s Release to the existing track"><code><b>let</b> single = Release {
+    artist: Ref::new(queen),
+    year: <span id="release-value">1975</span>,
+    label: "EMI".into(),
+};
+<b>let</b> trx = ctx.begin();
+trx.<span id="existing-track">get::&lt;Track&gt;(&amp;bohemian_rhapsody)</span>
+    .await?
+    .<span id="add-single">add_components(single)</span>
+    .await?;
+trx.commit().await?;</code></pre>
+        <aside hidden data-narration="explainer" data-for="add-release" data-title="Extend the original track">
+          <p><span data-point="release-value">The single came out in 1975.</span> <span data-point="existing-track">We look up the track by its existing ID</span> <span data-point="add-single">and add the single’s release details to that same entity.</span></p>
+        </aside>
+        <p>The track keeps its title, its number and its reference to the album. Our original title query still returns the same three names.</p>
+        <details data-narration="skip">
+          <summary>How the components fit together in Rust</summary>
+          <p>Alongside the shared <code>Title</code>, the catalog uses these three definitions.</p>
+          <pre id="composed-rust"><code>#[derive(Component)]
 <b>pub struct</b> Release {
     <b>pub</b> artist: Ref&lt;Artist&gt;,
     <b>pub</b> year: i32,
@@ -211,50 +229,31 @@
           <p>Following <code>Track.album</code> gives a view of the album’s <code>Release</code> component. Read <code>Title</code> on that same entity to get the album name.</p>
         </details>
 
-        <h2 id="applications" data-narration="section">One query finds every title</h2>
-        <p>Our search application can now fetch every entity that has a <code>Title</code>. Let’s add the second track, “Another One Bites the Dust”, and run that query.</p>
-        <pre id="fetch-titles" aria-label="Fetch all entities with a Title"><code><b>let</b> titles = ctx.fetch::&lt;Title&gt;(<span id="no-filter" class="str">"true"</span>).await?;</code></pre>
-        <aside hidden data-narration="explainer" data-for="fetch-titles" data-title="Fetching every title">
-          <p>Asking for Title already limits the results to entities with that component. <span data-point="no-filter">The word “true” means we’re adding no other conditions.</span></p>
+        <h2 id="agreement" data-narration="section">Read a property on a related entity</h2>
+        <p>Now the search application can use the <code>Release</code> definition to read the single’s year. To find the album’s year as well, it needs one more component, <code>Track</code>.</p>
+        <figure class="catalog" id="release-routes" data-narration="skip">
+          <figcaption>Two paths from “Bohemian Rhapsody”</figcaption>
+          <div class="year-routes">
+            <div class="year-path" id="single-release">
+              <span>Single</span>
+              <span class="step" id="local-year"><b>Bohemian Rhapsody</b><code>Release.year</code></span>
+              <strong>1975</strong>
+            </div>
+            <div class="year-path" id="album-release">
+              <span>Album</span>
+              <span class="step" id="track-album-ref"><b>Bohemian Rhapsody</b><code>Track.album</code></span>
+              <span class="step" id="target-year"><b>Greatest Hits</b><code>Release.year</code></span>
+              <strong>1981</strong>
+            </div>
+          </div>
+        </figure>
+        <aside hidden data-narration="explainer" data-for="release-routes" data-title="Single or album?">
+          <p><span data-point="local-year">On the track itself, the year is 1975.</span> <span data-point="track-album-ref">Follow the album reference on Track,</span> <span data-point="target-year">and that same property on Greatest Hits gives us 1981.</span></p>
         </aside>
-        <p data-narration="skip">Requesting <code>Title</code> selects entities with that component. The filter <code>"true"</code> adds no further conditions. The result includes both tracks and the album. Queen’s name belongs to <code>Artist</code>, so the band stays out of the list.</p>
-        <pre class="output" id="title-list" aria-label="Titles sorted for display"><code><span id="list-songs">Another One Bites the Dust
-Bohemian Rhapsody</span>
-<span id="list-album">Greatest Hits</span></code></pre>
-        <aside hidden data-narration="explainer" data-for="title-list" data-title="The result of one fetch">
-          <p><span data-point="list-songs">We get the names of both tracks</span> <span data-point="list-album">and the album.</span> Queen has a name too, but it’s part of the Artist component, so it doesn’t appear in this list.</p>
-        </aside>
-        <details class="runs" id="results" data-narration="skip">
-          <summary>Compare the property IDs in the two Rust programs</summary>
-          <p>With one component per entity, the two title properties have different IDs.</p>
-          <pre id="jumbo-properties"><code>  Album.title: property 3fe14X
-  Track.title: property oDrQ4P
-  same property: false</code></pre>
-          <p>The first program needs a condition for each property.</p>
-          <pre id="jumbo-query"><code>album::title IS NOT NULL OR track::title IS NOT NULL
-    found 2: "Bohemian Rhapsody", "Greatest Hits"</code></pre>
-          <p>With a shared definition, all three values have the same property ID.</p>
-          <pre id="shared-properties"><code>  Another One Bites the Dust: Title.name is property h3Ts8d
-  Bohemian Rhapsody: Title.name is property h3Ts8d
-  Greatest Hits: Title.name is property h3Ts8d</code></pre>
-          <p>The <a href="https://github.com/ankurah/ankurah.org/tree/main/blog/entity-component-graphs/programs">example programs</a> show the first six characters of each ID and sort the results for display.</p>
-        </details>
-        <p id="schema">How do the two applications agree on what a <code>Title</code> is? In this example, they use <a href="programs/tests/title.evpack" download>the same definition file</a>. It supplies the ID of the component and the ID of its <code>name</code> property.</p>
-
-        <h2 id="agreement" data-narration="section">Two release dates, two paths</h2>
-        <p>Now suppose we want a year beside “Bohemian Rhapsody”. Which year?</p>
-        <div class="release-paths">
-          <p data-narration-card>For the single, we read the <code>Release</code> on the track itself. That gives us <strong>1975</strong>.</p>
-          <p data-narration-card>For the compilation, we follow the album reference on <code>Track</code>. The album’s <code>Release</code> gives us <strong>1981</strong>.</p>
-        </div>
-        <p>Both dates use the same property. What matters is which entity we read it from.</p>
-
-        <h2 id="recap" data-narration="section">Applications can extend the same entity</h2>
-        <p>With permission, the search application can also write to the catalog. For example, it can add a <code>Rating</code> component to the track. The catalog can still correct a title without touching the rating.</p>
-        <p id="stream-handoff"><a href="/blog/ankurah-streams/#selection">Ankurah Stream</a> lets applications use those same definitions over a network. In the companion post, a separate program reads all three titles from a stream using just <code>Title</code>.</p>
-        <p class="links" data-narration="skip"><a href="/blog/ankurah-streams/">Read about Ankurah Stream →</a></p>
-        <aside hidden data-narration="explainer" data-for="stream-handoff" data-title="Closing" data-caption-only>
-          <p>Thanks for listening.</p>
+        <p id="recap">The search application started with just <code>Title</code>. Even with both dates on display, it still doesn’t need to know how the catalog represents a band.</p>
+        <p id="stream-handoff" data-narration="skip"><a href="/blog/ankurah-streams/#selection">See how a second program reads the same three titles from an Ankurah Stream →</a></p>
+        <aside hidden data-narration="explainer" data-for="stream-handoff" data-title="The same definition in a stream" data-caption-only>
+          <p>In the companion post on Ankurah Stream, we’ll use that same Title definition to read all three names from a message. Thanks for listening.</p>
         </aside>
       </div>
     </article>

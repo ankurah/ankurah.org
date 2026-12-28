@@ -152,17 +152,14 @@ test('a frame that does not ask for it is left alone', () => {
 test('every post with a figure in a frame has the frame fitted, by a script of that page', async () => {
   const entries = await readdir(new URL('.', import.meta.url), { withFileTypes: true });
   const posts = entries.filter((entry) => entry.isDirectory() && entry.name !== 'narrator').map(({ name }) => name);
-  const fitted = [];
+  assert.ok(posts.length > 0);
 
   for (const post of posts) {
     const { document } = parseHTML(await readFile(new URL(`./${post}/index.html`, import.meta.url), 'utf8'));
     const frames = [...document.querySelectorAll('iframe')];
-    if (frames.length === 0) continue;
 
     assert.ok(frames.every((frame) => frame.hasAttribute('data-fit-figure')), post);
-    assert.equal(document.querySelectorAll('script[type="module"][src="/blog/fit-figures.js"]').length, 1, post);
-    fitted.push(post);
+    const scripts = document.querySelectorAll('script[type="module"][src="/blog/fit-figures.js"]');
+    assert.equal(scripts.length, frames.length ? 1 : 0, post);
   }
-
-  assert.ok(fitted.length > 0);
 });
