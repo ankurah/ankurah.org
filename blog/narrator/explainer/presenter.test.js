@@ -89,6 +89,15 @@ test('words of the article are marked and followed where they stand, and need no
   expect([toControls, captions, toDemo, presenter.passage]).toEqual([[], [], [], undefined]);
 });
 
+test('a spoken transition uses captions without marking visible text or offering to skip a whole explanation', () => {
+  card.captionOnly = true;
+  const lead = explaining(card);
+  expect(presenter.show(lead)).toEqual({ marked: NOTHING_SPOKEN, followed: lead });
+  expect(toControls).toEqual(['close']);
+  expect(captions).toContain('word in its words');
+  expect(presenter.show(PROSE).marked).toBe(PROSE);
+});
+
 test('an explainer is told of once, points at its subject, is followed, and has no words to mark but those of its caption', () => {
   const spokenNow = explaining(card, { point: 'row' });
   expect(presenter.show(spokenNow)).toEqual({ marked: NOTHING_SPOKEN, followed: spokenNow });

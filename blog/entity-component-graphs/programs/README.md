@@ -22,6 +22,17 @@ cargo run --bin one_component_each
 cargo run --bin built_of_components
 ```
 
+The [0.10 announcement](https://ankurah.org/blog/ankurah-0-10/) models each track with
+`Track`, `Title`, and `Duration`. Run `cargo test --test album_tracks` to compare a fetch, a live
+query and an explicit `MEMBEROF('duration')` condition. All three leave out the track with no
+duration. The explicit condition lets the caller request just the `Track` and `Title` views.
+When the test adds the duration to that track, the live query picks up its original entity ID.
+
+The announcement uses `tests/title.evpack` to define `Title` with a single `name` property.
+The test reads the track and album names using that definition. The three schema IDs in the diagram
+are the component, property and link IDs in this file. Use the supplied file to keep those IDs.
+The original mint command was `evpack mint --label title --name Title --property name:yrs:string --out title.evpack`.
+
 `output/` holds the output of one run of each. The programs print the first six characters of each
 ID. IDs differ from run to run. The programs sort the lines of a query's result, because the library
 promises no order. They also sort an entity's components and properties.

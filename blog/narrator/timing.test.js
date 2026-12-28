@@ -38,6 +38,29 @@ function sentenceAt(timeline, ms) {
   return sentence && [sentence.first.text, sentence.last.text];
 }
 
+test('speech-only transitions do not create extra sentence stops or mark the following text early', () => {
+  const page = '<h1>News</h1><p data-narration-join="with">Details</p><p data-narration-prefix="Next,">More. End.</p>';
+  const blocks = ['News', 'with', 'Details', 'Next,', 'More. End.'].map((text, index) => ({
+    text, words: text.split(' ').map((_, offset) => [(index + offset) * 500, (index + offset) * 500 + 300]),
+  }));
+  const { timeline, sections } = read(page, { duration_ms: 3000, sections: [{ name: 'opening', blocks }] });
+  expect(timeline.spokenAt(500).explainer.captionOnly).toBe(true);
+  expect(timeline.spokenAt(1000).explainer).toBeNull();
+  expect(timeline.spokenAt(1000).justExplained).toBeNull();
+  expect(timeline.nextSentenceStart(0)).toBe(1500);
+  expect(timeline.previousSentenceStart(2600)).toBe(1500);
+  expect([...timeline.sentenceStartsOf(sections[0].blocks[4].words).values()]).toEqual([1500, 2500]);
+});
+
+test('sentence jumps use only the available gap with a margin after the previous word', () => {
+  const { timeline } = read(PAGE);
+  expect(timeline.leadInBefore(100)).toBe(100);
+  expect(timeline.leadInBefore(400)).toBe(0);
+  expect(timeline.leadInBefore(1800)).toBe(0);
+  expect(timeline.leadInBefore(2000)).toBe(300);
+  expect(timeline.leadInBefore(3000)).toBe(50);
+});
+
 describe('the word at a time', () => {
   const { timeline } = read(PAGE);
 

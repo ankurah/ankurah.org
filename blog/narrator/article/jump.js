@@ -21,7 +21,9 @@ const CONTROL_SELECTOR = 'a, button, input, select, textarea, label, summary, au
  */
 export function listenForJumps(article, { sections, timeline, canJump, onJump }) {
   const blocksByElement = new Map(visibleBlocks(sections).map((block) => [block.element, block]));
-  const explainerStarts = new Map([...timeline.passages].map(([{ subject }, { startMs }]) => [subject, startMs]));
+  const explainerStarts = new Map([...timeline.passages]
+    .filter(([explainer]) => !explainer.captionOnly)
+    .map(([{ subject }, { startMs }]) => [subject, startMs]));
   let hadSelectionOnPress = false;
 
   // Pressing the button already takes a selection away, so the click itself comes too late to see it.

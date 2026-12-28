@@ -25,6 +25,13 @@ function pointsOf({ words }) {
 }
 
 describe('an explainer', () => {
+  test('a nested subject must precede its explanation regardless of depth', () => {
+    const diagram = `<dl><dt>Edits</dt><dd>${CARD}</dd></dl>`;
+    const aside = explainer('<p>Two edits.</p>');
+    expect(sectionsOf(diagram + aside)[0].blocks.at(-1).explainer.subject.id).toBe('card');
+    expect(() => sectionsOf(aside + diagram)).toThrow('must stand before');
+  });
+
   test('is spoken in document order, in the section it stands in, a block for each paragraph', () => {
     const html = `<h2 id="a">A</h2><p>Before.</p>${CARD}${explainer('<p>The name.</p> <!-- a note --> <p>The rows.</p>')}<p>After.</p><h2 id="b">B</h2>`;
 

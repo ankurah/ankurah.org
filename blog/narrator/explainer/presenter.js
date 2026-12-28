@@ -123,7 +123,7 @@ export class Presenter {
 
     this.#caption.hide();
 
-    if (explainer === null) this.#controls.close();
+    if (explainer === null || explainer.captionOnly) this.#controls.close();
     else this.#controls.open(explainer.title);
   }
 

@@ -291,6 +291,7 @@ test('captions are offered on a post that has an explainer, and not on one that 
   expect(captionsButton()).toBeNull();
 });
 
+// In these fixtures each sentence has room for the full 300 ms of quiet audio before its cue.
 describe('a click on a sentence', () => {
   test('does nothing before the narration is opened', () => {
     clickWords('#prose');
@@ -307,7 +308,9 @@ describe('a click on a sentence', () => {
     run(1000);
     expect(page.scrollY).toBe(600);
 
-    expect([audio.paused, audio.currentTime]).toEqual([false, 4]);
+    expect([audio.paused, audio.currentTime]).toEqual([false, 3.7]);
+    expect(marked()).toEqual({ sentence: 'Three four.' });
+    playOnTo(4);
     expect(marked()).toEqual({ sentence: 'Three four.', word: 'Three' });
   });
 
@@ -318,12 +321,12 @@ describe('a click on a sentence', () => {
     wordTops = { ...wordTops, 'Three four.': 900, Three: 900 };
     clickWords('#prose');
     run(1000);
-    expect([audio.paused, audio.currentTime, page.scrollY]).toEqual([true, 4, 0]);
+    expect([audio.paused, audio.currentTime, page.scrollY]).toEqual([true, 3.7, 0]);
     expect(marked()).toEqual({ sentence: 'Three four.', word: 'Three' });
 
     press('play');
     run(1000);
-    expect([audio.paused, audio.currentTime, page.scrollY]).toEqual([false, 4, 600]);
+    expect([audio.paused, audio.currentTime, page.scrollY]).toEqual([false, 3.7, 600]);
   });
 
   test('while the sound is waited for is where the voice will begin', () => {
@@ -336,7 +339,7 @@ describe('a click on a sentence', () => {
     audio.readyState = 1;
     audio.send('loadedmetadata');
 
-    expect([audio.paused, audio.currentTime]).toEqual([false, 4]);
+    expect([audio.paused, audio.currentTime]).toEqual([false, 3.7]);
   });
 
   test('after the end cues it: the page stays where it is until Play', () => {
@@ -348,7 +351,7 @@ describe('a click on a sentence', () => {
     audio.send('ended');
 
     clickWords('#prose');
-    expect([audio.paused, audio.ended, audio.currentTime]).toEqual([true, false, 4]);
+    expect([audio.paused, audio.ended, audio.currentTime]).toEqual([true, false, 3.7]);
     expect(marked().word).toBe('Three');
 
     run(1000);
@@ -356,7 +359,7 @@ describe('a click on a sentence', () => {
 
     press('play');
     run(1000);
-    expect([audio.currentTime, page.scrollY]).toEqual([4, 600]);
+    expect([audio.currentTime, page.scrollY]).toEqual([3.7, 600]);
   });
 
   test('ends straying', () => {
@@ -529,6 +532,47 @@ test('closing by keyboard far below the bar’s place puts the focus on the text
 });
 
 describe('an explainer', () => {
+  test('a card uses its own cue and optional label, and clears them when the voice leaves', () => {
+    const card = document.querySelector('#code');
+    const prose = document.querySelector('#prose');
+    card.setAttribute('data-narration-card', '');
+    prose.setAttribute('data-narration-card', '');
+    prose.setAttribute('aria-labelledby', 'row-label');
+    const label = document.createElement('span');
+    label.id = 'row-label';
+    label.textContent = 'Row';
+    label.getBoundingClientRect = () => ({ top: 540, bottom: 580 });
+    prose.before(label);
+    press('play');
+    playOnTo(4);
+    expect(prose.hasAttribute('data-narration-active')).toBe(true);
+    expect(label.hasAttribute('data-narration-heading')).toBe(true);
+    expect(marked().sentence).toBe('Three four.');
+    playOnTo(7);
+    expect(card.hasAttribute('data-narration-active')).toBe(true);
+    expect(prose.hasAttribute('data-narration-active')).toBe(false);
+    expect(document.querySelector('[data-narration-heading]')).toBeNull();
+    playOnTo(15);
+    expect(document.querySelector('[data-narration-active]')).toBeNull();
+  });
+
+  test('marks its heading and keeps the label in view even with captions off', () => {
+    const heading = document.querySelector('h2');
+    const label = document.querySelector('.narration-section-label');
+    heading.getBoundingClientRect = () => ({ top: 540, bottom: 580 });
+    press('play');
+    playOnTo(7);
+    expect(heading.hasAttribute('data-narration-heading')).toBe(true);
+    expect(label.hidden).toBe(true);
+    heading.getBoundingClientRect = () => ({ top: -100, bottom: -60 });
+    page.dispatchEvent(new Event('scroll'));
+    expect(label.hidden).toBe(false);
+    expect(label.textContent).toBe(heading.textContent.trim());
+    playOnTo(15);
+    expect(heading.hasAttribute('data-narration-heading')).toBe(false);
+    expect(label.hidden).toBe(true);
+  });
+
   test('is told of in the bar and pointed at, without a mark on the article, and gives way to it at the next word there', () => {
     press('play');
     playOnTo(7);
@@ -618,12 +662,12 @@ describe('an explainer', () => {
 
     press('play');
     click();
-    expect([audio.paused, audio.currentTime]).toEqual([false, 7]);
+    expect([audio.paused, audio.currentTime]).toEqual([false, 6.7]);
 
     playOnTo(1);
     press('play');
     click();
-    expect([audio.paused, audio.currentTime]).toEqual([true, 7]);
+    expect([audio.paused, audio.currentTime]).toEqual([true, 6.7]);
   });
 
   test.each([['playing', false], ['paused', true]])('is skipped to the first word after it, and the narration stays %s', (_, paused) => {
@@ -632,7 +676,8 @@ describe('an explainer', () => {
     if (paused) press('play');
     press('skip');
 
-    expect([audio.paused, audio.currentTime]).toEqual([paused, 15]);
+    expect([audio.paused, audio.currentTime]).toEqual([paused, 14.7]);
+    if (!paused) playOnTo(15);
     expect(marked().word).toBe('Five');
   });
 
@@ -725,7 +770,7 @@ describe('a demo', () => {
 
     openNarrator();
     answerAsDemo({ narration: 'explain' });
-    expect([audio.paused, audio.currentTime]).toEqual([false, 10]);
+    expect([audio.paused, audio.currentTime]).toEqual([false, 9.7]);
   });
 
   test('that the visitor uses pauses the narration, and is theirs', () => {
@@ -825,7 +870,7 @@ describe('a demo', () => {
 
     answerAsDemo({ narration: 'shown', state: 'one', point: 'node-a', label: 'at step 1', plot: PLOT, pointed: null });
     run(1000);
-    expect([audio.currentTime, page.scrollY]).toEqual([10, 0]);
+    expect([audio.currentTime, page.scrollY]).toEqual([9.7, 0]);
 
     answerAsDemo({ narration: 'input' });
     expect(explained()).toBe('Narration paused. Resume at step 1');

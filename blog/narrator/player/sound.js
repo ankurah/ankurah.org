@@ -23,6 +23,7 @@ export class Sound extends EventTarget {
   #isOpen;
   #hasFailed = false;
   #pendingSeek = null; // the position in milliseconds of a seek the browser has not taken over yet
+  #cue = null; // keep the tapped sentence selected only through its own lead-in
   #frame = null; // the one animation frame asked for, while playing
 
   /**
@@ -50,7 +51,15 @@ export class Sound extends EventTarget {
 
   /** Where the voice is, or will be once the browser has taken over a pending seek. */
   get positionMs() {
-    return this.#pendingSeek ?? Math.round(this.#audio.currentTime * 1000);
+    const ms = this.#pendingSeek ?? Math.round(this.#audio.currentTime * 1000);
+    if (this.#cue && ms >= this.#cue.from - SEEK_TOLERANCE_MS && ms < this.#cue.to) return this.#cue.to;
+    this.#cue = null;
+    return ms;
+  }
+
+  /** The sentence can be in view before its first word can be heard. */
+  get inLeadIn() {
+    return this.#cue !== null;
   }
 
   get speed() {
@@ -119,8 +128,10 @@ export class Sound extends EventTarget {
     this.#say('stop');
   }
 
-  seek(ms) {
-    this.#pendingSeek = Math.min(Math.max(ms, 0), this.#durationMs);
+  seek(ms, leadInMs = 0) {
+    const target = Math.min(Math.max(ms, 0), this.#durationMs);
+    this.#pendingSeek = Math.max(0, target - leadInMs);
+    this.#cue = leadInMs > 0 ? { from: this.#pendingSeek, to: target } : null;
     this.#applyPendingSeek();
     this.#say('seek');
     this.#say('positionchange');

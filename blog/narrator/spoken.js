@@ -7,7 +7,7 @@ import { openingTag, SpokenMarkupError } from './markup-error.js';
 /**
  * @typedef {{ node: Text, offset: number }} Position
  * @typedef {{ text: string, start: Position, end: Position, point?: string | null }} Word
- * @typedef {{ element: Element, text: string, words: Word[], explainer?: Explainer, state?: string | null }} SpokenBlock
+ * @typedef {{ element: Element, text: string, words: Word[], explainer?: Explainer, state?: string | null, continuePrevious?: boolean }} SpokenBlock
  *   A paragraph of an explainer knows its explainer and the state of the demo it shows, and its words what they point at.
  * @typedef {import('./explainer/markup.js').Explainer} Explainer
  * @typedef {{ name: string, blocks: SpokenBlock[] }} Section
@@ -22,7 +22,7 @@ const SKIPPED_SUBTREE_SELECTOR = [
   'script, noscript, style, template, [aria-hidden="true"], [hidden], [data-narration]',
 ].join(', ');
 
-const NARRATION_VALUES = ['skip', 'player', 'explainer'];
+const NARRATION_VALUES = ['skip', 'player', 'explainer', 'section'];
 
 const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
@@ -86,6 +86,7 @@ export function readSections(article) {
     }
 
     if (section === null || startsSection(element)) {
+      if (section?.blocks.length === 0) throw new WordlessHeadingError(heading);
       const name = startsSection(element) ? element.id || slug(block.text) : 'opening';
 
       if (name === '') throw new UnnamedSectionError(element, block.text);
@@ -94,16 +95,38 @@ export function readSections(article) {
       section = { name, blocks: [] };
       sections.set(name, section);
       heading = startsSection(element) ? element : null;
+      // The heading can organize the takes without being read aloud.
+      if (element.getAttribute('data-narration') === 'section') continue;
     }
 
     const beginsExplainer = block.explainer && block.explainer !== section.blocks.at(-1)?.explainer;
 
     if (beginsExplainer && heading) refuseSubjectBefore(heading, block.explainer);
 
+    const join = element.getAttribute('data-narration-join')?.trim();
+    const prefix = element.getAttribute('data-narration-prefix')?.trim();
+    if (join && prefix) throw new SpokenMarkupError('Choose either a spoken prefix or a join', element);
+    if (join && !section.blocks.length) throw new SpokenMarkupError('A spoken join needs a preceding block in this section', element);
+    if (join || prefix) {
+      // Show the whole example while introducing it, including the code above the spoken paragraph.
+      const subject = element.closest('[data-narration-card]') ?? element;
+      section.blocks.push(transitionBefore(subject, join || prefix, Boolean(join)));
+      block.continuePrevious = true;
+    }
     section.blocks.push(block);
   }
 
+  if (section?.blocks.length === 0) throw new WordlessHeadingError(heading);
   return [...sections.values()];
+}
+
+// A transition has its own timed words for captions, but no words to mark on the page.
+// Using a detached span keeps the page and its text positions intact.
+function transitionBefore(subject, text, continuePrevious) {
+  const element = subject.ownerDocument.createElement('span');
+  element.textContent = text;
+  const explainer = { element, subject, title: '', operatesDemo: false, captionOnly: true };
+  return { ...readBlock(element), explainer, continuePrevious };
 }
 
 /** The blocks that the visitor sees: those of the article's own text, not of its explainers. */
@@ -132,6 +155,12 @@ function* spokenBlocks(parent) {
 
     if (isExplainer(node)) {
       yield* explainerBlocks(node);
+      continue;
+    }
+
+    if (node.getAttribute('data-narration') === 'section') {
+      if (!startsSection(node)) throw new SpokenMarkupError('Only an h2 can start a narration section', node);
+      yield readBlock(node);
       continue;
     }
 

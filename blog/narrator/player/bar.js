@@ -63,6 +63,8 @@ export class ControlBar {
   #isAutoScrollOn;
   #onKeyboardClose;
   #element = document.createElement('div');
+  #heading = null;
+  #sectionLabel = document.createElement('span');
   #playButton;
   #shownPlayback;
   #title;
@@ -112,14 +114,38 @@ export class ControlBar {
     this.#showPosition();
 
     figure.before(this.#element);
+    this.#sectionLabel.className = 'narration-section-label';
+    this.#sectionLabel.setAttribute('aria-hidden', 'true');
+    this.#sectionLabel.hidden = true;
+    this.#element.append(this.#sectionLabel);
+    window.addEventListener('scroll', () => this.#placeHeading(), { passive: true });
+    window.addEventListener('resize', () => this.#placeHeading());
 
     // The native controls are gone, and would take the keyboard focus with them.
     if (figure.contains(document.activeElement)) this.#focusPlay();
   }
 
-  /** The height at the viewport's top that is the bar's: once open, it is stuck there or will be as the page scrolls. */
+  /** Both the invitation and the playback controls stick to the top as the page scrolls. */
   get reservedHeight() {
-    return this.#sound.isOpen ? this.#element.offsetHeight : 0;
+    return this.#element.offsetHeight + (this.#sectionLabel.offsetHeight || 0);
+  }
+
+  /** Keep the section in view while the presenter speaks off the page. */
+  showHeading(heading) {
+    if (this.#heading === heading) return;
+    this.#heading?.removeAttribute('data-narration-heading');
+    this.#heading = heading;
+    heading?.setAttribute('data-narration-heading', '');
+    this.#sectionLabel.textContent = heading?.textContent.trim() ?? '';
+    this.#sectionLabel.hidden = true;
+    this.#placeHeading();
+  }
+
+  #placeHeading() {
+    if (!this.#heading) return;
+    const { top } = this.#heading.getBoundingClientRect();
+    const visible = top >= this.#element.getBoundingClientRect().bottom && top < window.innerHeight;
+    if (visible !== this.#sectionLabel.hidden) this.#sectionLabel.hidden = visible;
   }
 
   /** Has the slider take the keyboard focus, or the play button while a failure is told in the slider's place. */
@@ -235,7 +261,7 @@ export class ControlBar {
     // the play button a press of the space bar, meant to scroll, would start the voice again.
     if (pointerClicks > 0) return;
 
-    // Closed, the bar is back in its own place, which may be far from where the visitor is reading.
+    // The bar can be out of sight above the story or past its end.
     if (this.#isInView()) this.#focusPlay();
     else this.#onKeyboardClose();
   }

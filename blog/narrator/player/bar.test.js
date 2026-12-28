@@ -127,7 +127,7 @@ beforeEach(() => {
   sound = new FakeSound();
   isAutoScrollOn = true;
   keyboardCloses = 0;
-  globalThis.window = { innerHeight: 800 };
+  globalThis.window = Object.assign(new EventTarget(), { innerHeight: 800 });
 });
 
 afterEach(() => {
@@ -147,7 +147,7 @@ describe('the bar', () => {
     makeBar();
 
     expect(controlNames()).toEqual([
-      'narration-play', 'narration-skip-back', 'narration-time', 'explainer', 'narration-speed', 'auto-scroll', 'resume', 'narration-close',
+      'narration-play', 'narration-skip-back', 'narration-time', 'explainer', 'narration-speed', 'auto-scroll', 'resume', 'narration-close', 'narration-section-label',
     ]);
   });
 
@@ -155,7 +155,7 @@ describe('the bar', () => {
     makeBar({ explainerControls: null });
 
     expect(controlNames()).toEqual([
-      'narration-play', 'narration-skip-back', 'narration-time', 'narration-speed', 'auto-scroll', 'narration-close',
+      'narration-play', 'narration-skip-back', 'narration-time', 'narration-speed', 'auto-scroll', 'narration-close', 'narration-section-label',
     ]);
   });
 
@@ -184,11 +184,11 @@ describe('the bar', () => {
     expect(focused.element).toBe(document.querySelector('h2'));
   });
 
-  test('reserves its height at the viewport’s top while it is open, also before it is stuck there', () => {
+  test('reserves the same height for the invitation and the open controls', () => {
     makeBar();
     Object.defineProperty(barElement(), 'offsetHeight', { value: 72 });
     barElement().getBoundingClientRect = () => ({ top: 200, bottom: 272 });
-    expect(bar.reservedHeight).toBe(0);
+    expect(bar.reservedHeight).toBe(72);
 
     sound.change('openchange', { isOpen: true });
     expect(bar.reservedHeight).toBe(72);

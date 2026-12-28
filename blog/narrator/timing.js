@@ -26,6 +26,8 @@
  */
 
 const WORD_LINGER_MS = 300;
+const JUMP_LEAD_MS = 300;
+const PREVIOUS_WORD_MARGIN_MS = 50;
 const SENTENCE_END = /[.?!][\p{Pe}\p{Pf}"']*$/u;
 const ABBREVIATION = /^[\p{Ps}\p{Pi}"']*(?:mr|mrs|ms|dr|prof|st|vs|etc|e\.g|i\.e)\.[\p{Pe}\p{Pf}"']*$/iu;
 
@@ -65,9 +67,11 @@ export class Timeline {
 
       const explainerBefore = this.#cues[index - 1]?.explainer;
 
-      if (explainer === null && explainerBefore) this.#explainerBefore.set(sentence, explainerBefore);
+      if (explainer === null && explainerBefore && !explainerBefore.captionOnly) this.#explainerBefore.set(sentence, explainerBefore);
 
-      if (word === sentence.first && start_ms !== this.#sentenceStarts.at(-1)) this.#sentenceStarts.push(start_ms);
+      // A spoken lead-in and its printed words are one navigation stop.
+      const continues = this.#cues[index].continuePrevious && this.#cues[index - 1]?.sentence;
+      if (word === sentence.first && !continues && start_ms !== this.#sentenceStarts.at(-1)) this.#sentenceStarts.push(start_ms);
 
       this.#sentenceOfWord.set(word, sentence);
       this.#sentenceStart.set(sentence, this.#sentenceStarts.at(-1));
@@ -104,6 +108,14 @@ export class Timeline {
 
   get hasExplainers() {
     return this.#passages.size > 0;
+  }
+
+  /** Give the decoder a little quiet audio before a tapped sentence, without replaying the word before it. */
+  leadInBefore(startMs) {
+    if (!this.#sentenceStarts.includes(startMs)) return 0;
+    const previous = this.#cues.findLast(cue => cue.start_ms < startMs);
+    const available = previous ? startMs - previous.end_ms - PREVIOUS_WORD_MARGIN_MS : startMs;
+    return Math.max(0, Math.min(JUMP_LEAD_MS, available));
   }
 
   /**
@@ -186,12 +198,13 @@ function silentCues({ words: times }) {
   return [{ ...NOTHING_SPOKEN, start_ms: times[0][0], end_ms: times.at(-1)[1] }];
 }
 
-function blockCues({ words, explainer = null, state = null }, { words: times }) {
+function blockCues({ words, explainer = null, state = null, continuePrevious }, { words: times }) {
   const sentences = sentenceOfEachWord(words);
 
   return words.map((word, index) => {
     const [start_ms, end_ms] = times[index];
-    return { word, sentence: sentences[index], explainer, point: word.point ?? null, state, start_ms, end_ms };
+    return { word, sentence: sentences[index], explainer, point: word.point ?? null, state, start_ms, end_ms,
+      continuePrevious: index === 0 && continuePrevious };
   });
 }
 

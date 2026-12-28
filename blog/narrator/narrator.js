@@ -42,8 +42,17 @@ const timingUrl = new URL(audio.dataset.timing, document.baseURI);
 const timing = await fetchTiming(timingUrl);
 const sections = readSections(article);
 const timeline = new Timeline(sections, timing);
+// Use the heading above the subject, even when its spoken explanation is placed later in the article.
+const headingFor = new Map([...timeline.passages.keys()].map(({ subject }) => [subject, null]));
+let heading = null;
+for (const element of article.querySelectorAll('*')) {
+  if (element.matches('h2, h3, h4')) heading = element;
+  if (headingFor.has(element)) headingFor.set(element, heading);
+}
 
 const marks = new SpokenMarks();
+let activeCard = null;
+let cardLabel = null;
 const sound = new Sound(audio, { url: new URL(timing.sound, timingUrl).href, durationMs: timing.duration_ms });
 const caption = new Caption({ readingArea, demoRects: () => presenter.demoRects });
 const explainerControls = new ExplainerControls({
@@ -101,7 +110,8 @@ function layoutChanged() {
 }
 
 function spokenNow() {
-  return timeline.spokenAt(sound.positionMs);
+  const spoken = timeline.spokenAt(sound.positionMs);
+  return sound.inLeadIn && sound.isPlaying ? { ...spoken, word: null } : spoken;
 }
 
 function presentPosition() {
@@ -110,6 +120,18 @@ function presentPosition() {
 
 /** @param {import('./timing.js').SpokenNow} spoken */
 function present(spoken) {
+  // A card stays selected from its spoken introduction through the last printed word.
+  const subject = spoken.explainer?.subject;
+  const origin = subject ?? spoken.lastWord?.start.node.parentElement;
+  const card = origin?.closest('[data-narration-card]') ?? null;
+  if (card !== activeCard) {
+    activeCard?.removeAttribute('data-narration-active');
+    card?.setAttribute('data-narration-active', '');
+    activeCard = card;
+    const labelId = card?.getAttribute('aria-labelledby');
+    cardLabel = labelId ? document.getElementById(labelId) : null;
+  }
+  bar.showHeading(card ? cardLabel : headingFor.get(subject) ?? null);
   const { marked, followed } = presenter.show(spoken);
 
   marks.show(marked);
@@ -117,25 +139,22 @@ function present(spoken) {
 }
 
 /** Moves the voice for as long as the visitor drags it along; the page follows once they let go. */
-function dragTo(ms) {
+function dragTo(ms, leadInMs = 0) {
   follower.beginSeek();
-  sound.seek(ms);
+  sound.seek(ms, leadInMs);
 }
 
 function goTo(ms) {
-  dragTo(ms);
+  dragTo(ms, timeline.leadInBefore(ms));
   follower.follow();
 }
 
 /** Goes to what the visitor clicked on the page. A silent voice stays silent, and the page then stays still too. */
 function goToClicked(ms) {
-  if (sound.isPlaying) {
-    goTo(ms);
-    return;
-  }
-
-  dragTo(ms);
-  follower.cue();
+  const playing = sound.isPlaying;
+  dragTo(ms, timeline.leadInBefore(ms));
+  if (playing) follower.follow();
+  else follower.cue();
 }
 
 sound.addEventListener('positionchange', presentPosition);

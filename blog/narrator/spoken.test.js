@@ -8,6 +8,7 @@ import {
   SkippedInsideWordError,
   UndecidedTextError,
   UnknownNarrationValueError,
+  visibleBlocks,
   UnnamedSectionError,
   WordlessHeadingError,
 } from './spoken.js';
@@ -111,6 +112,28 @@ describe('words', () => {
 });
 
 describe('sections', () => {
+  test('a spoken prefix brings the whole card into view without reading its code', () => {
+    const [{ blocks: [lead, prose] }] = sectionsOf('<div data-narration-card><pre>example</pre><p data-narration-prefix="Here,">one two.</p></div>');
+    expect(lead.explainer.subject).toBe(prose.element.parentElement);
+    expect([lead.text, prose.text]).toEqual(['Here,', 'one two.']);
+  });
+
+  test('a section can keep its name without speaking the heading, and a lead-in is captioned separately', () => {
+    const sections = sectionsOf('<h1>Release</h1><h2 id="changes" data-narration="section">What’s new</h2>' +
+      '<h3 data-narration-prefix="Let’s start with">Models</h3><p data-narration="skip">Just on the page.</p>');
+    expect(sections.map(s => s.name)).toEqual(['opening', 'changes']);
+    const [lead, title] = sections[1].blocks;
+    expect(lead.text).toBe('Let’s start with');
+    expect(lead.explainer.captionOnly).toBe(true);
+    expect(lead.explainer.subject).toBe(title.element);
+    expect(visibleBlocks(sections).map(b => b.text)).toEqual(['Release', 'Models']);
+  });
+
+  test('a silent section heading still needs spoken content and a join needs a previous block', () => {
+    expect(() => sectionsOf('<h2 data-narration="section">Empty</h2>')).toThrow(WordlessHeadingError);
+    expect(() => sectionsOf('<p data-narration-join="with">Nothing</p>')).toThrow('preceding block');
+  });
+
   test('the part before the first h2 is the opening, and each h2 starts a section', () => {
     const sections = sectionsOf('<h1>Title</h1><p>Lead</p><h2 id="why">Why</h2><p>Because</p><h3>Detail</h3>');
 

@@ -30,7 +30,7 @@ figure[data-narration="player"] figcaption { margin-top: .6rem; font-size: .9rem
 
 /* An in-page link lands below the bar at the top. */
 :root { --narration-height: 4.5rem; }
-:root:has(.narration-bar[data-open]) { scroll-padding-top: var(--narration-height); }
+:root:has(.narration-bar) { scroll-padding-top: var(--narration-height); }
 
 /* A card or code that has an explainer can be clicked. */
 :root[data-narration-over-subject]:has(.narration-bar[data-open]) { cursor: pointer; }
@@ -44,7 +44,9 @@ figure[data-narration="player"] figcaption { margin-top: .6rem; font-size: .9rem
   min-block-size: var(--narration-height);
   padding-block: .75rem;
   background: var(--narration-paper);
-  box-shadow: inset 0 -1px var(--narration-rule);
+  position: sticky;
+  top: 0;
+  z-index: 10;
   color: var(--narration-ink);
   font-size: 1rem;
   line-height: 1.35;
@@ -52,16 +54,10 @@ figure[data-narration="player"] figcaption { margin-top: .6rem; font-size: .9rem
 }
 .narration-bar, .narration-bar * { box-sizing: border-box; }
 
-/* Once open, the bar stays at the top while the visitor reads. The shadows, cut off above and
+/* Both the invitation and the controls dock at the same spot. The shadows, cut off above and
    below, carry its background and a hairline under it across the whole viewport. They stand
    behind it, so that the cut leaves out the focus outlines. */
-.narration-bar[data-open] {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  box-shadow: none;
-}
-.narration-bar[data-open]::before {
+.narration-bar::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -71,11 +67,8 @@ figure[data-narration="player"] figcaption { margin-top: .6rem; font-size: .9rem
 }
 /* The scroll padding is meant for the article: without this, a control of the bar that takes the keyboard focus
    scrolls the page. */
-.narration-bar[data-open] :is(button, select, input) {
-  scroll-margin-top: calc(-1 * var(--narration-height));
-}
-
 .narration-bar :is(button, select, input) {
+  scroll-margin-top: calc(-1 * var(--narration-height));
   margin: 0;
   padding: 0;
   border: 0;
@@ -401,8 +394,27 @@ figure[data-narration="player"] figcaption { margin-top: .6rem; font-size: .9rem
   ::highlight(narration-sentence) { color: var(--narration-marked-text); background-color: var(--narration-sentence); }
   ::highlight(narration-word) { color: var(--narration-marked-text); background-color: var(--narration-word); }
   ::highlight(narration-point) { color: var(--narration-marked-text); background-color: var(--narration-code-point); }
-  [data-pointed] {
-    background-color: var(--narration-element-point);
+  [data-narration-heading], .narration-section-label {
+    background: var(--narration-sentence);
+    color: var(--narration-marked-text);
+    border-radius: .25rem;
+    box-shadow: 0 0 0 .15rem var(--narration-sentence);
+  }
+  .narration-section-label {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: .3rem .65rem;
+    font-size: .9rem;
+    font-weight: 600;
+    /* Carry the bar's paper behind the label, including across wide code samples. */
+    box-shadow: inset 3px 0 var(--narration-accent), 0 0 0 100vmax var(--narration-paper);
+    clip-path: inset(0 -100vmax -3px);
+    pointer-events: none;
+  }
+  [data-pointed] { background-color: var(--narration-element-point); }
+  [data-pointed], [data-narration-card][data-narration-active] {
     box-shadow: inset 4px 0 var(--narration-accent);
   }
   /* Code is pointed at this way only in a browser that cannot mark its characters. */
@@ -428,12 +440,13 @@ figure[data-narration="player"] figcaption { margin-top: .6rem; font-size: .9rem
 }
 @media screen and (forced-colors: active) {
   /* The system has one colour for all marks, so lines under the text set the word off from its sentence. */
+  [data-narration-heading], .narration-section-label { outline: 2px solid Highlight; }
   ::highlight(narration-sentence), ::highlight(narration-word), ::highlight(narration-point) {
     color: HighlightText;
     background-color: Highlight;
   }
   ::highlight(narration-word), ::highlight(narration-point) { text-decoration: underline double; }
-  [data-pointed] { outline: 3px double CanvasText; outline-offset: -3px; }
+  [data-pointed], [data-narration-card][data-narration-active] { outline: 3px double CanvasText; outline-offset: -3px; }
 }
 
 @media print {

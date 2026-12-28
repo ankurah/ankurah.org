@@ -4,7 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Announcing Ankurah 0.10 · Ankurah Blog</title>
-  <meta name="description" content="Ankurah 0.10 changes how nodes identify entities, compare histories and commit edits. Check the new query rules and plan your upgrade from 0.9.">
+  <link rel="canonical" href="https://ankurah.org/blog/ankurah-0-10/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Ankurah">
+  <meta property="og:title" content="Announcing Ankurah 0.10">
+  <meta property="og:description" content="Applications can now share component definitions across data models, queries and streams. See how it works in Ankurah 0.10.">
+  <meta property="og:url" content="https://ankurah.org/blog/ankurah-0-10/">
+  <meta property="og:image" content="https://ankurah.org/blog/ankurah-0-10/share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ankurah 0.10 — Entity-component models and streams">
+  <meta name="description" content="Ankurah 0.10 lets applications use the same component definitions in storage, in queries, and over the network. It also reduces the work of comparing edit histories.">
   <link rel="icon" href="/images/logo-128.png">
   <link rel="stylesheet" href="/blog/post.css">
   <link rel="stylesheet" href="/blog/narrator/narrator.css">
@@ -21,11 +32,11 @@
 
   <main id="post">
     <article>
-      <header data-narration="skip">
+      <header>
         <div class="cover">
-          <p class="date">Release <span>·</span> <time datetime="2026-12-20">December 20, 2026</time></p>
+          <p class="date" data-narration="skip">Release <span>·</span> <time datetime="2026-12-27">December 27, 2026</time></p>
           <h1>Announcing <span>Ankurah 0.10</span></h1>
-          <p>Foundations for local-first software</p>
+          <p data-narration-join="with">Entity-component models, streams, and other improvements</p>
           <img src="/blog/cover.svg" alt="">
         </div>
       </header>
@@ -36,51 +47,426 @@
           <figcaption>Listen to this post</figcaption>
         </figure>
 
-        <p class="thesis">Ankurah 0.10 is out. We’ve changed how nodes identify entities, compare histories and commit edits to storage.</p>
-        <p>This release lays the groundwork for fully local-first software in 0.11.</p>
-        <p>In 0.10, a client still <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/README.md#quick-example">needs a durable peer to start</a>, even with data in its cache. When you reconnect, our connectors don’t automatically <a href="/concurrency/guarantees.html">replay writes made offline</a>.</p>
+        <p data-narration-prefix="In this release,"><span data-narration="skip">We’ve released Ankurah 0.10. </span>Several changes to Ankurah’s architecture make it more efficient to synchronize data and easier to share that data across applications. This release also lays the groundwork for fully local-first functionality in the coming 0.11 release.</p>
 
-        <h2 id="upgrading">Upgrading from 0.9</h2>
-        <p><strong>Both the wire and storage formats have changed.</strong> Nodes running 0.9 and 0.10 can’t talk to each other.</p>
-        <p>There’s no migration tool. Use the <a href="/guides/upgrading.html">upgrade guide</a> to plan and test your import into a fresh store. Expect entity IDs to change.</p>
-        <p>Review your queries and read policies. <code>AND</code> now takes precedence over <code>OR</code>. A missing property matches <code>IS NULL</code>, even in a read policy.</p>
-        <p>On Sled and IndexedDB, 0.9 could skip a second condition on a column the index already restricted. A query for people over twenty-five could still return thirty-year-olds you’d explicitly excluded. In 0.10 both conditions apply.</p>
+        <h2 id="changes" data-narration="section">What’s new</h2>
+        <div class="features">
+          <h3 id="models" data-narration="skip"><a href="/blog/entity-component-graphs/">Reuse components across entity types</a></h3>
+          <aside hidden data-narration="explainer" data-for="models" data-title="Entity-component models">
+            <p>Let’s start with entity-component models.</p>
+          </aside>
+          <p>You can now compose entities from reusable components. Here are two ways to model the same track on an album.</p>
+          <div class="track-example">
+            <figure id="track-models" class="track-models" data-narration="skip" aria-label="Two ways to model the same track">
+              <div id="single-track">
+                <strong>One component</strong>
+                <pre><code><b>struct</b> Track {
+    title: String,
+    album: Ref&lt;Album&gt;,
+    number: i32,
+    seconds: i32,
+}</code></pre>
+              </div>
+              <div id="track-variants">
+                <div class="track-choice" role="group" aria-label="Components on the same track" hidden>
+                  <strong>Multiple Components</strong>
+                  <button type="button" aria-controls="composed-track" aria-pressed="true" aria-label="Three components">3</button>
+                  <button type="button" aria-controls="split-album" aria-pressed="false" aria-label="Four components">4</button>
+                  <button type="button" aria-controls="tag-track" aria-pressed="false" aria-label="Five components">5</button>
+                </div>
+                <div id="composed-track">
+                  <pre><code><b>struct</b> Track {
+    album: Ref&lt;Album&gt;,
+    number: i32,
+}
+<b>struct</b> Title { name: String }
+<b>struct</b> Duration { seconds: i32 }</code></pre>
+                  <pre class="model-fetch"><code><b>let</b> tracks = ctx.fetch::&lt;(
+    Track, Title, Duration,
+)&gt;((<span class="str">"album = ?"</span>, album)).await?;</code></pre>
+                </div>
+                <div id="split-album" hidden>
+                  <pre><code><b>struct</b> Track { number: i32 }
+<b>struct</b> Title { name: String }
+<b>struct</b> Duration { seconds: i32 }
+<mark><b>struct</b> AlbumRef { album: Ref&lt;Album&gt; }</mark></code></pre>
+                  <pre class="model-fetch"><code><b>let</b> tracks = ctx.fetch::&lt;(
+    Track, Title, Duration,
+    <mark>AlbumRef</mark>,
+)&gt;((<span class="str">"album = ?"</span>, album)).await?;</code></pre>
+                </div>
+                <div id="tag-track" hidden>
+                  <pre><code><mark><b>struct</b> Track {}</mark>
+<b>struct</b> Title { name: String }
+<b>struct</b> Duration { seconds: i32 }
+<b>struct</b> AlbumRef { album: Ref&lt;Album&gt; }
+<mark><b>struct</b> SequenceNumber { number: i32 }</mark></code></pre>
+                  <pre class="model-fetch"><code><b>let</b> tracks = ctx.fetch::&lt;(
+    Track, Title, Duration,
+    AlbumRef, <mark>SequenceNumber</mark>,
+)&gt;((<span class="str">"album = ?"</span>, album)).await?;</code></pre>
+                </div>
+              </div>
+              <figcaption>Each struct uses <code>#[derive(Component)]</code>. If you move the album reference and sequence number into their own components, an empty <code>Track</code> can still tag the entity as a track.</figcaption>
+            </figure>
+            <aside hidden data-narration="explainer" data-for="track-models" data-title="Two ways to model a track">
+              <p data-point="single-track">In the first example, Track has all four fields, just as it might in a traditional ORM.</p>
+              <p data-point="composed-track">In the second example, we’ve moved the title and duration into their own components. That leaves the album reference and the sequence number on Track.</p>
+              <p><span data-point="composed-track">Now let’s decompose this a bit further,</span> <span data-point="split-album">moving the album reference into its own component.</span> <span data-point="tag-track">If we do the same with the sequence number, we can query all five components to get the same values. Track has no properties left. It’s just a tag.</span></p>
+            </aside>
+            <p>Both models work in Ankurah today. With <code>Title</code> in its own component, the same UI list view can display tracks and albums together. Other applications can use that component without having to understand the rest of your data model.</p>
+            <p>In a fetch or a live query, Ankurah automatically adds a <a href="/queries/syntax.html#properties-and-membership"><code>MEMBEROF</code></a> predicate to your filter for each required component. For each match, you get a tuple with one view per component.</p>
+            <p>Our catalog has the first three tracks from Queen’s <em>Greatest Hits</em>. <span data-narration="skip">The fetch below asks for <code>Track</code>, <code>Title</code>, and <code>Duration</code>. We haven’t entered a duration for “Bohemian Rhapsody” yet, so only tracks 2 and 3 match.</span></p>
+            <figure id="track-query" data-narration="skip" data-narration-card aria-label="Fetching tracks with a required or optional duration">
+              <div id="duration-variants">
+                <div class="track-choice" role="group" aria-label="Duration in the fetch" hidden>
+                  <strong>Example fetch for track entities</strong>
+                  <button type="button" aria-controls="required-duration" aria-pressed="true">Duration required</button>
+                  <button type="button" aria-controls="optional-duration" aria-pressed="false">Duration optional</button>
+                </div>
+                <div id="required-duration" class="query-variant">
+                  <div id="expanded-required">
+                    <pre aria-label="Require all three components and return their views"><code><b>let</b> tracks = ctx.fetch::&lt;<span class="view-tuple">(Track, Title, <mark>Duration</mark>)</span>&gt;((<span class="str">"album = ?<span class="membership-tests" id="required-predicates">
+    AND MEMBEROF('track')
+    AND MEMBEROF('title')
+    AND <mark>MEMBEROF('duration')</mark></span>"</span>,<span class="query-argument"> album)).await?;</span></code></pre>
+                  </div>
+                </div>
+                <div id="optional-duration" class="query-variant" hidden>
+                  <pre aria-label="Return all titled tracks on this album, including tracks without a duration"><code><b>let</b> tracks = ctx.fetch::&lt;<span class="view-tuple">(Track, Title, <mark>Option&lt;Duration&gt;</mark>)</span>&gt;((<span class="str">"album = ?<span class="membership-tests" id="optional-predicates">
+    AND MEMBEROF('track')
+    AND MEMBEROF('title')</span>"</span>,<span class="query-argument"> album)).await?;</span></code></pre>
+                </div>
+                <button class="predicate-toggle" type="button" aria-expanded="false" aria-controls="required-predicates optional-predicates" hidden>Show implicit predicates</button>
+                <table aria-label="Matching tracks from Queen’s Greatest Hits" aria-live="polite">
+                  <thead><tr><th>Track</th><th>Title</th><th>Duration</th></tr></thead>
+                  <tbody>
+                    <tr class="missing-duration"><td>1</td><td>Bohemian Rhapsody</td><td><code>None</code></td></tr>
+                    <tr><td>2</td><td>Another One Bites the Dust</td><td>3:35</td></tr>
+                    <tr><td>3</td><td>Killer Queen</td><td>3:01</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <figcaption>Select <strong>Duration optional</strong> to use <code>Option&lt;Duration&gt;</code>. This removes the duration check from the filter. All three tracks match, with <code>None</code> in place of the missing duration.</figcaption>
+            </figure>
+            <aside hidden data-narration="explainer" data-for="track-query" data-title="Which tracks match the fetch">
+              <p data-point="required-duration">We’re filtering by album, so why is the first track missing?</p>
+              <p><span data-point="expanded-required">Asking for Track, Title, and Duration is equivalent to adding these three MEMBEROF predicates to the filter.</span> <span data-point="required-duration">Bohemian Rhapsody doesn’t match because we haven’t entered its duration yet.</span></p>
+              <p data-point="optional-duration">Wrapping Duration in Option lets us fetch the duration without requiring it. All three tracks match, with None in place of the missing duration.</p>
+            </aside>
+            <p id="membership-intro" data-narration-card>We can also require a duration without fetching it. <span data-narration="skip">Keep the duration check in the filter and ask for just <code>Track</code> and <code>Title</code>.</span></p>
+            <pre id="membership-query" data-narration-card aria-label="Require Duration without requesting a Duration view"><code><b>let</b> tracks = ctx.fetch::&lt;<span id="returned-views" class="view-tuple">(Track, Title)</span>&gt;(
+    (<span class="str">"album = ? AND <span id="duration-test">MEMBEROF('duration')</span>"</span>, album)
+).await?;</code></pre>
+            <aside hidden data-narration="explainer" data-for="membership-query" data-title="Testing membership without requesting a view">
+              <p><span data-point="duration-test">This time we’ll put the duration check directly in the filter</span> <span data-point="returned-views">and ask for just Track and Title.</span></p>
+            </aside>
+            <p>The query returns tracks 2 and 3 because both have a duration. Once someone adds the missing duration to “Bohemian Rhapsody,” all three tracks match.</p>
+          </div>
 
-        <h2 id="nodes">What changes on a node</h2>
+          <h3 id="schemas" data-narration="skip"><a href="/models.html">Share component schemas across applications</a></h3>
+          <aside hidden data-narration="explainer" data-for="schemas" data-title="Sharing a schema across applications">
+            <p>Now let’s look at how another application can use the data we just fetched.</p>
+          </aside>
+          <p>Two applications can share a component even if they model tracks differently. Take the <code>name</code> property on <code>Title</code> for example. How do both applications know they’re reading the same property?</p>
+          <figure id="schema-examples" class="title-comparison" aria-label="How four schema systems identify the name field on Title">
+            <div id="schema-protobuf" data-narration-card>
+              <strong data-narration="skip"><a href="https://protobuf.dev/programming-guides/encoding/#structure">Protocol Buffers</a></strong>
+              <pre><code>message Title {
+  string name = <mark>1</mark>;
+}</code></pre>
+              <p data-narration-prefix="Let’s compare a few approaches. In Protocol Buffers,">Field 1 identifies <code>name</code> in a <code>Title</code> message. In another message, field 1 can mean something else.</p>
+            </div>
+            <div id="schema-capnp" data-narration-card>
+              <strong data-narration="skip"><a href="https://capnproto.org/language#unique-ids">Cap’n Proto</a></strong>
+              <pre><code>struct Title
+    <mark>@0xc90ee4e74f3217b7</mark> {
+  name <mark>@0</mark> :Text;
+}</code></pre>
+              <p data-narration-prefix="In Cap’n Proto,">The <code>Title</code> struct has a unique ID. Field zero identifies <code>name</code> within that struct.</p>
+            </div>
+            <div id="schema-json" data-narration-card>
+              <strong data-narration="skip"><a href="https://json-schema.org/understanding-json-schema/structuring#id">JSON Schema</a></strong>
+              <pre><code>{
+  "$id": "<mark>urn:example:title</mark>",
+  "properties": {
+    "<mark>name</mark>": {"type":"string"}
+  }
+}</code></pre>
+              <p data-narration-prefix="In JSON Schema,">The author can give the schema a URI. Within that schema, the key <code>name</code> identifies the property.</p>
+            </div>
+            <div id="schema-ankurah" data-narration-card>
+              <strong data-narration="skip">Ankurah</strong>
+              <div class="title-graph" data-narration="skip" role="img" aria-label="Track entity 5Z9G is a member of the Title component bDKY. Its property h3Ts holds Bohemian Rhapsody. Link entity YncN points to bDKY through its model field and to the name property h3Ts through its property field.">
+                <div class="entity-card track-data">
+                  <div class="entity-id">Entity <b>5Z9G</b></div>
+                  <strong>Track</strong>
+                  <div class="membership">Member of: <mark data-ref="member">bDKY</mark></div>
+                  <div class="properties">Properties</div>
+                  <div class="track-value"><span><mark data-ref="key">h3Ts</mark>:</span> <span>“Bohemian Rhapsody”</span></div>
+                </div>
+                <div class="entity-card definition" id="title-component">
+                  <div class="entity-id">Entity <mark>bDKY</mark></div>
+                  <strong>Component</strong>
+                  <code>Title</code>
+                </div>
+                <div class="entity-card definition schema-link">
+                  <div class="entity-id">Entity <mark>YncN</mark></div>
+                  <strong>Link</strong>
+                  <div>model: <mark data-ref="model">bDKY</mark></div>
+                  <div>property: <mark data-ref="property">h3Ts</mark></div>
+                </div>
+                <div class="entity-card definition" id="name-property">
+                  <div class="entity-id">Entity <mark>h3Ts</mark></div>
+                  <strong>Property</strong>
+                  <code>name</code>
+                </div>
+                <svg class="schema-arrows" aria-hidden="true">
+                  <defs>
+                    <marker id="schema-tip" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
+                      <path d="M0 0 8 4 0 8Z"/>
+                    </marker>
+                  </defs>
+                  <path data-edge="member"/><path data-edge="key"/>
+                  <path data-edge="model"/><path data-edge="property"/>
+                </svg>
+              </div>
+              <p data-narration-prefix="In Ankurah,">The track entity on the left is a member of the <code>Title</code> component. It stores “Bohemian Rhapsody” under the ID of the <code>name</code> property.</p>
+              <p>On the right, a link connects <code>Title</code> to <code>name</code>. The component definition, the property definition and the link are all entities, each with its own globally unique ID.</p>
+            </div>
+          </figure>
+          <p>With those IDs, another application can use <code>Title</code> to read “Bohemian Rhapsody” from the track and “Greatest Hits” from the album.</p>
+          <p>You create the two definitions and the link just once. Ankurah calls this <em>minting</em> a component.</p>
+          <p>I can save the creation events in <a href="/blog/entity-component-graphs/programs/tests/title.evpack" download><code>title.evpack</code></a> and give you that file, or your node can connect to mine and <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/tests/tests/catalog_map.rs#L139-L152">retrieve the definitions automatically</a>.</p>
+          <pre id="mint-title" aria-label="Use the shared Title definition in Rust"><code>#[derive(Component)]
+<span id="mint-file">#[component(mint = <span class="str">"title.evpack"</span>)]</span>
+<b>struct</b> Title {
+    <span id="mint-fields">name: String,</span>
+}</code></pre>
+          <aside hidden data-narration="explainer" data-for="mint-title" data-title="Sharing the Title definition">
+            <p><span data-point="mint-file">Here the Rust derive macro reads that file at compile time.</span> <span data-point="mint-fields">It assigns the component ID to Title and the property ID to name.</span></p>
+          </aside>
+          <p data-narration="skip">The Rust derive macro reads <code>title.evpack</code> at compile time. It assigns the component ID to <code>Title</code> and the property ID to <code>name</code>.</p>
+
+          <h3 id="streams" data-narration="skip"><a href="/blog/ankurah-streams/">Stream data using the same component definitions</a></h3>
+          <aside hidden data-narration="explainer" data-for="streams" data-title="Using shared components over the network">
+            <p>Now let’s see how those same definitions work when we stream data between applications.</p>
+          </aside>
+          <p>The new Ankurah Stream crate uses the same component and property IDs on the wire and in storage. You can stream a single message, a list, or an entire graph of linked entities.</p>
+          <p>The receiver can process data as it arrives, and the sender can keep the stream open for updates.</p>
+          <p id="stream-duration">To display a track’s duration, an application only needs to understand the <code>Duration</code> component. To follow the track’s album reference, it also needs to understand <code>Track</code> and <code>Album</code>.</p>
+          <pre id="stream-example" aria-label="Write a track and its album, then follow the album reference in Rust"><code><b>let</b> writer = Writer::in_memory(&amp;key);
+<span id="write-pair">writer.insert_entry_point(&amp;track).await?;
+writer.insert(&amp;album).await?;</span>
+<b>let</b> bytes = writer.finish().await?;
+
+<b>let</b> reader = Reader::new(bytes.as_slice());
+<b>let</b> track = <span id="read-entry">reader.entry_point::&lt;Track&gt;().await?;</span>
+<b>let</b> album = <span id="follow-album">track.album()?.await?</span>;</code></pre>
+          <aside hidden data-narration="explainer" data-for="stream-example" data-title="Following a reference in a stream">
+            <p><span data-point="write-pair">Here the writer sends both entities in one stream.</span> <span data-point="read-entry">The reader starts at the track</span> <span data-point="follow-album">and follows the reference to the album without another request.</span></p>
+          </aside>
+          <p data-narration="skip">The writer sends both entities in one stream. The reader starts at the track and follows the reference to the album without another request.</p>
+          <p id="stream-more" data-narration="skip">See <a href="/blog/ankurah-streams/#selection">how a reader lists every title in a catalog</a> with just one shared component.</p>
+          <aside hidden data-narration="explainer" data-for="stream-more" data-title="Sharing data across applications">
+            <p>So the two applications only have to agree on the components they use together. You’ll find a complete example in the Ankurah Stream post.</p>
+          </aside>
+        </div>
+
+        <h2 id="nodes" data-narration="section">Data architecture changes for synchronization</h2>
+        <aside hidden data-narration="explainer" data-for="nodes" data-title="Synchronizing edits">
+          <p>Now let’s turn to synchronization. In Ankurah 0.10, we’ve changed how nodes identify the same entity and made it faster to compare their edits.</p>
+        </aside>
         <dl class="changes">
-          <dt>Entity IDs</dt>
-          <dd>An entity now takes its ID from the event that created it.</dd>
-          <dt><a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/docs/internals/event-dag.md">Comparing histories</a></dt>
-          <dd>When two branches of an entity’s history meet at a single event, the comparison can stop there. In 0.9 a node might have to read all the way back to the first event.</dd>
-          <dt><a href="/models/merge-strategy.html">Last write wins</a></dt>
-          <dd>An event’s generation measures its depth in the history. For fields that use this rule, we keep the value from the higher generation. Event IDs break ties.</dd>
-          <dt><a href="/transactions.html">Local commits</a></dt>
-          <dd>All four storage engines now commit a node’s events, entity states and query indexes in one transaction. A read on Sled can still overlap a commit. A client sends events to its peer before committing locally.</dd>
-          <dt><a href="/digest-tree/index.html">Digest trees</a></dt>
-          <dd>The new library can compare two sets without sending everything in them. All four storage engines can store digest trees. Nodes don’t use them in 0.10.</dd>
-          <dt>Connections</dt>
-          <dd>Independently created nodes can connect without a shared System root. Peers reject connections if their protocol versions differ.</dd>
-          <dt>Reset</dt>
-          <dd>Resetting a node erases its store and halts that node permanently.</dd>
-          <dt>Failure tests</dt>
-          <dd>Our simulations drop, duplicate and reorder messages. Separate tests check what survives a crash just before or just after a storage commit.</dd>
+          <dt data-narration="skip"><a id="identity-label" href="https://github.com/ankurah/ankurah/commit/f0edf387043752d26fc8aec83058ffdfb3ddad50">Entity IDs</a></dt>
+          <dd id="entity-identity" data-narration-card aria-labelledby="identity-label">An entity’s ID is now the ID of its first event, called the genesis event. Any node with that event can compute the same ID.</dd>
+          <dt data-narration="skip"><a id="independent-label" href="https://github.com/ankurah/ankurah/commit/572af6a70af30694ab630864be8989a30d7cdb46">Independent nodes</a></dt>
+          <dd id="independent-nodes" data-narration-card aria-labelledby="independent-label">Nodes set up independently can now connect to each other without a shared System root.</dd>
+          <dt data-narration="skip"><a id="generations-label" href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/docs/internals/event-dag.md#generation-guided-traversal">Event generations</a></dt>
+          <dd data-narration="skip" data-narration-card aria-labelledby="generations-label">An entity’s edit history forms a directed acyclic graph (DAG). Ankurah follows parent links to tell whether one edit builds on another. Each event now carries a generation number to speed up this causal DAG comparison. By checking higher generations first, Ankurah can often skip most of the shared history.
+            <p class="edit-example">Suppose you add the missing duration to “Bohemian Rhapsody” while I edit its title. Here we both started from the same version, so our edits are concurrent.</p>
+            <div id="generations" class="event-history" role="img" aria-label="Example event IDs abbreviated to four characters. Genesis A7kf is generation 1 and has no prior head. Add duration C2ms and Edit title J8yp both start from A7kf and are generation 2. The next edit R4bq starts with C2ms and J8yp as its head and is generation 3.">
+              <div class="history-event" id="genesis">
+                <strong>Genesis</strong><span class="generation">Gen 1</span>
+                <span>Event ID</span><code>A7kf</code>
+                <span>Prior head</span><span>None</span>
+              </div>
+              <div class="history-path fork">
+                <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M50 0 V13 M25 30 V19 Q25 13 27 13 H73 Q75 13 75 19 V30"/>
+                </svg>
+              </div>
+              <div id="concurrent-edits">
+                <div class="history-event">
+                  <strong>Add duration</strong><span class="generation">Gen 2</span>
+                  <span>Event ID</span><code>C2ms</code>
+                  <span>Prior head</span><code>A7kf</code>
+                </div>
+                <div class="history-event">
+                  <strong>Edit title</strong><span class="generation">Gen 2</span>
+                  <span>Event ID</span><code>J8yp</code>
+                  <span>Prior head</span><code>A7kf</code>
+                </div>
+              </div>
+              <div class="history-path merge">
+                <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M25 0 V7 Q25 13 27 13 H73 Q75 13 75 7 V0 M50 13 V30"/>
+                </svg>
+              </div>
+              <div class="history-event" id="next-edit">
+                <strong>Next edit</strong><span class="generation">Gen 3</span>
+                <span>Event ID</span><code>R4bq</code>
+                <span>Prior head</span><code>C2ms, J8yp</code>
+              </div>
+            </div>
+            <p id="history-reads">In <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/core/src/event_dag/tests.rs#L3103-L3132">a test with 300 shared events</a>, comparing the two edits at the tips of the branches took just <strong>three reads</strong>, one for each edit and one for their common parent.</p>
+          </dd>
         </dl>
+        <aside hidden data-narration="explainer" data-for="generations" data-title="How concurrent edits get their generation numbers">
+          <p>Once we agree on which track we’re editing, how do we compare our edits? Suppose you add the missing duration to Bohemian Rhapsody, and I edit the title. Did I start from your version, or did we both start from the same copy? To find out, Ankurah follows the links in the track’s event history. Those events form a directed acyclic graph, or DAG.</p>
+          <p>Generation numbers speed up that causal DAG comparison. <span data-point="genesis">The first event is generation one.</span> <span data-point="concurrent-edits">Here we both started from the original, so our edits are concurrent. They’re both generation two.</span> <span data-point="next-edit">The next edit builds on both of ours, so it’s generation three.</span></p>
+        </aside>
+        <aside hidden data-narration="explainer" data-for="history-reads" data-title="Comparing two edits">
+          <p>Ankurah checks higher generations first, so it can often skip most of the shared history. In one test, the two branches had three hundred events in common. Comparing the edits at the tips of those branches took just three reads, one for each edit and one for their common parent.</p>
+        </aside>
 
-        <h2 id="changes">What changes in your app</h2>
-        <dl class="changes">
-          <dt><a href="/models.html">Components</a></dt>
-          <dd><code>Component</code> replaces <code>Model</code>. An entity can now carry several components. See how <a href="/blog/entity-component-graphs/">an album and a track can share a component</a>.</dd>
-          <dt><a href="/queries/index.html">Rust queries</a></dt>
-          <dd>In <code>get</code>, <code>fetch</code> and <code>query</code>, specify a component type, a tuple of components or <code>Entity</code>. You still get views back. As of 0.10.2, <code>fetch</code> and <code>query</code> accept up to twelve positional values in a flat tuple.</dd>
-          <dt>Swift</dt>
-          <dd>With the generated UniFFI bindings, Swift apps can await commits and reference lookups on their own threads.</dd>
-          <dt><a href="/blog/ankurah-streams/">Ankurah Stream</a></dt>
-          <dd>The new Rust library lets you send related entities and follow the links between them. Every finished stream is signed. Neither program needs a database.</dd>
+        <h2 id="improvements" data-narration="section">Bug fixes and other improvements</h2>
+        <dl class="changes" id="fixes" data-narration="skip">
+          <dt><span class="change-type">Improvement:</span> <a href="https://github.com/ankurah/ankurah/commit/ae8962798085dbf6d717429e4b6566940f0051e1">Last write wins</a></dt>
+          <dd>For concurrent edits to the same field, the write with the higher generation wins. Event IDs break ties, so nodes agree even if the edits arrive in different orders.</dd>
+          <dt><span class="change-type">Fix:</span> <a href="https://github.com/ankurah/ankurah/commit/03349a58716942fff2c393a77ac5d7bf532773a3">Live queries</a></dt>
+          <dd id="live-updates">We fixed a race that could cause a live query to miss an update when a fetch read the change first.</dd>
+          <dt><span class="change-type">Fix:</span> Query evaluation</dt>
+          <dd id="query-evaluation"><a href="https://github.com/ankurah/ankurah/commit/c2f98b7a86db150441cb55c81bf84de6f2faa005"><code>AND</code></a> now takes precedence over <code>OR</code>. In queries and read policies, <a href="https://github.com/ankurah/ankurah/commit/c29339aa5e346f446cb04cc0bb465269ca577970"><code>IS NULL</code></a> matches missing properties and JSON paths.</dd>
+          <dt><span class="change-type">Fix:</span> <a href="https://github.com/ankurah/ankurah/commit/97b907d797a110b4e75799b9d11bacbf2e79e330">Comparisons</a></dt>
+          <dd>The property can now appear on either side of the comparison. The filters <code>1 &lt; number</code> and <code>number &gt; 1</code> match the same tracks.</dd>
+          <dt><span class="change-type">Fix:</span> <a href="https://github.com/ankurah/ankurah/commit/045ffb3652e6c78f88e955e18c3a577d7920e456">Index scans</a></dt>
+          <dd>Sled and IndexedDB now apply both conditions when a query filters twice on the same indexed property.</dd>
+          <dt><span class="change-type">Improvement:</span> <a href="https://github.com/ankurah/ankurah/commit/425a0455684aedd01b806aa12f10cb92cecdaf09">Query parameters</a></dt>
+          <dd>As of 0.10.2, Rust callers can pass up to twelve positional values to <code>fetch</code> and <code>query</code> in a single tuple.</dd>
+          <dt><span class="change-type">Feature:</span> <a href="https://github.com/ankurah/ankurah/commit/f2a12e5448ab487c7a745453978ac3a18dc2877b">Swift</a></dt>
+          <dd id="swift-bindings">With the generated UniFFI bindings, native Swift apps can now await commits and reference lookups directly from Swift threads.</dd>
+          <dt><span class="change-type">Improvement:</span> <a href="https://github.com/ankurah/ankurah/commit/1f03e16e628406ba4590f626f32f6f13ffa1bf15">Atomic commits</a></dt>
+          <dd id="atomic-commits">PostgreSQL, SQLite, Sled, and IndexedDB now commit a node’s events, entity states, and query indexes in a single transaction.</dd>
+          <dt><span class="change-type">Fix:</span> <a href="https://github.com/ankurah/ankurah/commit/df10ffcc6fc292a691c8363abe267d91da212cd8">PostgreSQL</a></dt>
+          <dd>When two writes register the same property at once, both now use the same column.</dd>
+          <dt><span class="change-type">Improvement:</span> <a href="https://github.com/ankurah/ankurah/commit/9c34500b03cd1e25612c0defa45cd925830230b7">Protocol versions</a></dt>
+          <dd>Peers check that their protocol versions match before accepting a connection.</dd>
+          <dt><span class="change-type">Feature:</span> <a href="https://github.com/ankurah/ankurah/commit/572af6a70af30694ab630864be8989a30d7cdb46">Node reset</a></dt>
+          <dd>A new reset operation permanently halts a node and clears its store.</dd>
+          <dt><span class="change-type">Improvement:</span> Failure tests</dt>
+          <dd>New <a href="https://github.com/ankurah/ankurah/commit/b469202e3643b914b3ff5747ce949b3418db5f2d">simulations</a> drop, duplicate, and reorder messages between nodes. <a href="https://github.com/ankurah/ankurah/commit/1f03e16e628406ba4590f626f32f6f13ffa1bf15">Crash tests</a> check what survives an interruption just before or after a storage commit.</dd>
         </dl>
+        <aside hidden data-narration="explainer" data-for="fixes" data-title="Highlights from the fixes and improvements">
+          <p data-point="live-updates">Before we wrap up, two more changes are worth mentioning. We fixed a race that could cause a live query to miss an update if a fetch saw the change first.</p>
+          <p data-point="swift-bindings">And if you’re writing a native Swift app, you can now await commits and look up references directly from a Swift thread.</p>
+        </aside>
+
+        <p id="upgrading" data-narration-card data-narration-prefix="If you’re upgrading from 0.9,"><strong data-narration="skip">Upgrading from 0.9?</strong> See the <a href="/guides/upgrading.html">upgrade guide</a> for details.</p>
+        <p id="community" data-narration-card>That’s what’s new in Ankurah 0.10. If you have questions or want to show us what you’re building, <a href="https://discord.gg/XMUUxsbT5S">join us on Discord</a>.</p>
+        <aside hidden data-narration="explainer" data-for="community" data-title="Closing" data-caption-only>
+          <p>Thanks for listening.</p>
+        </aside>
       </div>
     </article>
   </main>
   <footer><a href="/blog/">← Ankurah Blog</a><a href="https://github.com/ankurah/ankurah">GitHub ↗</a></footer>
+  <script type="module">
+    // Use the actual ID positions so wrapping a long track name never moves an arrow off its field.
+    const graph = document.querySelector('.title-graph');
+    function connectSchema() {
+      const origin = graph.getBoundingClientRect();
+      const rect = selector => graph.querySelector(selector).getBoundingClientRect();
+      const track = rect('.track-data');
+      const link = rect('.schema-link');
+      const gap = (track.right + link.left) / 2;
+      const component = rect('#title-component'), property = rect('#name-property');
+      function connect(field, points) {
+        const [first, ...rest] = points;
+        const path = ['M', ...first];
+        let prev = first;
+        for (const [i, p] of rest.entries()) {
+          const next = rest[i + 1];
+          if (!next) { path.push('L', ...p); break; }
+          const a = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+          const b = Math.hypot(next[0] - p[0], next[1] - p[1]);
+          const r = Math.min(7, a / 2, b / 2);
+          const toward = (q, len) => p.map((x, j) => x + (q[j] - x) * r / (len || 1));
+          path.push('L', ...toward(prev, a), 'Q', ...p, ...toward(next, b));
+          prev = p;
+        }
+        graph.querySelector('[data-edge="' + field + '"]').setAttribute('d', path.join(' '));
+      }
+      const overlay = graph.querySelector('svg');
+      overlay.setAttribute('viewBox', [origin.left, origin.top, origin.width, origin.height].join(' '));
+      const member = rect('[data-ref="member"]'), key = rect('[data-ref="key"]');
+      const y = member.top + member.height / 2;
+      const top = component.top + component.height / 2, bottom = property.top + property.height / 2;
+      connect('member', [[member.right + 2, y], [gap, y], [gap, top], [component.left, top]]);
+      const x = key.left + key.width / 2;
+      connect('key', [[x, key.top - 1], [x, key.top - 10], [gap, key.top - 10], [gap, bottom], [property.left, bottom]]);
+      for (const [name, end] of [['model', component.bottom], ['property', property.top]]) {
+        const id = rect('[data-ref="' + name + '"]');
+        const from = id.top + id.height / 2;
+        const turn = link.right - Math.min(24, link.width * .075);
+        connect(name, [[id.right + 2, from], [turn, from], [turn, end]]);
+      }
+    }
+    new ResizeObserver(connectSchema).observe(graph);
+    document.fonts.ready.then(connectSchema);
+
+    const audio = document.querySelector('article audio');
+    for (const choice of document.querySelectorAll('.track-choice')) {
+      const figure = choice.closest('figure');
+      const variants = choice.parentElement;
+      const buttons = [...choice.querySelectorAll('button')];
+      const panels = buttons.map(button => document.getElementById(button.getAttribute('aria-controls')));
+      const toggle = variants.querySelector('.predicate-toggle');
+
+      function expand(open) {
+        if (!toggle) return;
+        variants.toggleAttribute('data-expanded', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Hide implicit predicates' : 'Show implicit predicates';
+      }
+
+      function show(panel) {
+        panels.forEach((item, index) => {
+          item.hidden = item !== panel;
+          buttons[index].setAttribute('aria-pressed', String(item === panel));
+        });
+      }
+
+      // Readers can pause on a different step. Play rejoins the walkthrough.
+      function explore() {
+        if (figure.querySelector('[data-pointed]')) audio?.pause();
+        variants.toggleAttribute('data-exploring', true);
+      }
+      buttons.forEach((button, index) => button.addEventListener('click', () => {
+        explore();
+        show(panels[index]);
+      }));
+      if (toggle) {
+        toggle.hidden = false;
+        toggle.addEventListener('click', () => {
+          explore();
+          expand(!variants.hasAttribute('data-expanded'));
+        });
+      }
+      function follow() {
+        variants.removeAttribute('data-exploring');
+        const point = variants.querySelector('[data-pointed]');
+        const panel = panels.find(item => item.contains(point)) ?? panels[0];
+        show(panel);
+        expand(point != null && point !== panel);
+      }
+      new MutationObserver(follow).observe(figure, { subtree: true, attributeFilter: ['data-pointed'] });
+      audio?.addEventListener('play', () => {
+        if (figure.querySelector('[data-pointed]')) follow();
+      });
+      choice.hidden = false;
+    }
+  </script>
   <script type="module" src="/blog/narrator/narrator.js"></script>
 </body>
 </html>

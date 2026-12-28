@@ -16,6 +16,10 @@ except the third, which is two programs joined by a pipe.
 | `nodes_and_bytes` | 6. Two nodes with no connection between them. What a stream can carry from one to the other, and what the second refuses to save. |
 | `take_and_release` | 7. How many entities the reader holds, with and without `take`. |
 
+Run `cargo test --test announcement` for the [0.10 announcement](https://ankurah.org/blog/ankurah-0-10/)
+example. It sends a stored track and its album, then follows the album reference on the reader.
+The example calls the catalog’s `Release` component `Album`.
+
 The programs were built with Rust 1.100.0. The locked dependencies need at least 1.89, which `uuid`
 1.30.0 declares. Run them from this folder:
 

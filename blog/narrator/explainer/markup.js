@@ -4,7 +4,7 @@
 import { openingTag, SpokenMarkupError } from '../markup-error.js';
 
 /**
- * @typedef {{ element: Element, subject: Element, title: string, operatesDemo: boolean }} Explainer
+ * @typedef {{ element: Element, subject: Element, title: string, operatesDemo: boolean, captionOnly?: boolean }} Explainer
  *   `operatesDemo` says that the subject is a demo in an iframe, and that every paragraph names the state it shows.
  */
 
@@ -44,7 +44,10 @@ export function readExplainer(aside) {
   const operatesDemo = subject.localName === 'iframe' && aside.querySelector('[data-state], [data-point]') !== null;
   refuseUnusablePointsAndStates(aside, { subject, operatesDemo, elementsById });
 
-  return { element: aside, subject, title, operatesDemo };
+  // A short spoken aside can follow ordinary prose. Keep the sentence jump targets on that prose.
+  const captionOnly = aside.hasAttribute('data-caption-only');
+  if (captionOnly && operatesDemo) throw new MalformedExplainerError(aside, 'a caption-only aside cannot operate a demo');
+  return { element: aside, subject, title, operatesDemo, captionOnly };
 }
 
 /** An explainer stands in the section of its subject, so that the visitor hears of both together. */
@@ -199,5 +202,10 @@ function elementWithId(id, { elementsById, within, askedBy }) {
 
 /** Whether an element ends before another starts. */
 function precedes(element, other) {
+  // The production HTML parser compares depths instead of document order for
+  // elements with different parents. Compare the sibling branches they occupy.
+  if (element.contains(other) || other.contains(element)) return false;
+  while (!element.parentNode.contains(other)) element = element.parentNode;
+  while (other.parentNode !== element.parentNode) other = other.parentNode;
   return other.compareDocumentPosition(element) === DOCUMENT_POSITION_PRECEDING;
 }

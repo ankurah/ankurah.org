@@ -280,6 +280,29 @@ describe('telling the position', () => {
 });
 
 describe('a seek', () => {
+  test('a native seek back during the lead-in releases the previous sentence', () => {
+    audio.readyState = 4;
+    sound.seek(53_382, 300);
+    audio.playOnTo(12.5);
+    expect(sound.positionMs).toBe(12_500);
+    audio.playOnTo(53.1);
+    expect(sound.positionMs).toBe(53_100);
+  });
+
+  test('a tapped sentence stays selected through its lead-in and a different seek replaces the cue', () => {
+    audio.readyState = 4;
+    sound.seek(53_382, 200);
+    expect(audio.currentTime).toBe(53.182);
+    expect(sound.positionMs).toBe(53_382);
+    audio.playOnTo(53.3);
+    expect(sound.positionMs).toBe(53_382);
+    audio.playOnTo(53.6);
+    expect(sound.positionMs).toBe(53_600);
+    sound.seek(53_382, 200);
+    sound.seek(0);
+    expect(sound.positionMs).toBe(0);
+  });
+
   test('is told as such each time, also to where the voice is, before its new position is', () => {
     const told = [];
     for (const type of ['seek', 'positionchange']) sound.addEventListener(type, () => told.push([type, sound.positionMs]));
