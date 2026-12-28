@@ -1,7 +1,7 @@
 5. An open stream
-  Iron Man has a Release: false
-  its Release arrived: 1971, Warner Bros.
-  Iron Man has a Release: true
+  Bohemian Rhapsody has a Release: false
+  its Release arrived: 1975, EMI
+  Bohemian Rhapsody has a Release: true
   the reader is at the end: false
   after the sender finished: true
   signatures: 5

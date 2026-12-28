@@ -17,18 +17,17 @@ async fn main() -> anyhow::Result<()> {
 async fn write() -> anyhow::Result<Vec<u8>> {
     let writer = Writer::in_memory(&sender_key());
 
-    let black_sabbath =
-        writer.insert(Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() }).await?;
-    let paranoid = writer
+    let queen = writer.insert(Artist { name: "Queen".into(), origin: "London".into() }).await?;
+    let greatest_hits = writer
         .insert((
-            Title { title: "Paranoid".into() },
-            Release { artist: black_sabbath.r(), year: 1970, label: "Vertigo".into() },
+            Title { name: "Greatest Hits".into() },
+            Release { artist: queen.r(), year: 1981, label: "EMI".into() },
         ))
         .await?;
     writer
         .insert_entry_point((
-            Title { title: "Iron Man".into() },
-            Track { album: paranoid.r(), number: 4 },
+            Title { name: "Bohemian Rhapsody".into() },
+            Track { album: greatest_hits.r(), number: 1 },
         ))
         .await?;
 
@@ -39,11 +38,14 @@ async fn write() -> anyhow::Result<Vec<u8>> {
 async fn read(bytes: &[u8]) -> anyhow::Result<()> {
     let reader = Reader::new(bytes).with_required_signer(&sender_key().verifying_key())?;
 
-    let iron_man = reader.entry_point::<Track>().await?;
-    println!("  track: {}", iron_man.cast::<Title>()?.title()?);
+    let track = reader.entry_point::<Track>().await?;
+    let title = track.cast::<Title>()?;
+    println!("  track: {}", title.name()?);
 
-    let album = iron_man.album()?.await?;
-    println!("  album: {}, {}", album.cast::<Title>()?.title()?, album.year()?);
+    let album = track.album()?.await?;
+    let title = album.cast::<Title>()?;
+    let year = album.year()?;
+    println!("  album: {}, {}", title.name()?, year);
 
     let artist = album.artist()?.await?;
     println!("  artist: {}", artist.name()?);

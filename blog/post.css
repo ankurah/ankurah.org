@@ -75,6 +75,7 @@ h2 {
 .changes .change-type { display: block; color: var(--green); font-size: .9rem; font-weight: 600; }
 .changes dd { color: #31415b; min-width: 0; }
 .changes dd[data-narration-card] { padding-left: .85rem; }
+#fixes dd { padding-inline-start: .75rem; }
 .story > p[data-narration-card] { margin-inline-start: -.85rem; padding-inline-start: .85rem; }
 .features h3 { margin: 2rem 0 .5rem; font-size: 1.35rem; line-height: 1.3; letter-spacing: -.015em; }
 .features h3:first-child { margin-top: 0; }
@@ -481,6 +482,9 @@ iframe {
 .component dt { color: #455674; }
 .component dd { margin: 0; font-weight: 500; }
 .component dd[id] { margin-left: -.4rem; padding-left: .4rem; }
+.release-paths { display: grid; gap: .65rem; margin-block: 1rem; }
+.release-paths p { padding: .75rem 1rem; background: #e5f5f2; border-radius: .5rem; }
+.release-paths strong { color: #115e56; }
 .title-part { background-color: #f1efff; }
 .title-part strong { color: #573ea1; }
 .release-part { background-color: #e5f5f2; scroll-margin-top: 2rem; }

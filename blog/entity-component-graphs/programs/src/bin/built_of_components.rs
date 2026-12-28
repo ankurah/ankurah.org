@@ -6,11 +6,12 @@ use artist_album_track::{print_entity, property_named, short_id, start_node};
 
 /// On the album and on each track.
 #[derive(Component)]
+#[component(mint = "../../tests/title.evpack")]
 pub struct Title {
-    pub title: String,
+    pub name: String,
 }
 
-/// On the album. Added to "Iron Man" later.
+/// On the album. Added to "Bohemian Rhapsody" later.
 #[derive(Component)]
 pub struct Release {
     pub artist: Ref<Artist>,
@@ -38,82 +39,78 @@ async fn main() -> anyhow::Result<()> {
 
     println!("1. Four entities, each created with its components");
     let trx = ctx.begin();
-    let black_sabbath = trx
-        .create(&Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() })
-        .await?
-        .id();
+    let queen = trx.create(&Artist { name: "Queen".into(), origin: "London".into() }).await?.id();
 
     let (title, _) = trx
         .create(&(
-            Title { title: "Paranoid".into() },
-            Release { artist: Ref::new(black_sabbath), year: 1970, label: "Vertigo".into() },
+            Title { name: "Greatest Hits".into() },
+            Release { artist: Ref::new(queen), year: 1981, label: "EMI".into() },
         ))
         .await?;
-    let paranoid = title.id();
+    let greatest_hits = title.id();
 
     let (title, _) = trx
         .create(&(
-            Title { title: "War Pigs".into() },
-            Track { album: Ref::new(paranoid), number: 1 },
+            Title { name: "Another One Bites the Dust".into() },
+            Track { album: Ref::new(greatest_hits), number: 2 },
         ))
         .await?;
-    let war_pigs = title.id();
+    let another_one = title.id();
 
     let (title, _) = trx
         .create(&(
-            Title { title: "Iron Man".into() },
-            Track { album: Ref::new(paranoid), number: 4 },
+            Title { name: "Bohemian Rhapsody".into() },
+            Track { album: Ref::new(greatest_hits), number: 1 },
         ))
         .await?;
-    let iron_man = title.id();
+    let bohemian_rhapsody = title.id();
 
     trx.commit().await?;
 
-    for id in [black_sabbath, paranoid, war_pigs, iron_man] {
+    for id in [queen, greatest_hits, another_one, bohemian_rhapsody] {
         print_entity(&ctx, id).await?;
     }
 
     println!("\n2. One query for Title finds the album and both tracks");
     let mut titled = Vec::new();
     for title in ctx.fetch::<Title>("true").await? {
-        let (property, _) = property_named(&ctx.get::<Entity>(title.id()).await?, "title")?;
-        titled.push(format!("{}: title is property {}", title.title()?, short_id(property)));
+        let (property, _) = property_named(&ctx.get::<Entity>(title.id()).await?, "name")?;
+        titled.push(format!("{}: Title.name is property {}", title.name()?, short_id(property)));
     }
     titled.sort();
     for line in titled {
         println!("  {line}");
     }
 
-    println!("\n3. Iron Man gets a Release of its own, in a later transaction");
+    println!("\n3. Bohemian Rhapsody gets a Release of its own, in a later transaction");
     println!("  before:");
-    print_entity(&ctx, iron_man).await?;
-    print_entity(&ctx, war_pigs).await?;
+    print_entity(&ctx, bohemian_rhapsody).await?;
+    print_entity(&ctx, another_one).await?;
 
     let trx = ctx.begin();
-    let single =
-        Release { artist: Ref::new(black_sabbath), year: 1971, label: "Warner Bros.".into() };
-    trx.get::<Track>(&iron_man).await?.add_components(single).await?;
+    let single = Release { artist: Ref::new(queen), year: 1975, label: "EMI".into() };
+    trx.get::<Track>(&bohemian_rhapsody).await?.add_components(single).await?;
     trx.commit().await?;
 
     println!("  after:");
-    print_entity(&ctx, iron_man).await?;
-    print_entity(&ctx, war_pigs).await?;
+    print_entity(&ctx, bohemian_rhapsody).await?;
+    print_entity(&ctx, another_one).await?;
 
     println!("\n4. One query for Release finds an album and a single");
     let mut releases = Vec::new();
     for release in ctx.fetch::<Release>("true").await? {
         let title = ctx.get::<Title>(release.id()).await?;
-        releases.push(format!("{}, {}, {}", title.title()?, release.year()?, release.label()?));
+        releases.push(format!("{}, {}, {}", title.name()?, release.year()?, release.label()?));
     }
     releases.sort();
     for line in releases {
         println!("  {line}");
     }
 
-    println!("\n5. Following references from Iron Man");
-    let track = ctx.get::<Track>(iron_man).await?;
+    println!("\n5. Following references from Bohemian Rhapsody");
+    let track = ctx.get::<Track>(bohemian_rhapsody).await?;
     let album = track.album()?.await?;
-    println!("  Track.album, then its Title: {}", album.cast::<TitleView>()?.title()?);
+    println!("  Track.album, then its Title: {}", album.cast::<TitleView>()?.name()?);
     let artist = album.artist()?.await?;
     println!("  that album's Release.artist: {}", artist.name()?);
 

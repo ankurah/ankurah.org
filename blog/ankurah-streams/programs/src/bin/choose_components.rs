@@ -1,4 +1,4 @@
-//! Send "Iron Man" with all three of its components, then without its `Track`.
+//! Send "Bohemian Rhapsody" with all three of its components, then without its `Track`.
 //!
 //! Run with: cargo run --bin choose_components
 use ankurah::stream::{Reader, Writer};
@@ -17,20 +17,19 @@ async fn main() -> anyhow::Result<()> {
 
 async fn with_track() -> anyhow::Result<Vec<u8>> {
     let writer = Writer::in_memory(&sender_key());
-    let black_sabbath =
-        writer.insert(Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() }).await?;
-    let paranoid = writer
+    let queen = writer.insert(Artist { name: "Queen".into(), origin: "London".into() }).await?;
+    let greatest_hits = writer
         .insert((
-            Title { title: "Paranoid".into() },
-            Release { artist: black_sabbath.r(), year: 1970, label: "Vertigo".into() },
+            Title { name: "Greatest Hits".into() },
+            Release { artist: queen.r(), year: 1981, label: "EMI".into() },
         ))
         .await?;
 
     writer
         .insert_entry_point((
-            Title { title: "Iron Man".into() },
-            Track { album: paranoid.r(), number: 4 },
-            Release { artist: black_sabbath.r(), year: 1971, label: "Warner Bros.".into() },
+            Title { name: "Bohemian Rhapsody".into() },
+            Track { album: greatest_hits.r(), number: 1 },
+            Release { artist: queen.r(), year: 1975, label: "EMI".into() },
         ))
         .await?;
     Ok(writer.finish().await?)
@@ -38,13 +37,12 @@ async fn with_track() -> anyhow::Result<Vec<u8>> {
 
 async fn without_track() -> anyhow::Result<Vec<u8>> {
     let writer = Writer::in_memory(&sender_key());
-    let black_sabbath =
-        writer.insert(Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() }).await?;
+    let queen = writer.insert(Artist { name: "Queen".into(), origin: "London".into() }).await?;
 
     writer
         .insert_entry_point((
-            Title { title: "Iron Man".into() },
-            Release { artist: black_sabbath.r(), year: 1971, label: "Warner Bros.".into() },
+            Title { name: "Bohemian Rhapsody".into() },
+            Release { artist: queen.r(), year: 1975, label: "EMI".into() },
         ))
         .await?;
     Ok(writer.finish().await?)
@@ -54,18 +52,18 @@ async fn without_track() -> anyhow::Result<Vec<u8>> {
 async fn describe(bytes: &[u8]) -> anyhow::Result<()> {
     let (graph, _) = Reader::new(bytes).read_all().await?;
     graph.require_final_signature(&sender_key().verifying_key())?;
-    let iron_man = graph.entry_point()?;
+    let bohemian_rhapsody = graph.entry_point()?;
 
-    let title = iron_man.cast::<Title>()?;
-    println!("    Title: {}", title.title()?);
+    let title = bohemian_rhapsody.cast::<Title>()?;
+    println!("    Title: {}", title.name()?);
 
-    println!("    has Track: {}", iron_man.has::<Track>()?);
-    match iron_man.cast::<Track>() {
+    println!("    has Track: {}", bohemian_rhapsody.has::<Track>()?);
+    match bohemian_rhapsody.cast::<Track>() {
         Ok(track) => println!("    Track: number {}", track.number()?),
         Err(error) => println!("    Track: error: {error}"),
     }
 
-    let release = iron_man.cast::<Release>()?;
+    let release = bohemian_rhapsody.cast::<Release>()?;
     println!("    Release: {}, {}", release.year()?, release.label()?);
     Ok(())
 }

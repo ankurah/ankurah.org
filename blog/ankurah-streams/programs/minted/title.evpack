@@ -1,11 +1,11 @@
-[Wfn12qgmE7TmPhNd7o2TnlfDjGUfxI1hDx-zzL4rlHU]
-nonce: J3U4PpriapLaEqazB9vKcQCtTBV6cT9PdpZd4Y8MWAE, timestamp: 2026-12-26T06:04:59.239Z
+[bDKYNkKYa-UPuGj3fC9Xkb-wM3ldyli1lNMLmgj2aSg]
+nonce: We2YZ8IOkTVVpw0TySQHrg6ZYfLd3ywOxeXiecdaEvk, timestamp: 2026-12-28T04:16:09.810Z
 lww: { label: "title", name: "Title" }, member: system:model
 
-[c_cvXeCtLI-hzPexmC6KNOhCNl-EMA_7Uih7QhEkBpg]
-nonce: 8NZ1AYeaFdOnG9swXtkosT8ZSjaGvn_kILi4oEkODik, timestamp: 2026-12-26T06:04:59.239Z
+[h3Ts8dwyN3iopVi_B6haCBmZ74q19yKbJPPDIs15tME]
+nonce: tXHCg1he80ijNdUvInQz2AS2mIZ1cc3Yk7paftwjP40, timestamp: 2026-12-28T04:16:09.810Z
 lww: {
-    name: "title"
+    name: "name"
     backend: "yrs"
     value_type: "string"
     minted_for: $title
@@ -13,11 +13,11 @@ lww: {
 }
 member: system:property
 
-[hqM2Tp-KUhSMXC1QgaVDsGSKXryd73rovr_Ff7bJ-6o]
-nonce: EWz9u2ltDPTDPoD6xKn33V9wX_LjJEsF1BOHUT5qyjg, timestamp: 2026-12-26T06:04:59.239Z
+[YncNOMzFnKk0-pfcNJQSgGkTFc9ppVr3p9t6kqrxk8A]
+nonce: mnFuatndmNerH_lZMP2pO_ZGaWwub-UDZi3DXg4Mc2o, timestamp: 2026-12-28T04:16:09.810Z
 lww: {
     model: $title
-    property: c_cvXeCtLI-hzPexmC6KNOhCNl-EMA_7Uih7QhEkBpg
+    property: $name
     optional: false
 }
 member: system:model-property

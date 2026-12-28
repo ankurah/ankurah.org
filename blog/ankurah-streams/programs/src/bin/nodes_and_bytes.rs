@@ -14,69 +14,65 @@ use catalog_streams::{
 async fn main() -> anyhow::Result<()> {
     let first = start_node().await?;
     let second = start_node().await?;
-    let (war_pigs, iron_man) = create_records(&first).await?;
+    let (another_one, bohemian_rhapsody) = create_records(&first).await?;
 
     println!("6. From a node into a stream, and from a stream into a node");
 
-    println!("  a. the first node exports Iron Man with Title and Track");
-    let bytes = export(&first, iron_man).await?;
-    read_export(&bytes, iron_man).await?;
+    println!("  a. the first node exports Bohemian Rhapsody with Title and Track");
+    let bytes = export(&first, bohemian_rhapsody).await?;
+    read_export(&bytes, bohemian_rhapsody).await?;
 
     println!("  b. the second node tries to save it");
     refuse_unknown_entity(&second, &bytes).await?;
 
     println!("  c. the same values, sent without the entity's ID");
-    let bytes = export_values(&first, iron_man).await?;
-    save_as_new_entity(&second, &bytes, iron_man).await?;
+    let bytes = export_values(&first, bohemian_rhapsody).await?;
+    save_as_new_entity(&second, &bytes, bohemian_rhapsody).await?;
 
     println!("  d. new values for an entity that the second node already has");
     let trx = second.begin();
-    let known = trx.create(&Title { title: "War pigs".into() }).await?.id();
+    let known = trx.create(&Title { name: "Another one Bites the Dust".into() }).await?.id();
     trx.commit().await?;
     let request = ask_about(&second, known).await?;
-    let answer = answer(&first, &request, war_pigs).await?;
+    let answer = answer(&first, &request, another_one).await?;
     save_into_known_entity(&second, &answer, known).await
 }
 
 /// The first node's records. Returns the IDs of the two tracks.
 async fn create_records(first: &Context) -> anyhow::Result<(EntityId, EntityId)> {
     let trx = first.begin();
-    let artist = Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() };
-    let black_sabbath = trx.create(&artist).await?.id();
+    let artist = Artist { name: "Queen".into(), origin: "London".into() };
+    let queen = trx.create(&artist).await?.id();
 
     let (title, _) = trx
         .create(&(
-            Title { title: "Paranoid".into() },
-            Release { artist: Ref::new(black_sabbath), year: 1970, label: "Vertigo".into() },
+            Title { name: "Greatest Hits".into() },
+            Release { artist: Ref::new(queen), year: 1981, label: "EMI".into() },
         ))
         .await?;
-    let paranoid = title.id();
+    let greatest_hits = title.id();
 
     let (title, _) = trx
         .create(&(
-            Title { title: "War Pigs".into() },
-            Track { album: Ref::new(paranoid), number: 1 },
+            Title { name: "Another One Bites the Dust".into() },
+            Track { album: Ref::new(greatest_hits), number: 2 },
         ))
         .await?;
-    let war_pigs = title.id();
+    let another_one = title.id();
 
     let (title, _) = trx
         .create(&(
-            Title { title: "Iron Man".into() },
-            Track { album: Ref::new(paranoid), number: 4 },
+            Title { name: "Bohemian Rhapsody".into() },
+            Track { album: Ref::new(greatest_hits), number: 1 },
         ))
         .await?;
-    let iron_man = title.id();
+    let bohemian_rhapsody = title.id();
     title
-        .add_components(Release {
-            artist: Ref::new(black_sabbath),
-            year: 1971,
-            label: "Warner Bros.".into(),
-        })
+        .add_components(Release { artist: Ref::new(queen), year: 1975, label: "EMI".into() })
         .await?;
     trx.commit().await?;
 
-    Ok((war_pigs, iron_man))
+    Ok((another_one, bohemian_rhapsody))
 }
 
 /// Copy the entity's current `Title` and `Track`, and its ID, into a stream.
@@ -92,7 +88,7 @@ async fn read_export(bytes: &[u8], sent: EntityId) -> anyhow::Result<()> {
     let reader = Reader::new(bytes).with_required_signer(&sender_key().verifying_key())?;
     let track = reader.entry_point::<Track>().await?;
 
-    println!("    read: {}, track {}", track.cast::<Title>()?.title()?, track.number()?);
+    println!("    read: {}, track {}", track.cast::<Title>()?.name()?, track.number()?);
     println!("    same ID as in the first node: {}", track.entity_id() == Some(sent));
     println!("    has Release: {}", track.has::<Release>()?);
 
@@ -109,7 +105,7 @@ async fn refuse_unknown_entity(second: &Context, bytes: &[u8]) -> anyhow::Result
 
     let trx = second.begin();
     match track.save_components::<(Title, Track)>(&trx).await {
-        Ok((title, _)) => anyhow::bail!("saved {}", title.title()?),
+        Ok((title, _)) => anyhow::bail!("saved {}", title.name()?),
         Err(error) => println!("    error: {error}"),
     }
     trx.commit().await?;
@@ -143,7 +139,7 @@ async fn save_as_new_entity(
     trx.commit().await?;
 
     let track = second.get::<Track>(id).await?;
-    let title = track.cast::<TitleView>()?.title()?;
+    let title = track.cast::<TitleView>()?.name()?;
     println!("    saved in the second node: {title}, track {}", track.number()?);
     println!("    same ID as in the first node: {}", id == original);
 
@@ -183,20 +179,20 @@ async fn save_into_known_entity(
 ) -> anyhow::Result<()> {
     let reader = Reader::new(answer).with_required_signer(&sender_key().verifying_key())?;
     let incoming = reader.entry_point::<Title>().await?;
-    let title = incoming.title()?;
-    println!("    stored: {}, incoming: {title}", second.get::<Title>(known).await?.title()?);
+    let title = incoming.name()?;
+    println!("    stored: {}, incoming: {title}", second.get::<Title>(known).await?.name()?);
 
     let trx = second.begin();
     incoming.save(&trx).await?;
     trx.commit().await?;
-    println!("    after save: {}", second.get::<Title>(known).await?.title()?);
+    println!("    after save: {}", second.get::<Title>(known).await?.name()?);
 
     let trx = second.begin();
     incoming
-        .save_with::<Title>(&trx, |stored| Ok(stored.edit(&trx)?.title()?.replace(&title)?))
+        .save_with::<Title>(&trx, |stored| Ok(stored.edit(&trx)?.name()?.replace(&title)?))
         .await?;
     trx.commit().await?;
-    println!("    after save_with: {}", second.get::<Title>(known).await?.title()?);
+    println!("    after save_with: {}", second.get::<Title>(known).await?.name()?);
 
     // `save` does not add a component either, though the stream brought one.
     println!("    the stream brought a Track: {}", incoming.has::<Track>()?);

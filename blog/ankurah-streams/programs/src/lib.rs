@@ -15,7 +15,7 @@ use std::sync::Arc;
 #[derive(Component)]
 #[component(mint = "../minted/title.evpack")]
 pub struct Title {
-    pub title: String,
+    pub name: String,
 }
 
 /// On an album, and on a track that was also released on its own.
@@ -53,25 +53,27 @@ pub fn another_key() -> SigningKey {
     SigningKey::from_bytes(&[7; 32])
 }
 
-/// The artist, the album and both tracks in one stream, with "Iron Man" as the entry point.
+/// The artist, the album and both tracks in one stream, with "Bohemian Rhapsody" as the entry point.
 pub async fn catalog_stream() -> anyhow::Result<Vec<u8>> {
     let writer = Writer::in_memory(&sender_key());
 
-    let black_sabbath =
-        writer.insert(Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() }).await?;
-    let paranoid = writer
+    let queen = writer.insert(Artist { name: "Queen".into(), origin: "London".into() }).await?;
+    let greatest_hits = writer
         .insert((
-            Title { title: "Paranoid".into() },
-            Release { artist: black_sabbath.r(), year: 1970, label: "Vertigo".into() },
+            Title { name: "Greatest Hits".into() },
+            Release { artist: queen.r(), year: 1981, label: "EMI".into() },
         ))
         .await?;
     writer
-        .insert((Title { title: "War Pigs".into() }, Track { album: paranoid.r(), number: 1 }))
+        .insert((
+            Title { name: "Another One Bites the Dust".into() },
+            Track { album: greatest_hits.r(), number: 2 },
+        ))
         .await?;
     writer
         .insert_entry_point((
-            Title { title: "Iron Man".into() },
-            Track { album: paranoid.r(), number: 4 },
+            Title { name: "Bohemian Rhapsody".into() },
+            Track { album: greatest_hits.r(), number: 1 },
         ))
         .await?;
 

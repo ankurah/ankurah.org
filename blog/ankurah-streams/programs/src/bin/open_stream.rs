@@ -15,32 +15,39 @@ async fn main() -> anyhow::Result<()> {
     let writer = Writer::new(output.compat_write(), &sender, SigningSchedule::EACH);
     let reader = Reader::new(input.compat()).with_required_signer(&sender.verifying_key())?;
 
-    let black_sabbath =
-        writer.insert(Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() }).await?;
-    let paranoid = writer
+    let queen = writer.insert(Artist { name: "Queen".into(), origin: "London".into() }).await?;
+    let greatest_hits = writer
         .insert((
-            Title { title: "Paranoid".into() },
-            Release { artist: black_sabbath.r(), year: 1970, label: "Vertigo".into() },
+            Title { name: "Greatest Hits".into() },
+            Release { artist: queen.r(), year: 1981, label: "EMI".into() },
         ))
         .await?;
     let sent = writer
         .insert_entry_point((
-            Title { title: "Iron Man".into() },
-            Track { album: paranoid.r(), number: 4 },
+            Title { name: "Bohemian Rhapsody".into() },
+            Track { album: greatest_hits.r(), number: 1 },
         ))
         .await?;
 
-    let iron_man = reader.entry_point::<Title>().await?;
-    println!("  {} has a Release: {}", iron_man.title()?, iron_man.has::<Release>()?);
+    let bohemian_rhapsody = reader.entry_point::<Title>().await?;
+    println!(
+        "  {} has a Release: {}",
+        bohemian_rhapsody.name()?,
+        bohemian_rhapsody.has::<Release>()?
+    );
 
     // The reader starts to wait first, and the sender adds the release while it waits.
-    let single = Release { artist: black_sabbath.r(), year: 1971, label: "Warner Bros.".into() };
+    let single = Release { artist: queen.r(), year: 1975, label: "EMI".into() };
     let (release, added) =
-        tokio::join!(reader.wait_for::<Release>(&iron_man), sent.add_components(single));
+        tokio::join!(reader.wait_for::<Release>(&bohemian_rhapsody), sent.add_components(single));
     added?;
     let release = release?;
     println!("  its Release arrived: {}, {}", release.year()?, release.label()?);
-    println!("  {} has a Release: {}", iron_man.title()?, iron_man.has::<Release>()?);
+    println!(
+        "  {} has a Release: {}",
+        bohemian_rhapsody.name()?,
+        bohemian_rhapsody.has::<Release>()?
+    );
     println!("  the reader is at the end: {}", reader.is_complete());
 
     writer.finish().await?;

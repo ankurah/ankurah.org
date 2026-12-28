@@ -42,7 +42,7 @@ async fn main() -> anyhow::Result<()> {
 
 /// The title of the entry point.
 async fn first_title(reader: &Reader<'_, &[u8]>) -> Result<String, Error> {
-    reader.entry_point::<Title>().await?.title()
+    reader.entry_point::<Title>().await?.name()
 }
 
 fn report(what: &str, result: Result<String, Error>) {
@@ -52,11 +52,11 @@ fn report(what: &str, result: Result<String, Error>) {
     }
 }
 
-/// Turn "Iron Man" into "Iron Men". The values in a stream are signed, not encrypted.
+/// Turn "Bohemian Rhapsody" into "Bohemian RhapsodY". The values in a stream are signed, not encrypted.
 fn alter(mut bytes: Vec<u8>) -> anyhow::Result<Vec<u8>> {
-    let title = b"Iron Man";
+    let title = b"Bohemian Rhapsody";
     let start = bytes.windows(title.len()).position(|w| w == title).context("no such title")?;
 
-    bytes[start + title.len() - 2] = b'e';
+    bytes[start + title.len() - 1] = b'Y';
     Ok(bytes)
 }

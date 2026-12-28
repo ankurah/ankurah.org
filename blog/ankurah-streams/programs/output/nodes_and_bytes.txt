@@ -1,20 +1,20 @@
 6. From a node into a stream, and from a stream into a node
-  a. the first node exports Iron Man with Title and Track
-    read: Iron Man, track 4
+  a. the first node exports Bohemian Rhapsody with Title and Track
+    read: Bohemian Rhapsody, track 1
     same ID as in the first node: true
     has Release: false
     its album: error: the reference target is absent from this stream
   b. the second node tries to save it
-    error: Entity not found: axhawa57c0F9AHHGLHbS7XXoAxigea7ML8TJU_MfI5Q
+    error: Entity not found: 2-MZpIrMR0Spgl3CX9VN1YgOcBPMAv2sUoOOwkL2_9k
     titles in the second node: 0
   c. the same values, sent without the entity's ID
     has an ID in the stream: false
-    saved in the second node: Iron Man, track 4
+    saved in the second node: Bohemian Rhapsody, track 1
     same ID as in the first node: false
-    its album: error: Entity not found: 1_WxTR389gtoDfvcPzgpJc67TImzTmu4Z9xH6zRzEr8
+    its album: error: Entity not found: yp75DUJUDPmIg5WH3PZNgqbPKtDv64Sh_9ZUiCqIxWQ
   d. new values for an entity that the second node already has
-    stored: War pigs, incoming: War Pigs
-    after save: War pigs
-    after save_with: War Pigs
+    stored: Another one Bites the Dust, incoming: Another One Bites the Dust
+    after save: Another one Bites the Dust
+    after save_with: Another One Bites the Dust
     the stream brought a Track: true
-    saving Title and Track: error: Entity vI_zcw6HCSWXJ1FYFR-_W94cmBCae9gwN4ZvOGzuK7U does not have component vFhVYbXGUH91Kj24R6BTAsbi2_G4rfrlDf-lwtFyjXE
+    saving Title and Track: error: Entity jgxkVXFA2DArtxCgl2kKADIHHFddFYSbag_PUm_nlr8 does not have component vFhVYbXGUH91Kj24R6BTAsbi2_G4rfrlDf-lwtFyjXE

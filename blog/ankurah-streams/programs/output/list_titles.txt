@@ -1,8 +1,8 @@
 3. A reader that knows only Title
   4 entities in the stream
   titles:
-    Paranoid
-    War Pigs
-    Iron Man
+    Greatest Hits
+    Another One Bites the Dust
+    Bohemian Rhapsody
   without a Title:
-    an entity with the values "Birmingham", "Black Sabbath"
+    an entity with the values "London", "Queen"

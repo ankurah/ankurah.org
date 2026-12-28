@@ -2,14 +2,14 @@
 
 Small Rust programs behind the post about Ankurah Stream at <https://ankurah.org/blog/ankurah-streams/>,
 for Ankurah 0.10.2. They use the records of its companion post at
-<https://ankurah.org/blog/entity-component-graphs/>: Black Sabbath, the album *Paranoid*, and its
-tracks "War Pigs" and "Iron Man". Each program does its sending and its reading in one process,
+<https://ankurah.org/blog/entity-component-graphs/>: Queen, the album *Greatest Hits*, and its
+tracks "Another One Bites the Dust" and "Bohemian Rhapsody". Each program does its sending and its reading in one process,
 except the third, which is two programs joined by a pipe.
 
 | Program | What it shows |
 | --- | --- |
 | `write_and_read` | 1. Three entities written into bytes, then read by following references from the track to the album to the artist. |
-| `choose_components` | 2. "Iron Man" sent with all three of its components, then without its `Track`. |
+| `choose_components` | 2. "Bohemian Rhapsody" sent with all three of its components, then without its `Track`. |
 | `send_catalog`, `list_titles` | 3. A sender with four components, and a separate program that declares only `Title`. |
 | `check_the_signer` | 4. The same bytes with the sender's key required, with another key required, and altered on the way. |
 | `open_stream` | 5. A reader that waits for a `Release` while the sender is still adding to the stream. |
@@ -59,7 +59,7 @@ The files were made with the `evpack` command, built from the Ankurah repository
 
 ```sh
 cargo run -p ankurah-evpack-cli -- mint --label title --name Title \
-  --property title:yrs:string --out title.evpack
+  --property name:yrs:string --out title.evpack
 cargo run -p ankurah-evpack-cli -- mint --label release --name Release \
   --property artist:lww:entityid --property year:lww:i32 --property label:yrs:string \
   --out release.evpack

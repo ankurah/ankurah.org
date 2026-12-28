@@ -19,27 +19,25 @@ async fn main() -> anyhow::Result<()> {
 /// Send each entity before the one it points to, in the order in which the reader visits them.
 async fn track_first() -> anyhow::Result<Vec<u8>> {
     let writer = Writer::in_memory(&sender_key());
-    let paranoid = writer.reserve().await?;
-    let black_sabbath = writer.reserve().await?;
+    let greatest_hits = writer.reserve().await?;
+    let queen = writer.reserve().await?;
 
     writer
         .insert_entry_point((
-            Title { title: "Iron Man".into() },
-            Track { album: paranoid.r(), number: 4 },
+            Title { name: "Bohemian Rhapsody".into() },
+            Track { album: greatest_hits.r(), number: 1 },
         ))
         .await?;
     writer
         .fill(
-            paranoid,
+            greatest_hits,
             (
-                Title { title: "Paranoid".into() },
-                Release { artist: black_sabbath.r(), year: 1970, label: "Vertigo".into() },
+                Title { name: "Greatest Hits".into() },
+                Release { artist: queen.r(), year: 1981, label: "EMI".into() },
             ),
         )
         .await?;
-    writer
-        .fill(black_sabbath, Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() })
-        .await?;
+    writer.fill(queen, Artist { name: "Queen".into(), origin: "London".into() }).await?;
 
     Ok(writer.finish().await?)
 }
@@ -48,10 +46,10 @@ async fn keep(bytes: &[u8]) -> anyhow::Result<()> {
     let reader = Reader::new(bytes);
 
     let track = reader.entry_point::<Track>().await?;
-    show(&track.cast::<Title>()?.title()?, &reader);
+    show(&track.cast::<Title>()?.name()?, &reader);
 
     let album = track.album()?.await?;
-    show(&album.cast::<Title>()?.title()?, &reader);
+    show(&album.cast::<Title>()?.name()?, &reader);
 
     let artist = album.artist()?.await?;
     show(&artist.name()?, &reader);
@@ -63,12 +61,12 @@ async fn take(bytes: &[u8]) -> anyhow::Result<()> {
     let reader = Reader::new(bytes);
 
     let track = reader.entry_point::<Track>().await?.take();
-    show(&track.cast::<Title>()?.title()?, &reader);
+    show(&track.cast::<Title>()?.name()?, &reader);
     let album = track.album()?;
     drop(track);
 
     let album = album.await?.take();
-    show(&album.cast::<Title>()?.title()?, &reader);
+    show(&album.cast::<Title>()?.name()?, &reader);
     let artist = album.artist()?;
     drop(album);
 

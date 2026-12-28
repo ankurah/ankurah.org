@@ -1,11 +1,11 @@
 2. Send some components and not others
   sent with Title, Track and Release:
-    Title: Iron Man
+    Title: Bohemian Rhapsody
     has Track: true
-    Track: number 4
-    Release: 1971, Warner Bros.
+    Track: number 1
+    Release: 1975, EMI
   sent with Title and Release:
-    Title: Iron Man
+    Title: Bohemian Rhapsody
     has Track: false
     Track: error: component vFhVYbXGUH91Kj24R6BTAsbi2_G4rfrlDf-lwtFyjXE is absent
-    Release: 1971, Warner Bros.
+    Release: 1975, EMI

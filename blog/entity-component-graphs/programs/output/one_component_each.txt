@@ -1,20 +1,20 @@
 1. Three entities, each with one component
-  entity VJveiL
-    Artist { name: "Black Sabbath", origin: "Birmingham" }
-  entity ZOAoUS
-    Album { artist: entity VJveiL, label: "Vertigo", title: "Paranoid", year: 1970 }
-  entity VYNSqN
-    Track { album: entity ZOAoUS, number: 4, title: "Iron Man" }
+  entity id0zhH
+    Artist { name: "Queen", origin: "London" }
+  entity Y9Ht40
+    Album { artist: entity id0zhH, label: "EMI", title: "Greatest Hits", year: 1981 }
+  entity BaUxrS
+    Track { album: entity Y9Ht40, number: 1, title: "Bohemian Rhapsody" }
 
 2. Album.title and Track.title are two different properties
-  Album.title: property tc_uob
-  Track.title: property VtFwOg
+  Album.title: property 3fe14X
+  Track.title: property oDrQ4P
   same property: false
 
 3. A query for everything with a title must name each kind
   album::title IS NOT NULL
-    found 1: "Paranoid"
+    found 1: "Greatest Hits"
   track::title IS NOT NULL
-    found 1: "Iron Man"
+    found 1: "Bohemian Rhapsody"
   album::title IS NOT NULL OR track::title IS NOT NULL
-    found 2: "Iron Man", "Paranoid"
+    found 2: "Bohemian Rhapsody", "Greatest Hits"

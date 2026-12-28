@@ -1,42 +1,42 @@
 1. Four entities, each created with its components
-  entity 3lfCju
-    Artist { name: "Black Sabbath", origin: "Birmingham" }
-  entity pxMXkE
-    Release { artist: entity 3lfCju, label: "Vertigo", year: 1970 }
-    Title { title: "Paranoid" }
-  entity LrxXFL
-    Title { title: "War Pigs" }
-    Track { album: entity pxMXkE, number: 1 }
-  entity RGRZql
-    Title { title: "Iron Man" }
-    Track { album: entity pxMXkE, number: 4 }
+  entity wNxSG4
+    Artist { name: "Queen", origin: "London" }
+  entity uuiTjy
+    Release { artist: entity wNxSG4, label: "EMI", year: 1981 }
+    Title { name: "Greatest Hits" }
+  entity Z0ipkt
+    Title { name: "Another One Bites the Dust" }
+    Track { album: entity uuiTjy, number: 2 }
+  entity HPtui4
+    Title { name: "Bohemian Rhapsody" }
+    Track { album: entity uuiTjy, number: 1 }
 
 2. One query for Title finds the album and both tracks
-  Iron Man: title is property OvD1sv
-  Paranoid: title is property OvD1sv
-  War Pigs: title is property OvD1sv
+  Another One Bites the Dust: Title.name is property h3Ts8d
+  Bohemian Rhapsody: Title.name is property h3Ts8d
+  Greatest Hits: Title.name is property h3Ts8d
 
-3. Iron Man gets a Release of its own, in a later transaction
+3. Bohemian Rhapsody gets a Release of its own, in a later transaction
   before:
-  entity RGRZql
-    Title { title: "Iron Man" }
-    Track { album: entity pxMXkE, number: 4 }
-  entity LrxXFL
-    Title { title: "War Pigs" }
-    Track { album: entity pxMXkE, number: 1 }
+  entity HPtui4
+    Title { name: "Bohemian Rhapsody" }
+    Track { album: entity uuiTjy, number: 1 }
+  entity Z0ipkt
+    Title { name: "Another One Bites the Dust" }
+    Track { album: entity uuiTjy, number: 2 }
   after:
-  entity RGRZql
-    Release { artist: entity 3lfCju, label: "Warner Bros.", year: 1971 }
-    Title { title: "Iron Man" }
-    Track { album: entity pxMXkE, number: 4 }
-  entity LrxXFL
-    Title { title: "War Pigs" }
-    Track { album: entity pxMXkE, number: 1 }
+  entity HPtui4
+    Release { artist: entity wNxSG4, label: "EMI", year: 1975 }
+    Title { name: "Bohemian Rhapsody" }
+    Track { album: entity uuiTjy, number: 1 }
+  entity Z0ipkt
+    Title { name: "Another One Bites the Dust" }
+    Track { album: entity uuiTjy, number: 2 }
 
 4. One query for Release finds an album and a single
-  Iron Man, 1971, Warner Bros.
-  Paranoid, 1970, Vertigo
+  Bohemian Rhapsody, 1975, EMI
+  Greatest Hits, 1981, EMI
 
-5. Following references from Iron Man
-  Track.album, then its Title: Paranoid
-  that album's Release.artist: Black Sabbath
+5. Following references from Bohemian Rhapsody
+  Track.album, then its Title: Greatest Hits
+  that album's Release.artist: Queen

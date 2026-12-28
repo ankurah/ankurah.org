@@ -31,32 +31,33 @@ async fn main() -> anyhow::Result<()> {
 
     println!("1. Three entities, each with one component");
     let trx = ctx.begin();
-    let black_sabbath = trx
-        .create(&Artist { name: "Black Sabbath".into(), origin: "Birmingham".into() })
-        .await?
-        .id();
-    let paranoid = trx
+    let queen = trx.create(&Artist { name: "Queen".into(), origin: "London".into() }).await?.id();
+    let greatest_hits = trx
         .create(&Album {
-            title: "Paranoid".into(),
-            artist: Ref::new(black_sabbath),
-            year: 1970,
-            label: "Vertigo".into(),
+            title: "Greatest Hits".into(),
+            artist: Ref::new(queen),
+            year: 1981,
+            label: "EMI".into(),
         })
         .await?
         .id();
-    let iron_man = trx
-        .create(&Track { title: "Iron Man".into(), album: Ref::new(paranoid), number: 4 })
+    let bohemian_rhapsody = trx
+        .create(&Track {
+            title: "Bohemian Rhapsody".into(),
+            album: Ref::new(greatest_hits),
+            number: 1,
+        })
         .await?
         .id();
     trx.commit().await?;
 
-    for id in [black_sabbath, paranoid, iron_man] {
+    for id in [queen, greatest_hits, bohemian_rhapsody] {
         print_entity(&ctx, id).await?;
     }
 
     println!("\n2. Album.title and Track.title are two different properties");
-    let (album_title, _) = property_named(&ctx.get::<Entity>(paranoid).await?, "title")?;
-    let (track_title, _) = property_named(&ctx.get::<Entity>(iron_man).await?, "title")?;
+    let (album_title, _) = property_named(&ctx.get::<Entity>(greatest_hits).await?, "title")?;
+    let (track_title, _) = property_named(&ctx.get::<Entity>(bohemian_rhapsody).await?, "title")?;
     println!("  Album.title: property {}", short_id(album_title));
     println!("  Track.title: property {}", short_id(track_title));
     println!("  same property: {}", album_title == track_title);

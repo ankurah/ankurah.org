@@ -11,7 +11,7 @@ use std::io::Read;
 #[derive(Component)]
 #[component(mint = "../../minted/title.evpack")]
 pub struct Title {
-    pub title: String,
+    pub name: String,
 }
 
 #[tokio::main]
@@ -27,7 +27,7 @@ async fn main() -> anyhow::Result<()> {
     println!("  titles:");
     for entity in graph.entities() {
         if let Some(title) = entity.get_opt::<Title>()? {
-            println!("    {}", title.title);
+            println!("    {}", title.name);
         }
     }
 
