@@ -7,10 +7,18 @@ import { parseHTML } from 'linkedom';
 const SCRIPT = await readFile(new URL('./fit-figures.js', import.meta.url), 'utf8');
 
 let observers; // of the figures' sizes
+let paints;
 
 beforeEach(() => {
   observers = [];
+  paints = new Map();
 });
+
+function paint() {
+  const callbacks = [...paints.values()];
+  paints.clear();
+  for (const fn of callbacks) fn();
+}
 
 class ResizeObserver {
   figures = new Map(); // each with the box that is watched
@@ -35,7 +43,15 @@ function openPost(...pagesInFrames) {
   const frames = [...document.querySelectorAll('iframe')];
 
   frames.forEach((frame, index) => { frame.contentDocument = pagesInFrames[index]; });
-  runInNewContext(SCRIPT, { document, ResizeObserver });
+  runInNewContext(SCRIPT, {
+    document, ResizeObserver,
+    requestAnimationFrame(fn) {
+      const id = Symbol();
+      paints.set(id, fn);
+      return id;
+    },
+    cancelAnimationFrame(id) { paints.delete(id); },
+  });
 
   return { frames, load: (frame) => frame.dispatchEvent(new document.defaultView.Event('load')) };
 }
@@ -59,11 +75,27 @@ test('each frame follows its own figure, as it grows and as it shrinks again', (
 
   resize(pages[0], 281.2);
   resize(pages[1], 700);
+  assert.equal(frames[0].style.height ?? '', '');
+  paint();
   assert.deepEqual(frames.map(({ style }) => style.height), ['282px', '700px']);
 
   resize(pages[0], 542);
   resize(pages[0], 281);
+  assert.equal(paints.size, 1);
+  paint();
   assert.deepEqual(frames.map(({ style }) => style.height), ['281px', '700px']);
+});
+
+test('a queued resize from the previous document cannot resize a new figure', () => {
+  const page = pageWithFigure();
+  const { frames: [frame], load } = openPost(page);
+  resize(page, 450);
+  frame.contentDocument = pageWithFigure();
+  load(frame);
+  assert.equal(paints.size, 0);
+  resize(frame.contentDocument, 320);
+  paint();
+  assert.equal(frame.style.height, '320px');
 });
 
 test('a figure is watched with its border and padding, which its height includes', () => {
@@ -83,6 +115,7 @@ for (const [when, firstPage] of [['was there at once', pageWithFigure()], ['had 
       frame.contentDocument = pages.at(-1);
       load(frame);
       resize(pages.at(-1), height);
+      paint();
       assert.equal(frame.style.height, `${height}px`);
     }
 
@@ -104,6 +137,7 @@ test('a frame keeps the height of the style sheet when its figure is not drawn o
 
   resize(page, 0);
   load(frames[1]);
+  paint();
   assert.deepEqual(frames.map(({ style }) => style.height ?? ''), ['', '']);
 });
 
