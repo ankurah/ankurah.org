@@ -1,0 +1,43 @@
+[Xg8DNIPyXMLrBRV9MJWQOGp1SngbSu1cY2y7sfsIgdE]
+nonce: ZlRtYH1UooI15wce_07W4GR_HQOAycs_rBPXXUQkNkM, timestamp: 2026-12-29T17:37:25.933Z
+lww: { label: "playlist", name: "Playlist" }, member: system:model
+
+[tnR8j2Pc73c4K2Phy2wTqLt-W392YWMqIGu2sd-1bEY]
+nonce: 7pAn8D4FhM1SEEwmrcExAnKTo6tifa0iL4TMxVksXOM, timestamp: 2026-12-29T17:37:25.934Z
+lww: {
+    name: "first"
+    backend: "lww"
+    value_type: "entityid"
+    minted_for: $playlist
+    target_model: none
+}
+member: system:property
+
+[2ZV2iRe2dB6IOkLavSXTWSg-0OKKrRfNNwAZ96Fd1X8]
+nonce: qMW2ZteYs8ol-7UtMuBzV_l28ldmREz2Wc2ur-36lDo, timestamp: 2026-12-29T17:37:25.934Z
+lww: {
+    model: $playlist
+    property: $first
+    optional: false
+}
+member: system:model-property
+
+[OhyIunftOIJzEUpucWprskq3uRis5c7Rz8ERS03gd6k]
+nonce: 9vIpAog1Th2AEDrcHUvssHJR1co_JOUJIpHhf6zFV04, timestamp: 2026-12-29T17:37:25.934Z
+lww: {
+    name: "second"
+    backend: "lww"
+    value_type: "entityid"
+    minted_for: $playlist
+    target_model: none
+}
+member: system:property
+
+[My0JeexoNtR5PkmWl5XOTAAcac4XEjaTVNGZUXeS4hE]
+nonce: f6mIRftsskMSQU4JQ6RsAEfAX-syuN1L6IL6K0v6a0A, timestamp: 2026-12-29T17:37:25.934Z
+lww: {
+    model: $playlist
+    property: $second
+    optional: false
+}
+member: system:model-property

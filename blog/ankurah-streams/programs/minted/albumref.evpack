@@ -1,0 +1,23 @@
+[fLu84kMrwfK3y6dEbfSMy_duI9lP9txR-5kf4W6pt1w]
+nonce: Spt8urfEkCJFzHRqrtZIgR9HDvCK03CKhEnOpaVFqpM, timestamp: 2026-12-29T17:37:25.943Z
+lww: { label: "albumref", name: "AlbumRef" }, member: system:model
+
+[ED2PfQEAVbAGUeBLb5rOpJvc0--3UGAsnwsTynoct7w]
+nonce: ewa5SyZhqj8Y-nRcuIuSsgdiG7xxxYNusonIatCR5HY, timestamp: 2026-12-29T17:37:25.943Z
+lww: {
+    name: "album"
+    backend: "lww"
+    value_type: "entityid"
+    minted_for: $albumref
+    target_model: none
+}
+member: system:property
+
+[LM3plX_HW8BLy9xVF9ePIWAQeNnUHk2l0p552V-N3Ok]
+nonce: BOg6SqZ7ba5xXdh9OEzIL43N56O6JY3pAWzHelxt6_g, timestamp: 2026-12-29T17:37:25.943Z
+lww: {
+    model: $albumref
+    property: $album
+    optional: false
+}
+member: system:model-property

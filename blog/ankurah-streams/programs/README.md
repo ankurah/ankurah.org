@@ -1,9 +1,21 @@
-# A record catalog in streams: the programs
+# Ankurah Stream examples
 
-Small Rust programs behind the post about Ankurah Stream at <https://ankurah.org/blog/ankurah-streams/>,
-for Ankurah 0.10.2. They use the records of its companion post at
-<https://ankurah.org/blog/entity-component-graphs/>: Queen, the album *Greatest Hits*, and its
-tracks "Another One Bites the Dust" and "Bohemian Rhapsody". The two readers below can consume the exact same bytes.
+## One playlist in one reply
+
+Run `cargo run --locked --bin playlist` in this directory to follow [Introducing Ankurah Stream](https://ankurah.org/blog/ankurah-streams/) with Ankurah 0.10.2.
+
+[The program](src/bin/playlist.rs) writes a two-track playlist to a byte buffer. It reads the complete graph, then starts a new reader on the same bytes and stops at the first title. Try both orders in the [interactive guide](https://ankurah.org/guides/streams.html#explore-stream-shapes).
+
+| Order in the reply | Entities read to find “Bohemian Rhapsody” | Entities in memory at each visit with `take()` |
+| --- | ---: | --- |
+| Leaves first (D C B A) | 4 | 4, 3, 2, 1 |
+| Root first (A B C D) | 2 | 1, 1, 1, 1 |
+
+The tree walk visits the playlist (A), both tracks (B and C) and the album (D). It saves references and releases each view before the next visit. The diamond adds a reference from C to D and keeps the shared album for both lookups.
+
+## More examples
+
+The following programs use a Queen catalog with the artist, the album *Greatest Hits* and two tracks.
 
 | Program | What it shows |
 | --- | --- |
@@ -54,8 +66,7 @@ A sender and a reader must agree on the ID of each component and of each of its 
 `.evpack` file fixes those IDs for one component, and `#[component(mint = "...")]` names the file,
 relative to the Rust source file.
 
-The files were made with the `evpack` command, built from the Ankurah repository at the tag
-`ankurah-v0.10.2`. From a checkout of that tag:
+The catalog definitions were minted with the `evpack` command from Ankurah 0.10.2. The playlist example uses the same Title definition and two more definitions minted with the 0.10.3 tool. From an Ankurah checkout, the commands are
 
 ```sh
 cargo run -p ankurah-evpack-cli -- mint --label title --name Title \
@@ -67,6 +78,10 @@ cargo run -p ankurah-evpack-cli -- mint --label track --name Track \
   --property album:lww:entityid --property number:lww:i32 --out track.evpack
 cargo run -p ankurah-evpack-cli -- mint --label artist --name Artist \
   --property name:yrs:string --property origin:yrs:string --out artist.evpack
+cargo run -p ankurah-evpack-cli -- mint --label playlist --name Playlist \
+  --property first:lww:entityid --property second:lww:entityid --out playlist.evpack
+cargo run -p ankurah-evpack-cli -- mint --label albumref --name AlbumRef \
+  --property album:lww:entityid --out albumref.evpack
 ```
 
 Each run creates new IDs, so mint a component once and keep its file. The `evpack` command is not
