@@ -1,7 +1,7 @@
 //! Give tracks, albums and podcast episodes a common Title, then query them together.
 //!
 //! Run with: cargo run --bin built_of_components
-use ankurah::{Component, Context, Entity, EntityId, Ref};
+use ankurah::{Component, Context, Entity, EntityId, Ref, selection};
 use artist_album_track::{print_entity, property_named, short_id, start_node};
 
 /// Shared by albums, tracks and podcast episodes.
@@ -72,7 +72,7 @@ async fn check_search(
 ) -> anyhow::Result<()> {
     println!("All titles");
     check_titles(&list_titles(ctx).await?, all)?;
-    let matches = ctx.fetch::<Title>("MEMBEROF('playable') ORDER BY name").await?;
+    let matches = ctx.fetch::<Title>(selection!(MEMBEROF({Playable}) ORDER BY name)).await?;
     let expected: Vec<_> = playable.iter().map(|&(id, name, _)| (id, name)).collect();
     check_titles(&matches, &expected)?;
     println!("Playable only");

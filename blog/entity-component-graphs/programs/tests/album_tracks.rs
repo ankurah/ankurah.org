@@ -88,24 +88,39 @@ async fn fetch_the_tracks_on_one_album() -> anyhow::Result<()> {
     let expanded = ctx
         .fetch::<(Track, Title, Duration)>((
             "album = ?
-             AND MEMBEROF('track')
-             AND MEMBEROF('title')
-             AND MEMBEROF('duration')",
+             AND MEMBEROF(?)
+             AND MEMBEROF(?)
+             AND MEMBEROF(?)",
             album,
+            Track,
+            Title,
+            Duration,
         ))
         .await?;
     let mut expanded_ids: Vec<_> = expanded.into_iter().map(|(track, _, _)| track.id()).collect();
     expanded_ids.sort();
     assert_eq!(expanded_ids, ids);
 
-    // Without the duration requirement, all three tracks qualify.
-    let titled = ctx
-        .fetch::<(Track, Title)>(("album = ? AND MEMBEROF('track') AND MEMBEROF('title')", album))
-        .await?;
-    assert_eq!(titled.len(), 3);
-    assert!(titled.iter().any(|(track, _)| track.id() == bohemian_rhapsody));
+    // Optional duration keeps the track whose duration we haven't entered yet.
+    let tracks = ctx.fetch::<(Track, Title, Option<Duration>)>(("album = ?", album)).await?;
+    let mut durations = Vec::new();
+    for (track, title, duration) in tracks {
+        let seconds = duration.map(|d| d.seconds()).transpose()?;
+        durations.push((track.number()?, title.name()?, seconds));
+    }
+    durations.sort();
+    assert_eq!(
+        durations,
+        [
+            (1, "Bohemian Rhapsody".into(), None),
+            (2, "Another One Bites the Dust".into(), Some(215)),
+            (3, "Killer Queen".into(), Some(181)),
+        ]
+    );
 
-    let tracks = ctx.fetch::<(Track, Title)>(("album = ? AND MEMBEROF('duration')", album)).await?;
+    // Require Duration without fetching its view.
+    let tracks =
+        ctx.fetch::<(Track, Title)>(("album = ? AND MEMBEROF(?)", album, Duration)).await?;
     let mut filtered = Vec::new();
     for (track, title) in tracks {
         assert_eq!(track.id(), title.id());

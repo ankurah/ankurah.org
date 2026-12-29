@@ -1,7 +1,7 @@
 # Artist, album, track: the programs
 
 Two small Rust programs behind the post at <https://ankurah.org/blog/entity-component-graphs/>, for
-Ankurah 0.10.2. They model the same records in two ways: Queen, the album *Greatest Hits* and its
+Ankurah 0.10.3. They model the same records in two ways: Queen, the album *Greatest Hits* and its
 track "Bohemian Rhapsody". The second adds another track and a fictional podcast episode. Each program starts one durable node
 in its own process with temporary storage.
 
@@ -23,10 +23,17 @@ cargo run --bin built_of_components
 ```
 
 The [0.10 announcement](https://ankurah.org/blog/ankurah-0-10/) models each track with
-`Track`, `Title`, and `Duration`. Run `cargo test --test album_tracks` to compare a fetch, a live
-query and an explicit `MEMBEROF('duration')` condition. All three leave out the track with no
-duration. The explicit condition lets the caller request just the `Track` and `Title` views.
-When the test adds the duration to that track, the live query picks up its original entity ID.
+`Track`, `Title`, and `Duration`. Run `cargo test --test album_tracks` to compare three ways
+to fetch tracks on the same album.
+
+| Views requested | Filter and arguments | Result |
+| --- | --- | --- |
+| `(Track, Title, Duration)` | `("album = ?", album)` | Tracks 2 and 3, with their durations |
+| `(Track, Title, Option<Duration>)` | `("album = ?", album)` | All three tracks, with `None` for “Bohemian Rhapsody” |
+| `(Track, Title)` | `("album = ? AND MEMBEROF(?)", album, Duration)` | Tracks 2 and 3, with just their track and title views |
+
+The test then adds the missing duration. The live query that requires `Duration` now includes
+“Bohemian Rhapsody” under its original entity ID.
 
 The announcement uses `tests/title.evpack` to define `Title` with a single `name` property.
 The test reads the track and album names using that definition. The three schema IDs in the diagram
@@ -45,9 +52,14 @@ The URLs are example data. The program makes no audio requests.
 At each step, `check_search` compares three fetches.
 
 - `Title` lists every title in alphabetical order.
-- `Title` with `MEMBEROF('playable')` returns just the titles that have an audio source.
+- `Title` with `selection!(MEMBEROF({Playable}) ORDER BY name)` returns just the titles that have an audio source.
 - `(Title, Playable)` finds the same entities as the filtered query and returns both views.
   The test checks the IDs, titles and audio URLs.
+
+The macro needs `ankql` in `Cargo.toml` and `use ankurah::selection;` in the program.
+The positional form of the same filter is `("MEMBEROF(?) ORDER BY name", Playable)`.
+You can also pass a component ID. Quoted labels such as `MEMBEROF('playable')` are deprecated
+in 0.10.3 and scheduled for removal in 0.11.
 
 `output/` holds one run of each program. The programs print the first six characters of each
 ID. Entity IDs vary between runs. The shared Title definition keeps the same IDs as the stream

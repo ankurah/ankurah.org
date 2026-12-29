@@ -239,12 +239,15 @@ Bohemian Rhapsody</span>
         <p data-narration="skip"><a href="programs/tests/playable.evpack" download>Download the shared Playable definition</a></p>
         <p>So far, the catalog has an audio source for “Another One Bites the Dust”. It has no audio for the album as a whole or for “Bohemian Rhapsody”.</p>
         <pre id="playable-filter" aria-label="Fetch titles with a Playable component"><code><b>let</b> matches = ctx.fetch::&lt;<span id="list-view">Title</span>&gt;(
-    <span class="str">"<span id="only-playable">MEMBEROF('playable')</span> ORDER BY name"</span>
+    selection!(
+        <span id="only-playable">MEMBEROF({Playable})</span>
+        ORDER BY name
+    )
 ).await?;</code></pre>
         <aside hidden data-narration="explainer" data-for="playable-filter" data-title="Filtering by component">
           <p><span data-point="list-view">We still ask for titles.</span> <span data-point="only-playable">This time, we replace “true” with a condition that tests whether the same entity also has the Playable component.</span></p>
         </aside>
-        <p data-narration="skip">Replacing <code>true</code> with <code>MEMBEROF('playable')</code> tests for <code>Playable</code> on the same entity. We still get back just the <code>Title</code> view.</p>
+        <p data-narration="skip">In the <a href="https://github.com/ankurah/ankurah.org/tree/main/blog/entity-component-graphs/programs">0.10.3 example</a>, we pass <code>Playable</code> directly to <code>MEMBEROF</code>. Each match must have an audio source, but we still get back just the <code>Title</code> view.</p>
         <pre id="first-match" class="output" aria-label="Playable only"><code><span id="only-song">Another One Bites the Dust</span></code></pre>
         <aside hidden data-narration="explainer" data-for="first-match" data-title="Playable only">
           <p><span data-point="only-song">Only “Another One Bites the Dust” matches.</span></p>

@@ -127,15 +127,17 @@
                 <div id="required-duration" class="query-variant">
                   <div id="expanded-required">
                     <pre aria-label="Require all three components and return their views"><code><b>let</b> tracks = ctx.fetch::&lt;<span class="view-tuple">(Track, Title, <mark>Duration</mark>)</span>&gt;((<span class="str">"album = ?<span class="membership-tests" id="required-predicates">
-    AND MEMBEROF('track')
-    AND MEMBEROF('title')
-    AND <mark>MEMBEROF('duration')</mark></span>"</span>,<span class="query-argument"> album)).await?;</span></code></pre>
+    AND MEMBEROF(?)
+    AND MEMBEROF(?)
+    AND <mark>MEMBEROF(?)</mark></span>"</span>,<span class="query-argument"> album<span class="membership-tests">, Track, Title, <mark>Duration</mark>
+</span>)).await?;</span></code></pre>
                   </div>
                 </div>
                 <div id="optional-duration" class="query-variant" hidden>
                   <pre aria-label="Return all titled tracks on this album, including tracks without a duration"><code><b>let</b> tracks = ctx.fetch::&lt;<span class="view-tuple">(Track, Title, <mark>Option&lt;Duration&gt;</mark>)</span>&gt;((<span class="str">"album = ?<span class="membership-tests" id="optional-predicates">
-    AND MEMBEROF('track')
-    AND MEMBEROF('title')</span>"</span>,<span class="query-argument"> album)).await?;</span></code></pre>
+    AND MEMBEROF(?)
+    AND MEMBEROF(?)</span>"</span>,<span class="query-argument"> album<span class="membership-tests">, Track, Title
+</span>)).await?;</span></code></pre>
                 </div>
                 <button class="predicate-toggle" type="button" aria-expanded="false" aria-controls="required-predicates optional-predicates" hidden>Show implicit predicates</button>
                 <table aria-label="Matching tracks from Queen’s Greatest Hits" aria-live="polite">
@@ -147,17 +149,20 @@
                   </tbody>
                 </table>
               </div>
-              <figcaption>Select <strong>Duration optional</strong> to use <code>Option&lt;Duration&gt;</code>. This removes the duration check from the filter. All three tracks match, with <code>None</code> in place of the missing duration.</figcaption>
+              <figcaption>Select <strong>Duration optional</strong> to use <code>Option&lt;Duration&gt;</code>. This removes the duration check from the filter. All three tracks match, with <code>None</code> in place of the missing duration. <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/entity-component-graphs/programs/tests/album_tracks.rs">See the Rust queries for 0.10.3</a>.</figcaption>
             </figure>
             <aside hidden data-narration="explainer" data-for="track-query" data-title="Which tracks match the fetch">
               <p data-point="required-duration">We’re filtering by album, so why is the first track missing?</p>
               <p><span data-point="expanded-required">Asking for Track, Title, and Duration is equivalent to adding these three MEMBEROF predicates to the filter.</span> <span data-point="required-duration">Bohemian Rhapsody doesn’t match because we haven’t entered its duration yet.</span></p>
               <p data-point="optional-duration">Wrapping Duration in Option lets us fetch the duration without requiring it. All three tracks match, with None in place of the missing duration.</p>
             </aside>
-            <p id="membership-intro" data-narration-card>We can also require a duration without fetching it. <span data-narration="skip">Keep the duration check in the filter and ask for just <code>Track</code> and <code>Title</code>.</span></p>
-            <pre id="membership-query" data-narration-card aria-label="Require Duration without requesting a Duration view"><code><b>let</b> tracks = ctx.fetch::&lt;<span id="returned-views" class="view-tuple">(Track, Title)</span>&gt;(
-    (<span class="str">"album = ? AND <span id="duration-test">MEMBEROF('duration')</span>"</span>, album)
-).await?;</code></pre>
+            <p id="membership-intro" data-narration-card>We can also require a duration without fetching it. <span data-narration="skip">Pass <code>Duration</code> to <code>MEMBEROF(?)</code> and ask for just <code>Track</code> and <code>Title</code>.</span></p>
+            <pre id="membership-query" data-narration-card aria-label="Require Duration without requesting a Duration view"><code><b>let</b> tracks = ctx
+    .fetch::&lt;<span id="returned-views" class="view-tuple">(Track, Title)</span>&gt;((
+        <span class="str">"album = ? AND <span id="duration-test">MEMBEROF(?)</span>"</span>,
+        album, Duration,
+    ))
+    .await?;</code></pre>
             <aside hidden data-narration="explainer" data-for="membership-query" data-title="Testing membership without requesting a view">
               <p><span data-point="duration-test">This time we’ll put the duration check directly in the filter</span> <span data-point="returned-views">and ask for just Track and Title.</span></p>
             </aside>
@@ -344,6 +349,8 @@ writer.insert(&amp;album).await?;</span>
           <dd>Sled and IndexedDB now apply both conditions when a query filters twice on the same indexed property.</dd>
           <dt><span class="change-type">Improvement:</span> <a href="https://github.com/ankurah/ankurah/commit/425a0455684aedd01b806aa12f10cb92cecdaf09">Query parameters</a></dt>
           <dd>As of 0.10.2, Rust callers can pass up to twelve positional values to <code>fetch</code> and <code>query</code> in a single tuple.</dd>
+          <dt><span class="change-type">Feature:</span> <a href="https://github.com/ankurah/ankurah/pull/564">Rust queries in 0.10.3</a></dt>
+          <dd>Use <a href="https://github.com/ankurah/ankurah/pull/562"><code>Option&lt;C&gt;</code></a> to fetch a component when present, or pass <code>C</code> directly to <code>MEMBEROF</code> to require it without fetching its view.</dd>
           <dt><span class="change-type">Feature:</span> <a href="https://github.com/ankurah/ankurah/commit/f2a12e5448ab487c7a745453978ac3a18dc2877b">Swift</a></dt>
           <dd id="swift-bindings">With the generated UniFFI bindings, native Swift apps can now await commits and reference lookups directly from Swift threads.</dd>
           <dt><span class="change-type">Improvement:</span> <a href="https://github.com/ankurah/ankurah/commit/1f03e16e628406ba4590f626f32f6f13ffa1bf15">Atomic commits</a></dt>
