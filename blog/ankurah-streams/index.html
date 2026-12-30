@@ -30,6 +30,12 @@
     #schema-examples > div { min-width: 0; }
     #schema-examples pre { margin-inline: 0; }
     #schema-examples p { margin-top: .3rem; }
+    #schema-examples strong { display: flex; align-items: baseline; flex-wrap: wrap; gap: .45rem; }
+    #schema-examples strong small { margin-left: auto; font-weight: 500; }
+    #pack table { width: 100%; border-collapse: collapse; font-size: .97rem; }
+    #pack th, #pack td { text-align: left; padding: .4rem .6rem .4rem 0; border-bottom: 1px solid var(--line); }
+    #pack tr:last-child td { border: 0; }
+    #pack caption { text-align: left; color: var(--green); padding-bottom: .35rem; }
   </style>
 </head>
 <body>
@@ -94,14 +100,14 @@ assert_eq!(
         <p>How does the receiver recognize a title when it’s part of a larger message?</p>
         <figure id="schema-examples" aria-label="How Protocol Buffers and Ankurah identify the name of a title">
           <div id="schema-protobuf" data-narration-card>
-            <strong data-narration="skip"><a href="https://protobuf.dev/programming-guides/encoding/#structure">Protocol Buffers</a></strong>
+            <strong data-narration="skip"><a href="https://protobuf.dev/programming-guides/encoding/#structure">Protocol Buffers</a><small><code>.proto</code></small></strong>
             <pre><code>message Title { string name = 1; }
 message Track { Title title = <mark>2</mark>; }
 message Album { Title title = <mark>3</mark>; }</code></pre>
             <p data-narration-prefix="Let’s look at Protocol Buffers.">In this Protobuf schema, tracks and albums share one <code>Title</code> definition. To find the title, the reader uses the enclosing message’s schema. Here it’s field 2 on a track and field 3 on an album.</p>
           </div>
           <div id="schema-ankurah" data-narration-card>
-            <strong data-narration="skip">Ankurah Stream</strong>
+            <strong data-narration="skip">Ankurah Stream<small>Rust</small></strong>
             <pre><code>#[derive(Component)]
 #[component(mint = <mark>"title.evpack"</mark>)]
 struct Title {
@@ -110,6 +116,19 @@ struct Title {
             <p>In Ankurah, the <code>Title</code> component and its <code>name</code> property each have a globally unique ID. The Rust derive macro reads both IDs from a <a href="programs/minted/title.evpack" download>shared definition file</a>. The sender includes those IDs in the message, so the reader can recognize <code>Title</code> on any entity.</p>
           </div>
         </figure>
+        <details id="pack" data-narration="skip">
+          <summary>What’s in <code>title.evpack</code>?</summary>
+          <p>With <a href="https://protobuf.dev/overview/">Protobuf</a>, you typically generate application types from a <code>.proto</code> file. Here you write the Rust struct yourself. The derive macro reads three creation events from <a href="programs/minted/title.evpack" download><code>title.evpack</code></a>.</p>
+          <table>
+            <caption>Three entities, with their IDs shortened to four characters</caption>
+            <thead><tr><th scope="col">ID</th><th scope="col">Entity</th><th scope="col">What it defines</th></tr></thead>
+            <tbody>
+              <tr><td><code>bDKY</code></td><td>Component</td><td><code>Title</code></td></tr>
+              <tr><td><code>h3Ts</code></td><td>Property</td><td><code>name</code>, a string</td></tr>
+              <tr><td><code>YncN</code></td><td>Link</td><td><code>Title</code> requires <code>name</code></td></tr>
+            </tbody>
+          </table>
+        </details>
         <p><a href="https://jelly-rdf.github.io/1.2.x/specification/serialization/">Jelly-RDF</a> uses Protocol Buffers to encode linked data, where properties also have their own global identifiers.</p>
 
         <h2 id="selection" data-narration="section">Read every title with one shared definition</h2>
