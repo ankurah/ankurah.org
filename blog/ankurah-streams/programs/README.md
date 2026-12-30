@@ -1,10 +1,14 @@
 # Ankurah Stream examples
 
+## One title in one message
+
+Run `cargo run --locked --bin title` in this directory. The [sender and receiver](src/bin/title.rs) use the same [Title definition](minted/title.evpack) as the playlist example. The sender finishes a message in memory. The receiver reads the name from those bytes and checks it against the original.
+
 ## One playlist in one reply
 
 Run `cargo run --locked --bin playlist` in this directory to follow [Introducing Ankurah Stream](https://ankurah.org/blog/ankurah-streams/) with Ankurah 0.10.2.
 
-[The program](src/bin/playlist.rs) writes a two-track playlist to a byte buffer. It reads the complete graph, then starts a new reader on the same bytes and stops at the first title. Try both orders in the [interactive guide](https://ankurah.org/guides/streams.html#explore-stream-shapes).
+[The program](src/bin/playlist.rs) writes a two-track playlist to a byte buffer. It collects all three titles, then starts a new reader on the same bytes and stops at the first track. Try both orders in the [interactive guide](https://ankurah.org/guides/streams.html#explore-stream-shapes).
 
 | Order in the reply | Entities read to find “Bohemian Rhapsody” | Entities in memory at each visit with `take()` |
 | --- | ---: | --- |

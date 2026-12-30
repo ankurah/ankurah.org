@@ -63,6 +63,7 @@ export const pointOf = (name) => `node-${name.toLowerCase()}`;
 const narratedWalks = [
   ["tree-leaves", "tree", "DCBA", false, [1, 2, 3, 4, 5]],
   ["tree-leaves-take", "tree", "DCBA", true, [4, 5]],
+  ["tree-root", "tree", "ABCD", false, [1, 2]],
   ["tree-root-take", "tree", "ABCD", true, [1, 2, 3, 4]],
   ["diamond-first-take", "diamond", "ABCD", true, [4, 5]],
 ];

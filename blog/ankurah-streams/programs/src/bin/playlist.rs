@@ -54,6 +54,12 @@ async fn read_reply(bytes: &[u8]) -> anyhow::Result<()> {
     let (graph, _) = Reader::new(bytes).read_all().await?;
     println!("Complete graph: {} entities", graph.entities().len());
 
+    for entity in graph.entities() {
+        if let Some(title) = entity.get_opt::<Title>()? {
+            println!("  {}", title.name);
+        }
+    }
+
     // Start over with the same bytes. Stop as soon as the first title is available.
     let reader = Reader::new(bytes);
     let playlist = reader.entry_point::<Playlist>().await?;

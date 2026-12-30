@@ -1,9 +1,15 @@
 Leaves first
 Complete graph: 4 entities
+  Greatest Hits
+  Another One Bites the Dust
+  Bohemian Rhapsody
 First track: Bohemian Rhapsody (4 entities in memory)
 Entities in memory when taking A, B, C, D: [4, 3, 2, 1]
 Root first
 Complete graph: 4 entities
+  Bohemian Rhapsody
+  Another One Bites the Dust
+  Greatest Hits
 First track: Bohemian Rhapsody (2 entities in memory)
 Entities in memory when taking A, B, C, D: [1, 1, 1, 1]
 Shared album: Bohemian Rhapsody and Another One Bites the Dust both refer to Greatest Hits

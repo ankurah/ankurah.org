@@ -19,6 +19,8 @@ test("each narrated state is the frame that its narration describes", () => {
     ["tree-leaves-5", undefined, "DCBA", "B", "found"],
     ["tree-leaves-take-4", "A", "DCBA", "A", "found"],
     ["tree-leaves-take-5", undefined, "DCB", "B", "found"],
+    ["tree-root-1", "A", "A", "A", "found"],
+    ["tree-root-2", "B", "AB", "B", "found"],
     ["tree-root-take-1", "A", "A", "A", "found"],
     ["tree-root-take-2", "B", "B", "B", "found"],
     ["tree-root-take-3", "C", "C", "C", "found"],
