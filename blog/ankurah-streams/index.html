@@ -100,29 +100,40 @@
 }</code></pre>
         </figure>
 
-        <h2 id="schemas" data-narration="section">Share schemas as data</h2>
-        <p data-narration-prefix="So what do the two applications need to agree on?">The sender and receiver share two IDs for this lookup. One identifies the <code>Title</code> component and the other identifies its <code>name</code> property. Both IDs travel with the message.</p>
-        <figure id="schema-examples" aria-label="Sharing a title definition in Protocol Buffers and Ankurah">
+        <h2 id="message" data-narration="section">Compose a track from two components</h2>
+        <p data-narration-prefix="Let’s look at the sender’s side.">How would we represent that second track with both a title and an album reference?</p>
+        <figure id="schema-examples" aria-label="A track in Protocol Buffers and Ankurah Stream">
           <div id="schema-protobuf" data-narration-card>
-            <strong data-narration="skip"><a href="https://protobuf.dev/overview/">Protocol Buffers</a><small><code>.proto</code></small></strong>
-            <pre><code>message Title { string name = 1; }
-message Track { Title title = 2; }
-message Album { Title title = 3; }</code></pre>
-            <p>With Protocol Buffers, you typically share a schema file and generate code for each application. Here the reader uses the track and album definitions to locate the title in each message.</p>
+            <strong data-narration="skip"><a href="https://protobuf.dev/programming-guides/proto3/">Protocol Buffers</a><small>.proto</small></strong>
+            <pre><code>message Track {
+  string title = <mark>1</mark>;
+  uint32 album = 2;
+}</code></pre>
+            <p>With Protocol Buffers, each message has a type. Field numbers are local to that type. In our <code>Track</code> message, field one is the title. In our <a href="programs/sizes.proto"><code>Playlist</code> message</a>, field one is the list of tracks.</p>
           </div>
           <div id="schema-ankurah" data-narration-card>
             <strong data-narration="skip">Ankurah Stream<small>Rust</small></strong>
-            <pre><code>#[derive(Component)]
-#[component(mint = <mark>"title.evpack"</mark>)]
+            <pre id="compose-track"><code>writer.insert((
+    Title { name },
+    AlbumRef { album: album.r() },
+)).await?;</code></pre>
+            <p>With Ankurah Stream, we can combine typed components without declaring a separate <code>Track</code> message type. Here we pass <code>Title</code> and <code>AlbumRef</code> to the writer as a tuple. The writer adds them to the stream as one entity.</p>
+          </div>
+        </figure>
+        <p>The stream carries a globally unique ID for <code>Title</code> and another for its <code>name</code> property. Those IDs are the same on a track and an album. That’s why the same lookup works for both.</p>
+
+        <h2 id="schemas" data-narration="section">Share schemas as data</h2>
+        <p data-narration-prefix="So how do applications share the definitions behind those IDs?">With Protobuf, developers typically share a schema file and generate code from it. In Ankurah, the definitions are themselves entities. That gives us two ways to share them.</p>
+        <figure id="binding" class="sample" data-narration-card>
+          <p>In this example, we share the definitions ahead of time in a <a href="programs/minted/title.evpack" download>file</a>. At compile time, the Rust macro binds the <code>Title</code> struct and its <code>name</code> field to the definitions in that file.</p>
+          <pre><code>#[derive(Component)]
+#[component(mint = "title.evpack")]
 struct Title {
     name: String,
 }</code></pre>
-            <p>With Ankurah, the reader can look for <code>Title</code> directly. In this example, the Rust derive macro gets the IDs for <code>Title</code> and <code>name</code> from a <a href="programs/minted/title.evpack" download>shared file</a>.</p>
-          </div>
         </figure>
-        <p>The definitions are themselves entities. Ankurah Stream and the Ankurah database use the same component system, so connected nodes can <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/tests/tests/catalog_map.rs#L139-L152">synchronize definitions</a> just like other data.</p>
         <figure id="catalog" class="sample" data-narration-card>
-          <p>That lets a peer discover a definition at runtime. For example, a peer that doesn’t recognize the property ID in our message can look it up in its local catalog. It learns that the property is called <code>name</code> and holds a string, without having to retrieve a schema file from the sender’s repository.</p>
+          <p>Connected nodes can also <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/tests/tests/catalog_map.rs#L139-L152">synchronize definitions</a> through the Ankurah database just like other data. When a peer encounters an unfamiliar property ID, it can look it up in its catalog at runtime. Here it learns that the property is called <code>name</code> and holds a string.</p>
           <div class="lookup" data-narration="skip"><span>Property ID <code>h3Ts…</code></span><span aria-hidden="true">→</span><code>name</code><span>String</span></div>
         </figure>
         <details id="pack" data-narration="skip">
@@ -140,22 +151,23 @@ struct Title {
           <p>Protobuf can also represent schemas as data using <a href="https://protobuf.dev/programming-guides/techniques/#self-description">descriptors</a>.</p>
         </details>
 
-        <h2 id="message" data-narration="section">Compose a message in Rust</h2>
-        <figure class="sample" id="compose-track" data-narration-card>
-          <p data-narration-prefix="Let’s go back to the second track.">The sender already knows both components. To put the title and the album reference on the same entity, we pass them to the writer as a tuple.</p>
-          <pre aria-label="Add a track with a title and an album reference"><code><b>let</b> title = Title {
-    name: <span class="str">"Another One Bites the Dust"</span>
-        .into(),
-};
-<b>let</b> track = (
-    title,
-    AlbumRef { album: album.r() },
-);
-<b>let</b> second =
-    writer.insert(track).await?;</code></pre>
-        </figure>
-        <p>The result is a single message. One application can follow the new reference to the album. Another can keep reading just the titles.</p>
-        <p class="example-link" data-narration="skip"><a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs#one-playlist-in-one-reply">Run the playlist example</a> · <a href="/guides/streams.html#explore-stream-shapes">Explore the interactive Stream guide</a></p>
+        <h2 id="guide" data-narration="section">Find the first track in the playlist</h2>
+        <p data-narration-prefix="Let’s go back to the original playlist.">To collect all three titles, we could read the entities in any order. What if we want just the title of the first track? We need the playlist to tell us which track comes first.</p>
+        <p>The <a href="/guides/streams.html#explore-stream-shapes">interactive Stream guide</a> shows the original example, where only the first track links to the album. A is the playlist, B and C are the tracks, and D is the album. The numbers show the order in which the sender wrote them.</p>
+        <iframe id="traversal" class="digest-figure" src="/guides/stream/traversal.html" title="Follow the first track in the original playlist with the playlist sent last or first" data-fit-figure></iframe>
+        <p class="example-link" data-narration="skip">To follow along, use <strong>Tree stream</strong> with <strong>Take and drop each entity</strong> off. Choose an order and press <strong>Next</strong> to step through it. The guide uses <code>Foo</code> for the playlist component.</p>
+        <aside hidden data-narration="explainer" data-for="traversal" data-title="Find the first track in the playlist">
+          <p data-state="tree-leaves-1"><span data-point="node-a">Let’s start with leaves first. The orange ring shows that the reader is waiting for the playlist.</span> <span data-point="node-d">The album arrives first.</span></p>
+          <p data-state="tree-leaves-2" data-point="node-c">Track C arrives next.</p>
+          <p data-state="tree-leaves-3" data-point="node-b">Then we get track B.</p>
+          <p data-state="tree-leaves-4" data-point="node-a">Here’s the playlist. We’ve read all four entities.</p>
+          <p data-state="tree-leaves-5" data-point="node-b">Its first reference points to B, so the first track is “Bohemian Rhapsody.”</p>
+          <p data-state="tree-root-1" data-point="node-a">Now let’s switch to root first. This time the playlist arrives first, so we know right away which track to look for.</p>
+          <p data-state="tree-root-2" data-point="node-b">There it is. We have the same title after reading just two entities.</p>
+        </aside>
+        <p data-narration="skip"><strong>Leaves first.</strong> The orange ring shows that the reader is waiting for the playlist. The album arrives first, then both tracks. By the time the playlist arrives, the reader has read all four entities. Its first reference points to B, so the first track is “Bohemian Rhapsody.”</p>
+        <p data-narration="skip"><strong>Root first.</strong> The playlist arrives first, so the reader knows right away which track to look for. B arrives next. We have the same title after reading just two entities.</p>
+        <p class="example-link" data-narration="skip"><a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs#one-playlist-in-one-reply">Run the playlist example</a> · <a href="/guides/streams.html">Read the full Stream guide</a></p>
         <details id="sizes" data-narration="skip">
           <summary>How does the encoded size compare with Protobuf?</summary>
           <p>These are uncompressed byte counts for the same values. Ankurah Stream 0.10.2 includes framing, component and property IDs, and a signature. The Protobuf column counts the raw message with no signature or extra framing.</p>
@@ -164,12 +176,12 @@ struct Title {
             <thead><tr><th scope="col">Message</th><th scope="col">Ankurah Stream</th><th scope="col">Protobuf</th></tr></thead>
             <tbody>
               <tr><th scope="row">One 17-byte title</th><td>317</td><td>19</td></tr>
-              <tr><th scope="row">Playlist, one album link</th><td>679</td><td>76</td></tr>
-              <tr><th scope="row">Playlist, two album links</th><td>701</td><td>78</td></tr>
+              <tr><th scope="row">Playlist, one album link</th><td>679</td><td>70</td></tr>
+              <tr><th scope="row">Playlist, two album links</th><td>701</td><td>72</td></tr>
               <tr><th scope="row">One 4 KiB string</th><td>4,396</td><td>4,099</td></tr>
             </tbody>
           </table>
-          <p>For the two-link playlist, Ankurah uses about nine times as many bytes. For a single 4 KiB string the difference is about 7%. The two string examples use the same schema, so you can see the effect of the 300 bytes Ankurah adds in both cases.</p>
+          <p>For the two-link playlist, Ankurah uses about 9.7 times as many bytes. For a single 4 KiB string the difference is about 7%. The two string examples use the same schema, so you can see the effect of the 300 bytes Ankurah adds in both cases.</p>
           <p><a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs#encoded-sizes">Reproduce the measurements</a></p>
         </details>
         <p id="community" data-narration-card>That’s Ankurah Stream. If you have questions or want to show us what you’re building, <a href="https://discord.gg/XMUUxsbT5S">join us on Discord</a>.</p>

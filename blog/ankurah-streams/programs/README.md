@@ -31,8 +31,8 @@ bash protobuf-sizes.sh
 | Message | Ankurah Stream (bytes) | Protobuf (bytes) |
 | --- | ---: | ---: |
 | Title with “Bohemian Rhapsody” | 317 | 19 |
-| Playlist with one album link | 679 | 76 |
-| Playlist with both album links | 701 | 78 |
+| Playlist with one album link | 679 | 70 |
+| Playlist with both album links | 701 | 72 |
 | Title with 4,096 copies of the letter x | 4,396 | 4,099 |
 
 The Rust test counts all bytes returned by `Writer::finish()` with Ankurah Stream 0.10.2, including framing, IDs and a signature. [The Protobuf script](protobuf-sizes.sh) counts the raw bytes from `protoc --encode` using [sizes.proto](sizes.proto). Each track references the shared album by its one-based index in `Playlist.albums`. Neither count includes schema files or compression. The two title lengths show how the overhead affects a single string as it grows.

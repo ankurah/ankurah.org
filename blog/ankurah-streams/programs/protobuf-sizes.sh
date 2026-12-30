@@ -12,9 +12,9 @@ count Title 19 'name: "Bohemian Rhapsody"'
 count Title 4099 "name: \"$(printf '%04096d' 0 | tr 0 x)\""
 playlist() {
   count Playlist "$1" "
-    tracks { title { name: \"Bohemian Rhapsody\" } album: 1 }
-    tracks { title { name: \"Another One Bites the Dust\" } $2 }
-    albums { title { name: \"Greatest Hits\" } }"
+    tracks { title: \"Bohemian Rhapsody\" album: 1 }
+    tracks { title: \"Another One Bites the Dust\" $2 }
+    albums { title: \"Greatest Hits\" }"
 }
-playlist 76 ''
-playlist 78 'album: 1'
+playlist 70 ''
+playlist 72 'album: 1'
