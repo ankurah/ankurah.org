@@ -8,7 +8,9 @@ Run `cargo run --locked --bin title` in this directory. The [sender and receiver
 
 Run `cargo run --locked --bin playlist` in this directory to follow [Introducing Ankurah Stream](https://ankurah.org/blog/ankurah-streams/) with Ankurah 0.10.2.
 
-[The program](src/bin/playlist.rs) writes a two-track playlist to a byte buffer. It collects all three titles, then starts a new reader on the same bytes and stops at the first track. Try both orders in the [interactive guide](https://ankurah.org/guides/streams.html#explore-stream-shapes).
+[The program](src/bin/playlist.rs) writes the two versions of the playlist in the post. In the original, only the first track has an `AlbumRef` (the tree). Adding an `AlbumRef` to the second track gives both tracks a link to the same album (the diamond). The `encoded_sizes` test below checks that the same reader finds all three titles in both messages.
+
+The program also writes the tree in two orders. It collects all three titles, then starts a new reader on the same bytes and stops at the first track. Try both orders in the [interactive guide](https://ankurah.org/guides/streams.html#explore-stream-shapes).
 
 | Order in the reply | Entities read to find “Bohemian Rhapsody” | Entities in memory at each visit with `take()` |
 | --- | ---: | --- |
@@ -16,6 +18,24 @@ Run `cargo run --locked --bin playlist` in this directory to follow [Introducing
 | Root first (A B C D) | 2 | 1, 1, 1, 1 |
 
 The tree walk visits the playlist (A), both tracks (B and C) and the album (D). It saves references and releases each view before the next visit. The diamond adds a reference from C to D and keeps the shared album for both lookups.
+
+## Encoded sizes
+
+Run both checks in this directory. The second requires `protoc` (tested with 36.2).
+
+```sh
+cargo test --locked --bin playlist encoded_sizes
+bash protobuf-sizes.sh
+```
+
+| Message | Ankurah Stream (bytes) | Protobuf (bytes) |
+| --- | ---: | ---: |
+| Title with “Bohemian Rhapsody” | 317 | 19 |
+| Playlist with one album link | 679 | 76 |
+| Playlist with both album links | 701 | 78 |
+| Title with 4,096 copies of the letter x | 4,396 | 4,099 |
+
+The Rust test counts all bytes returned by `Writer::finish()` with Ankurah Stream 0.10.2, including framing, IDs and a signature. [The Protobuf script](protobuf-sizes.sh) counts the raw bytes from `protoc --encode` using [sizes.proto](sizes.proto). Each track references the shared album by its one-based index in `Playlist.albums`. Neither count includes schema files or compression. The two title lengths show how the overhead affects a single string as it grows.
 
 ## More examples
 

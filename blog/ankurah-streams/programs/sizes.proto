@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+message Title { string name = 1; }
+message Track {
+  uint32 album = 1;  // One-based index into Playlist.albums, zero means absent.
+  Title title = 2;
+}
+message Album { Title title = 3; }
+message Playlist {
+  repeated Track tracks = 1;
+  repeated Album albums = 2;
+}

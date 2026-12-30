@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Introducing Ankurah Stream · Ankurah Blog</title>
-  <meta name="description" content="Ankurah Stream is a streaming serialization protocol that uses the Ankurah component system. See how two applications can read different parts of the same message.">
+  <meta name="description" content="Ankurah Stream is a streaming serialization protocol that uses the Ankurah component system. Applications can recognize shared components even when the rest of a message is unfamiliar.">
   <link rel="canonical" href="https://ankurah.org/blog/ankurah-streams/">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Introducing Ankurah Stream">
-  <meta property="og:description" content="Ankurah Stream is a streaming serialization protocol that uses the Ankurah component system. See how two applications can read different parts of the same message.">
+  <meta property="og:description" content="Ankurah Stream is a streaming serialization protocol that uses the Ankurah component system. Applications can recognize shared components even when the rest of a message is unfamiliar.">
   <meta property="og:url" content="https://ankurah.org/blog/ankurah-streams/">
   <meta property="og:site_name" content="Ankurah">
   <meta property="og:image" content="https://ankurah.org/blog/ankurah-streams/share.png">
@@ -32,10 +32,18 @@
     #schema-examples p { margin-top: .3rem; }
     #schema-examples strong { display: flex; align-items: baseline; flex-wrap: wrap; gap: .45rem; }
     #schema-examples strong small { margin-left: auto; font-weight: 500; }
-    #pack table { width: 100%; border-collapse: collapse; font-size: .97rem; }
-    #pack th, #pack td { text-align: left; padding: .4rem .6rem .4rem 0; border-bottom: 1px solid var(--line); }
-    #pack tr:last-child td { border: 0; }
-    #pack caption { text-align: left; color: var(--green); padding-bottom: .35rem; }
+    details table { width: 100%; border-collapse: collapse; font-size: .97rem; }
+    details th, details td { text-align: left; padding: .4rem .6rem .4rem 0; border-bottom: 1px solid var(--line); }
+    details tr:last-child > * { border: 0; }
+    details caption { text-align: left; color: var(--green); padding-bottom: .35rem; }
+    #sizes tr > :not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+    #sizes tbody th { font-weight: 400; }
+    .lookup { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; margin-top: .75rem; padding: .75rem 1rem; background: #e5f5f2; color: #103c38; font-size: 1rem; border-radius: .5rem; }
+    .lookup code { background: transparent; padding: 0; font-weight: 600; }
+    @media (max-width: 26rem) {
+      details table { font-size: .86rem; }
+      .lookup { font-size: .9rem; gap: .38rem; padding: .65rem; }
+    }
   </style>
 </head>
 <body>
@@ -54,7 +62,7 @@
         <div class="cover">
           <p class="date" data-narration="skip">Concepts <span>·</span> <time datetime="2026-12-25">December 25, 2026</time></p>
           <h1>Introducing <span>Ankurah Stream</span></h1>
-          <p data-narration="skip">Share component definitions and read just the part of a message you need</p>
+          <p data-narration="skip">Share schemas one component at a time</p>
           <img src="/blog/cover.svg" alt="">
         </div>
       </header>
@@ -65,62 +73,42 @@
           <figcaption>Listen to this post</figcaption>
         </figure>
 
-        <p id="library"><code>ankurah-stream</code> is a streaming serialization protocol that uses the <a href="/blog/entity-component-graphs/">Ankurah component system</a>. You can define a type once and share it across applications.</p>
-        <p id="bytes">A stream can begin and end with a single message. Even when the whole message is already in memory, the receiver can deserialize it all at once or stop as soon as it finds what it needs. You can also leave a stream open for continuous updates.</p>
+        <p id="library"><code>ankurah-stream</code> is a streaming serialization protocol that uses the <a href="/blog/entity-component-graphs/">Ankurah component system</a>. Applications can share schemas as data, one component at a time.</p>
+        <p>A component describes one aspect of an entity. Each component has a globally unique ID. A reader can recognize that component in a message from any application, even if the rest of the message is unfamiliar.</p>
 
-        <h2 id="message" data-narration="section">Serialize and deserialize a single message</h2>
-        <p data-narration-prefix="Let’s look at a simple request.">A music app asks for the title of a track. The server serializes the answer into a byte buffer using a component called <code>Title</code>.</p>
-        <pre id="send-title" aria-label="Serialize a title in Rust"><code><b>let</b> title = Title {
-    name: <span class="str">"Bohemian Rhapsody"</span>.into(),
-};
-<b>let</b> writer =
-    Writer::in_memory(&amp;signer);
-<span id="write">writer.insert_entry_point(title)
-    .await?</span>;
-<b>let</b> bytes = <span id="finish">writer.finish().await?</span>;</code></pre>
-        <aside hidden data-narration="explainer" data-for="send-title" data-title="Serialize the title">
-          <p><span data-point="write">We mark the title as the entry point so the receiver knows where to start.</span> <span data-point="finish">When we finish the stream, we get the bytes to send back to the app.</span></p>
+        <h2 id="selection" data-narration="section">Read the same component on different entities</h2>
+        <p data-narration-prefix="Let’s look at an example from the Stream guide.">This message contains a playlist, two tracks and their album. Each is an entity made up of one or more components.</p>
+        <iframe id="stream" class="digest-figure" src="/blog/ankurah-streams/playlist.html" title="Add an album reference to the second track and compare the titles returned by the same reader" data-fit-figure></iframe>
+        <aside hidden data-narration="explainer" data-for="stream" data-title="Read titles across a playlist">
+          <p data-state="original"><span data-point="titles">Both tracks and the album have a Title component.</span> <span data-point="result">A reader that knows only Title can find all three names. It doesn’t need a definition for a track, an album or even the playlist.</span></p>
+          <p data-state="original"><span data-point="first">On the first track, an additional component points to the album.</span> <span data-point="second">The second track has just a title.</span></p>
+          <p data-state="extended"><span data-point="added">Now let’s add an album reference to the second track.</span> <span data-point="result">The same reader still finds all three titles.</span></p>
         </aside>
-        <p data-narration="skip">Marking the title as the <em>entry point</em> tells the receiver where to start. Calling <code>finish()</code> returns the bytes to send back to the app.</p>
-        <figure class="sample" id="receive-title" data-narration-card>
-          <p>The receiver reads the entry point as a <code>Title</code> and gets back the original name, “Bohemian Rhapsody”.</p>
-          <pre aria-label="Deserialize the title in Rust"><code><b>let</b> reader =
-    Reader::new(bytes.as_slice());
-<b>let</b> title = reader
-    .entry_point::&lt;Title&gt;()
-    .await?;
-assert_eq!(
-    title.name()?,
-    <span class="str">"Bohemian Rhapsody"</span>
-);</code></pre>
+        <p data-narration="skip">Both tracks and the album have a <code>Title</code> component. A reader that knows only <code>Title</code> can find all three names. It doesn’t need a definition for a track, an album or even the playlist.</p>
+        <p data-narration="skip">The first track also has an <code>AlbumRef</code> component that points to the album. Choose <strong>Add album link</strong> to give the second track that component too. The same reader still finds all three titles.</p>
+        <p>That’s one form of forward compatibility. As long as the <code>Title</code> component stays the same, the sender can add other components without requiring an update to this reader.</p>
+        <figure class="sample" id="declare-title" data-narration-card>
+          <p>Here’s the <a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/list_titles.rs">lookup</a> in Rust. The reader checks each entity for <code>Title</code> and reads the name wherever it finds one.</p>
+          <pre aria-label="Read titles without declaring the other components"><code><b>let</b> (graph, _) = Reader::new(bytes)
+    .read_all().await?;
+<b>for</b> entity <b>in</b> graph.entities() {
+    <b>if let</b> Some(title) =
+        entity.get_opt::&lt;Title&gt;()?
+    {
+        println!(<span class="str">"{}"</span>, title.name);
+    }
+}</code></pre>
         </figure>
-        <p class="example-link" data-narration="skip"><a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/title.rs">See the complete Rust example →</a></p>
 
-        <h2 id="composition" data-narration="section">Compose an entity from components</h2>
-        <p>Now suppose the server sends a playlist, two tracks and their album in one reply. Each of these is an entity, made up of one or more components.</p>
-        <figure class="sample" id="compose-track" data-narration-card>
-          <p>Both tracks and the album can use the same <code>Title</code> component. On the first track, we combine it with a second component that points to the album.</p>
-          <pre aria-label="Combine a title and an album reference on one track"><code><b>let</b> title = Title {
-    name: <span class="str">"Bohemian Rhapsody"</span>.into(),
-};
-<b>let</b> track = (
-    title,
-    AlbumRef { album: album.r() },
-);
-<b>let</b> first =
-    writer.insert(track).await?;</code></pre>
-        </figure>
-        <p>The code that reads a title works just as well on the album as it does on either track.</p>
-
-        <h2 id="schemas" data-narration="section">Sharing component definitions as data</h2>
-        <p>How do the sender and receiver agree on what <code>Title</code> means?</p>
-        <figure id="schema-examples" aria-label="How applications share the Title definition in Protocol Buffers and Ankurah">
+        <h2 id="schemas" data-narration="section">Share schemas as data</h2>
+        <p data-narration-prefix="So what do the two applications need to agree on?">The sender and receiver share two IDs for this lookup. One identifies the <code>Title</code> component and the other identifies its <code>name</code> property. Both IDs travel with the message.</p>
+        <figure id="schema-examples" aria-label="Sharing a title definition in Protocol Buffers and Ankurah">
           <div id="schema-protobuf" data-narration-card>
             <strong data-narration="skip"><a href="https://protobuf.dev/overview/">Protocol Buffers</a><small><code>.proto</code></small></strong>
             <pre><code>message Title { string name = 1; }
 message Track { Title title = 2; }
 message Album { Title title = 3; }</code></pre>
-            <p>With Protocol Buffers, you typically share a schema file and generate code from it for each application. Here the track and album messages use the same <code>Title</code> definition.</p>
+            <p>With Protocol Buffers, you typically share a schema file and generate code for each application. Here the reader uses the track and album definitions to locate the title in each message.</p>
           </div>
           <div id="schema-ankurah" data-narration-card>
             <strong data-narration="skip">Ankurah Stream<small>Rust</small></strong>
@@ -129,15 +117,19 @@ message Album { Title title = 3; }</code></pre>
 struct Title {
     name: String,
 }</code></pre>
-            <p>In Ankurah, the definitions themselves are data. One entity defines the <code>Title</code> component. A second defines the <code>name</code> property. A third links the two. Each has its own globally unique ID.</p>
+            <p>With Ankurah, the reader can look for <code>Title</code> directly. In this example, the Rust derive macro gets the IDs for <code>Title</code> and <code>name</code> from a <a href="programs/minted/title.evpack" download>shared file</a>.</p>
           </div>
         </figure>
-        <p>Creating those three entities is called <em>minting</em> a component. You can save the events that created them in a <a href="programs/minted/title.evpack" download>shared file</a>. In this example, the Rust derive macro reads the IDs from that file at compile time.</p>
+        <p>The definitions are themselves entities. Ankurah Stream and the Ankurah database use the same component system, so connected nodes can <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/tests/tests/catalog_map.rs#L139-L152">synchronize definitions</a> just like other data.</p>
+        <figure id="catalog" class="sample" data-narration-card>
+          <p>That lets a peer discover a definition at runtime. For example, a peer that doesn’t recognize the property ID in our message can look it up in its local catalog. It learns that the property is called <code>name</code> and holds a string, without having to retrieve a schema file from the sender’s repository.</p>
+          <div class="lookup" data-narration="skip"><span>Property ID <code>h3Ts…</code></span><span aria-hidden="true">→</span><code>name</code><span>String</span></div>
+        </figure>
         <details id="pack" data-narration="skip">
-          <summary>What’s in <code>title.evpack</code>?</summary>
-          <p>The Rust struct describes the shape of a title. The three creation events in <a href="programs/minted/title.evpack" download><code>title.evpack</code></a> give the definitions their identities.</p>
+          <summary>What’s in an <code>.evpack</code> file?</summary>
+          <p>Creating the component definition, its property definition and the link between them is called <em>minting</em>. The <a href="programs/minted/title.evpack" download><code>title.evpack</code></a> file holds the three events that created these entities. The Rust derive macro reads their IDs at compile time.</p>
           <table>
-            <caption>Three entities, with their IDs shortened to four characters</caption>
+            <caption>Definition entities, with IDs shortened to four characters</caption>
             <thead><tr><th scope="col">ID</th><th scope="col">Entity</th><th scope="col">What it defines</th></tr></thead>
             <tbody>
               <tr><td><code>bDKY</code></td><td>Component</td><td><code>Title</code></td></tr>
@@ -145,57 +137,41 @@ struct Title {
               <tr><td><code>YncN</code></td><td>Link</td><td><code>Title</code> requires <code>name</code></td></tr>
             </tbody>
           </table>
-          <p>Protobuf can also represent schemas as data using <a href="https://protobuf.dev/programming-guides/techniques/#self-description">descriptors</a>. In Ankurah, the definitions are ordinary entities that nodes can synchronize.</p>
+          <p>Protobuf can also represent schemas as data using <a href="https://protobuf.dev/programming-guides/techniques/#self-description">descriptors</a>.</p>
         </details>
-        <p>Ankurah Stream and the Ankurah database use the same component system. That gives us another way to share definitions. Connected nodes can <a href="https://github.com/ankurah/ankurah/blob/ankurah-v0.10.2/tests/tests/catalog_map.rs#L139-L152">synchronize them automatically</a>, just like other entities.</p>
-        <p>When an application encounters an unfamiliar property ID in a message, it can look up the property’s name and type in its local catalog at runtime. The developer doesn’t have to track down a schema file in the sender’s repository.</p>
 
-        <h2 id="selection" data-narration="section">How an older application reads a newer message</h2>
-        <p data-narration-prefix="So how much of the schema does a receiver need to know?">Consider a search index that only understands <code>Title</code>. It was built before we added the album reference. The message still carries the same IDs for <code>Title</code> and <code>name</code>, so the index can read every title without knowing about the new component.</p>
-        <pre id="declare-title" aria-label="Read the complete message and list the titles in Rust"><code><b>let</b> (graph, _) = <span id="all">Reader::new(bytes)
-    .read_all().await?</span>;
-<b>for</b> entity <b>in</b> graph.entities() {
-    <b>if let</b> Some(title) =
-        <span id="recognize">entity.get_opt::&lt;Title&gt;()?</span>
-    {
-        println!(<span class="str">"{}"</span>, title.name);
-    }
-}</code></pre>
-        <aside hidden data-narration="explainer" data-for="declare-title" data-title="Find the titles">
-          <p><span data-point="all">First, we deserialize the whole reply.</span> <span data-point="recognize">Then we check each entity for a Title component and read the name wherever we find one.</span></p>
-        </aside>
-        <p>The index picks up “Bohemian Rhapsody” and “Another One Bites the Dust” from the tracks, and “Greatest Hits” from the album.</p>
-        <p>That’s one form of forward compatibility. We can add components to an entity without asking every application that reads it to upgrade.</p>
-        <p class="example-link" data-narration="skip"><a href="https://github.com/ankurah/ankurah.org/blob/main/blog/ankurah-streams/programs/src/bin/list_titles.rs">See a reader that declares only Title →</a></p>
-
-        <h2 id="memory" data-narration="section">How soon can you read the first track?</h2>
-        <figure class="sample" id="read-track" data-narration-card>
-          <p data-narration-prefix="Now let’s use that same reply for a playlist preview.">The playlist is the entry point for this message. The app follows the first reference to the track and reads its title.</p>
-          <pre aria-label="Follow the first reference in the playlist"><code><b>let</b> reader = Reader::new(bytes);
-<b>let</b> playlist = reader
-    .entry_point::&lt;Playlist&gt;()
-    .await?;
-<b>let</b> first = playlist.first()?.await?;
-<b>let</b> name = first.name()?;</code></pre>
+        <h2 id="message" data-narration="section">Compose a message in Rust</h2>
+        <figure class="sample" id="compose-track" data-narration-card>
+          <p data-narration-prefix="Let’s go back to the second track.">The sender already knows both components. To put the title and the album reference on the same entity, we pass them to the writer as a tuple.</p>
+          <pre aria-label="Add a track with a title and an album reference"><code><b>let</b> title = Title {
+    name: <span class="str">"Another One Bites the Dust"</span>
+        .into(),
+};
+<b>let</b> track = (
+    title,
+    AlbumRef { album: album.r() },
+);
+<b>let</b> second =
+    writer.insert(track).await?;</code></pre>
         </figure>
-        <p id="references">You can use references to serialize arbitrary graphs. For this preview, we only need to follow one link. How far we have to read depends on the order in which the server writes the playlist and its tracks.</p>
-        <p id="key" data-narration-prefix="Let’s try two different orders in the Stream guide.">In the <a href="/guides/streams.html#explore-stream-shapes">interactive diagram</a>, the playlist is labeled A, the tracks are B and C, and the album is D. The numbers show the order in which the server wrote them.</p>
-        <iframe id="stream" class="digest-figure" src="/guides/stream/traversal.html" title="Compare two orders for serializing a playlist, two tracks and an album" loading="lazy" data-fit-figure></iframe>
-        <p class="example-link" data-narration="skip">To follow along, choose <strong>Tree stream</strong>, leave <strong>Take and drop each entity</strong> off and press <strong>Next</strong> for each step. The guide calls the playlist component <code>Foo</code>.</p>
-        <aside hidden data-narration="explainer" data-for="stream" data-title="How far does the reader have to go?">
-          <p data-state="tree-leaves-1"><span data-point="node-a">Here the server writes the playlist last. That’s the “leaves first” option. The orange ring shows that the app is waiting for the playlist.</span> <span data-point="node-d">The reader finds the album first.</span></p>
-          <p data-state="tree-leaves-2" data-point="node-c">Next comes the second track.</p>
-          <p data-state="tree-leaves-3" data-point="node-b">Now we have both tracks. We still need the playlist to tell us which one comes first.</p>
-          <p data-state="tree-leaves-4" data-point="node-a">Here’s the playlist. We’ve now read all four entities.</p>
-          <p data-state="tree-leaves-5" data-point="node-b">When we follow that first reference, the track is already in memory.</p>
-          <p data-state="tree-root-1" data-point="node-a">Now put the playlist first, using the “root first” option.</p>
-          <p data-state="tree-root-2" data-point="node-b">The very next entity is the first track. We can stop here.</p>
-        </aside>
-        <p data-narration="skip"><strong>Playlist last (Leaves first).</strong> The orange ring shows that the app is waiting for the playlist. The reader finds the album first, then the second track, then the first. It still needs the playlist to know which track comes first. By step 4 it’s read all four entities. At step 5 it follows the reference to a track that’s already in memory.</p>
-        <p data-narration="skip"><strong>Playlist first (Root first).</strong> The reader gets the playlist right away. The very next entity is the first track. The app can stop at step 2.</p>
-        <p id="result">We got “Bohemian Rhapsody” after deserializing just two entities. The second track and the album are still in the buffer, unread.</p>
-        <p id="recap">The search index and the playlist preview can use exactly the same bytes. One reads every title. The other stops as soon as it has the one it needs.</p>
-        <p class="example-link" data-narration="skip"><a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs#one-playlist-in-one-reply">Run both examples</a> · <a href="/guides/streams.html">Explore the Stream guide</a></p>
+        <p>The result is a single message. One application can follow the new reference to the album. Another can keep reading just the titles.</p>
+        <p class="example-link" data-narration="skip"><a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs#one-playlist-in-one-reply">Run the playlist example</a> · <a href="/guides/streams.html#explore-stream-shapes">Explore the interactive Stream guide</a></p>
+        <details id="sizes" data-narration="skip">
+          <summary>How does the encoded size compare with Protobuf?</summary>
+          <p>These are uncompressed byte counts for the same values. Ankurah Stream 0.10.2 includes framing, component and property IDs, and a signature. The Protobuf column counts the raw message with no signature or extra framing.</p>
+          <table>
+            <caption>Encoded size in bytes</caption>
+            <thead><tr><th scope="col">Message</th><th scope="col">Ankurah Stream</th><th scope="col">Protobuf</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">One 17-byte title</th><td>317</td><td>19</td></tr>
+              <tr><th scope="row">Playlist, one album link</th><td>679</td><td>76</td></tr>
+              <tr><th scope="row">Playlist, two album links</th><td>701</td><td>78</td></tr>
+              <tr><th scope="row">One 4 KiB string</th><td>4,396</td><td>4,099</td></tr>
+            </tbody>
+          </table>
+          <p>For the two-link playlist, Ankurah uses about nine times as many bytes. For a single 4 KiB string the difference is about 7%. The two string examples use the same schema, so you can see the effect of the 300 bytes Ankurah adds in both cases.</p>
+          <p><a href="https://github.com/ankurah/ankurah.org/tree/main/blog/ankurah-streams/programs#encoded-sizes">Reproduce the measurements</a></p>
+        </details>
         <p id="community" data-narration-card>That’s Ankurah Stream. If you have questions or want to show us what you’re building, <a href="https://discord.gg/XMUUxsbT5S">join us on Discord</a>.</p>
         <aside hidden data-narration="explainer" data-for="community" data-title="Closing" data-caption-only>
           <p>Thanks for listening. Bye!</p>

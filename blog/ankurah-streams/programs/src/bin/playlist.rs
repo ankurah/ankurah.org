@@ -119,3 +119,28 @@ async fn main() -> anyhow::Result<()> {
     }
     diamond(&root_first(true).await?).await
 }
+
+#[tokio::test]
+async fn encoded_sizes() -> anyhow::Result<()> {
+    for (value, expected) in [("Bohemian Rhapsody".to_owned(), 317), ("x".repeat(4096), 4396)] {
+        let writer = Writer::in_memory(&sender_key());
+        writer.insert_entry_point(title(&value)).await?;
+        let bytes = writer.finish().await?;
+        assert_eq!(bytes.len(), expected);
+        let reader = Reader::new(bytes.as_slice());
+        assert_eq!(reader.entry_point::<Title>().await?.name()?, value);
+    }
+    for (shared_album, expected) in [(false, 679), (true, 701)] {
+        let bytes = root_first(shared_album).await?;
+        assert_eq!(bytes.len(), expected);
+        let (graph, _) = Reader::new(bytes.as_slice()).read_all().await?;
+        let mut names = Vec::new();
+        for entity in graph.entities() {
+            if let Some(title) = entity.get_opt::<Title>()? {
+                names.push(title.name);
+            }
+        }
+        assert_eq!(names, ["Bohemian Rhapsody", "Another One Bites the Dust", "Greatest Hits"]);
+    }
+    Ok(())
+}
